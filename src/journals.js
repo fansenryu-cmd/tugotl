@@ -133,7 +133,7 @@ export const JOURNALS = [
     labels: { abstractHead: '국문초록', abstractEnHead: 'Abstract', refHead: '참고문헌' },   // 학술지 표기
     fields: '문학을 포함한 제반 문화 현상(대중서사·장르·영화·웹툰·웹소설 등)',
     submit: { system: 'JAMS', url: 'http://daejung.jams.or.kr' },
-    schedule: { perYear: 3, publish: ['04-30', '08-31', '12-31'], deadlines: ['12-31', '04-30', '08-31'], rule: '마감 12/31·4/30·8/31' },
+    schedule: { perYear: 3, publish: ['02-28', '06-30', '10-31'], deadlines: ['12-31', '04-30', '08-31'], rule: '마감 12/31·4/30·8/31 (발간 2/28·6/30·10/31, 학회 메일 2026-12-03 확인)' },
     eligibility: '석사 졸업 이상 회원',
     fees: { annual: '연회비(액수 별도 규정)', review: '소정', publication: '130매까지 10만원, 초과 시 회비·재정 규정에 따라 추가' },
     length: { text: '200자 원고지 130매 원칙 (영문 요약 포함). 요약은 5장 이내', max: 130 },
