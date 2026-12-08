@@ -116,6 +116,14 @@ export function tableXml(R, tbl, api) {
     }
     occupied.push(c);
   });
+  // 위 칸의 세로 합치기로 한 줄이 통째로 덮이면 그 줄에서 시작하는 칸이 없다 — 칸 없는 <hp:tr>은 한글 2022가 파일 전체를 못 연다.
+  // 그런 줄은 빼고 칸의 줄 번호·세로 칸 수를 남은 줄 기준으로 다시 매긴다(덮던 칸은 그만큼 짧아진다)
+  const keep = rows.map((_, r) => cells.some((x) => x.r === r));
+  if (keep.some((k) => !k)) {
+    const newIdx = []; let n = 0; keep.forEach((k, r) => { newIdx[r] = n; if (k) n++; });
+    for (const x of cells) { let rs = 0; for (let r = x.r; r < x.r + x.rs; r++) if (keep[r]) rs++; x.rs = Math.max(1, rs); x.r = newIdx[x.r]; }
+    const kept = rows.filter((_, r) => keep[r]); rows.length = 0; rows.push(...kept);
+  }
   const nCols = Math.max(cols.length, ...occupied, 1);
   const total = cols.reduce((a, v) => a + v, 0);
   const colW = (c, span, tcW) => { if (cols.length >= c + span) return cols.slice(c, c + span).reduce((a, v) => a + v, 0) || tcW || 8000; return tcW || Math.round((total || 42000) / nCols) * span; };

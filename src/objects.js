@@ -144,10 +144,12 @@ export function makeImporter(opts) {
     const w = +m[1]; if (w + margin <= limit) return x;
     const f = Math.max(0.05, (limit - margin) / w); stats.scaled++;
     const sc = (v) => Math.max(1, Math.round(v * f));
+    const scH = (v) => Math.max(sc(v), Math.min(+v, 1700));   // 높이: 한 줄 칸(6 mm)보다 낮게는 줄이지 않는다(글만 든 칸이 갑자기 빽빽해지지 않게)
     if (tag === 'tbl') {
-      // 표 자체 크기와 칸 너비. 표 안의 표·그림은 그대로 두면 칸을 넘으니 같이 줄인다 — 칸 안 그림은 가로세로·확대 행렬을 함께 줄여 비율을 지킨다
+      // 표 자체 크기와 칸 크기. 표 안의 표·그림은 그대로 두면 칸을 넘으니 같이 줄인다 — 칸 안 그림은 가로세로·확대 행렬을 함께 줄여 비율을 지킨다.
+      // 높이도 같은 비율로 줄인다(6 mm 아래로는 안 줄임): 그림이 줄어든 칸·표 속 표가 옛 높이로 남아 빈 자리가 생기지 않게(글이 많아 넘치는 칸은 한글이 내용에 맞춰 늘린다)
       const pics = []; const y = x.replace(/<hp:pic\b[\s\S]*?<\/hp:pic>/g, (pm) => { pics.push(scalePic(pm, f, sc)); return `<!--tgpic${pics.length - 1}-->`; });
-      return y.replace(/<hp:sz width="(\d+)"/g, (m0, v) => `<hp:sz width="${sc(v)}"`).replace(/<hp:cellSz width="(\d+)"/g, (m0, v) => `<hp:cellSz width="${sc(v)}"`)
+      return y.replace(/<hp:sz width="(\d+)"([^>]*?)height="(\d+)"/g, (m0, a, mid, b) => `<hp:sz width="${sc(a)}"${mid}height="${scH(b)}"`).replace(/<hp:cellSz width="(\d+)" height="(\d+)"/g, (m0, a, b) => `<hp:cellSz width="${sc(a)}" height="${scH(b)}"`)
         .replace(/<hp:curSz width="(\d+)" height="(\d+)"/g, (m0, a, b) => `<hp:curSz width="${sc(a)}" height="${sc(b)}"`)
         .replace(/<!--tgpic(\d+)-->/g, (m0, i) => pics[+i]);
     }

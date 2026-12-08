@@ -4,6 +4,7 @@ import JSZip from 'jszip';
 import { HwpDocument, U } from './engine.js';
 import { OBJ_CTRL, scanSection, textOffsetBefore, describeObject, kindOf } from './objects.js';
 import { makeDocxRes, tableXml, drawingXml } from './docxobj.js';
+import { flattenBins } from './pngflat.js';
 
 // rhwp가 돌려주는 JSON 문자열 안에 줄바꿈 같은 제어 문자가 그대로 들어오는 경우(여러 줄 각주)가 있어, 문자열 리터럴 안의 제어 문자를 이스케이프한 뒤 파싱한다
 const fixJson = (s) => s.replace(/"(?:[^"\\]|\\.)*"/g, (lit) => lit.replace(/[\u0000-\u001f]/g, (c) => (c === '\n' ? '\\n' : c === '\r' ? '\\r' : c === '\t' ? '\\t' : '')));
@@ -205,6 +206,7 @@ async function hwpxScan(d) {
       if (href && zip.file(href)) bins[id] = { href, type, bytes: await zip.file(href).async('uint8array') };
     }
   }
+  await flattenBins(bins);   // 반투명 PNG는 흰 바탕에 합성(한글이 투명한 곳을 검게 그린다)
   return { body: out, sections, header, bins };
 }
 
@@ -364,6 +366,7 @@ async function parseDocx(bytes) {
     const size = runs.length ? (runs.find((r) => r.text.trim())?.size || 0) : 0;
     paragraphs.push({ text, runs, footnotes, ...(objects.length ? { objects } : {}), align: { both: 'justify', center: 'center', right: 'right', left: 'left', start: 'left', end: 'right' }[jc] || 'left', indent, marginLeft, size, bold: runs.length > 0 && runs.every((r) => r.bold || !r.text.trim()), styleName, level: 0 });
   }
+  await flattenBins(R.res.bins);   // 반투명 PNG는 흰 바탕에 합성(한글이 투명한 곳을 검게 그린다)
   R.finish();   // 표·그림이 쓴 글자·문단 모양과 테두리를 가상 header로 묶는다(개체마다 같은 R.res를 가리킨다)
   const warnings = [];
   if (objMoved) warnings.push(`표 ${tables}개·그림 ${pictures}개를 한글 표·그림으로 옮깁니다${objFn ? `(표 안 각주 ${objFn}개는 본문 각주와 번호를 이어 매김)` : ''}. 칸 합치기·음영·테두리는 옮기고, 칸 안 글은 학회 본문 글꼴로 바꿉니다. 변환 후 표·그림 모양을 확인하세요.`);
