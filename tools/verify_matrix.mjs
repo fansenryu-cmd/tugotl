@@ -22,6 +22,7 @@ import { parseManuscript } from '../src/parse.js';
 import { recognize, buildToc, reorderSections, applyBlanks, applySubstitutions } from '../src/structure.js';
 import { JOURNALS, ROLE_DEFS, GENERIC_FORMAT, FLOAT_ROLES } from '../src/journals.js';
 import { checkExpect, expectFor } from './fixture_roles_test.mjs';
+import { lintHwpx } from '../src/hwpxlint.js';
 await initEngine(fs.readFileSync(new URL('../node_modules/@rhwp/core/rhwp_bg.wasm', import.meta.url)));
 const arg = (k, d) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : d);
 const ids = arg('--journals', '') ? arg('--journals', '').split(',') : JOURNALS.map((j) => j.id);
@@ -53,6 +54,7 @@ function expectedShapes(j, bytes) {
   return exp;
 }
 const report = []; const t0 = Date.now();
+let lintWarn = 0; const lintWarnBy = {};
 const parsedCache = new Map();
 for (const id of ids) {
   const j = JOURNALS.find((x) => x.id === id); if (!j) continue;
@@ -125,6 +127,10 @@ for (const id of ids) {
     }
     // 표지 문구
     for (const [role, lab] of Object.entries(j.labels || {})) { const l = perRole[role]?.[0]?.text; if (l && !l.startsWith(lab.trim())) row.labelIssues.add(`${role}: “${l.slice(0, 12)}” ≠ ‘${lab}’`); }
+    // 산출 HWPX 구조 점검(칸 없는 줄·rowCnt·칸 합 — 한글에서 안 열리거나 표가 깨지는 꼴). 경고(넓은 표·좁은 칸)는 세기만
+    const lint = await lintHwpx(res.hwpx);
+    if (lint.errors.length) pr.structure.push(`HWPX 구조 오류 ${lint.errors.length}: ${lint.errors.slice(0, 3).join(' / ')}`);
+    lintWarn += lint.warnings.length; if (lint.warnings.length) (lintWarnBy[id] ||= new Set()).add(lint.warnings[0]);
     if (pr.structure.length) pr.ok = false;
     pr.pages = res.pages; row.papers.push(pr);
     d.free();
@@ -137,6 +143,7 @@ for (const id of ids) {
   console.log(`${row.ok ? '●' : '○'} ${id.padEnd(14)} ${row.kind} ${row.papers.map((p) => (p.ok ? '✓' : '✗')).join('')} ${Object.keys(row.roleIssues).length ? '서식 ' + Object.entries(row.roleIssues).map(([r, d]) => r + '(' + d.join(',') + ')').join(' ') : ''} ${row.labelIssues.size ? '표지 ' + [...row.labelIssues].join(' ') : ''} ${row.papers.flatMap((p) => p.structure.map((s) => `${p.paper.replace(/\.(hwp|txt)$/, '')}:${s}`)).join(' ')}`);
 }
 console.log(`\n${report.filter((r) => r.ok).length}/${report.length} 학회 통과, ${Math.round((Date.now() - t0) / 1000)}초`);
+console.log(`HWPX 구조 경고 ${lintWarn}건(학회 ${Object.keys(lintWarnBy).length}곳)${Object.keys(lintWarnBy).length ? ' — ' + Object.entries(lintWarnBy).slice(0, 8).map(([k, v]) => `${k}: ${[...v][0]}`).join(' / ') : ''}`);
 fs.mkdirSync('tests/out', { recursive: true });
 fs.writeFileSync('tests/out/verify_matrix.json', JSON.stringify(report.map((r) => ({ ...r, labelIssues: [...r.labelIssues] })), null, 1));
 if (mdOut) {

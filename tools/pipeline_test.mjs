@@ -4,6 +4,8 @@ import { initEngine, buildDocument, HwpDocument } from '../src/engine.js';
 import { parseManuscript } from '../src/parse.js';
 import { recognize, buildToc, reorderSections, applyBlanks, applySubstitutions, estimateLength, checklist } from '../src/structure.js';
 import { JOURNALS } from '../src/journals.js';
+import { lintHwpx } from '../src/hwpxlint.js';
+const lintErrors = []; let lintRuns = 0;
 
 await initEngine(fs.readFileSync(new URL('../node_modules/@rhwp/core/rhwp_bg.wasm', import.meta.url)));
 const J = (s) => JSON.parse(s);
@@ -71,6 +73,9 @@ async function run(journalId, name, bytes) {
   const bl = applyBlanks(blocks, j); blocks = bl.blocks; console.log(`  blanks: dropped ${bl.dropped}, inserted ${bl.inserted}; est ${JSON.stringify(estimateLength(blocks))}`);
   const res = await buildDocument({ journal: j, templateBytes: tpl(j), blocks, onLog: (e) => console.log(`  [${String(e.t).padStart(4)}ms] ${e.kind === 'warn' ? '△ ' : ''}${e.msg}`) });
   fs.writeFileSync(new URL(`../out/pipe_${journalId}.hwp`, import.meta.url), res.hwp);
+  const lint = await lintHwpx(res.hwpx); lintRuns++;   // 산출 HWPX 구조 점검(한글에서 안 열리는 꼴)
+  if (lint.errors.length) { lintErrors.push(`${journalId} ← ${name}: ${lint.errors.join(' / ')}`); console.log('  ✗ HWPX 구조 오류:', lint.errors.join(' / ')); }
+  if (lint.warnings.length) console.log('  △ HWPX 구조 경고:', lint.warnings.join(' / '));
   // 검증: 재로드하여 문단별 글꼴/크기, 각주 수
   const d = res.doc; const n = d.getParagraphCount(0);
   const fn = (J(d.getControls()) || []).filter((c) => c.ctrlId === 'fn').length;
@@ -98,3 +103,6 @@ for (const id of ['sanghur', 'iall', 'korlit', 'kdrama', 'kcomplit', 'litheory',
 await runIf('eomun', 'sample.txt', txt);
 for (const id of ['koreanst', 'anim', 'eastasia', 'fcs', 'interlali']) await runIf(id, 'sample.txt', txt);
 for (const id of ['kochih', 'hangomun', 'hanguksoseol', 'storyimage', 'ricc', 'jicc', 'ktla', 'koreacontents', 'chunwon', 'donam', 'dongak', 'eomunlon', 'kolali', 'kles', 'iacks']) await runIf(id, 'sample.txt', txt);
+console.log(`
+HWPX 구조 점검: ${lintRuns}건 중 오류 ${lintErrors.length}건`);
+if (lintErrors.length) { for (const e of lintErrors) console.log('  ✗', e); process.exit(1); }
