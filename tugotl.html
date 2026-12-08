@@ -365,7 +365,7 @@ main.over .dropline { display: block; }
       <div class="mast-status" id="status" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="status-text">엔진 준비 중…</span></div>
       <div class="skins" id="skins" role="radiogroup" aria-label="화면 스킨"><span class="sk-label">스킨</span><button type="button" class="sw sw-default" data-skin="" role="radio" aria-label="다크 스튜디오(기본)" title="다크 스튜디오(기본)"></button><button type="button" class="sw sw-paper" data-skin="paper" role="radio" aria-label="종이·서지" title="종이·서지"></button><button type="button" class="sw sw-mono" data-skin="mono" role="radio" aria-label="모노크롬 미니멀" title="모노크롬 미니멀"></button><button type="button" class="sw sw-navy" data-skin="navy" role="radio" aria-label="네이비·크림" title="네이비·크림"></button><button type="button" class="sw sw-type" data-skin="type" role="radio" aria-label="타이포 편집" title="타이포 편집"></button><button type="button" class="sw sw-slack" data-skin="slack" role="radio" aria-label="보라(슬랙식, 이전 기본)" title="보라(슬랙식, 이전 기본)"></button><button type="button" class="sw sw-violet" data-skin="violet" role="radio" aria-label="바이올렛" title="바이올렛"></button></div>
       <div class="mast-note" id="status-note" hidden>본 투고 양식 편집은 프로그램 규칙에 따른 것으로 완벽한 편집이 아닙니다. 저장한 원고는 투고 전에 반드시 저자가 직접 확인해 주세요.</div>
-      <div class="side-fine">원고는 이 브라우저 안에서만 처리되며 전송되지 않습니다 · <a href="https://github.com/edwardkim/rhwp" target="_blank" rel="noopener">rhwp</a> · v2.7 · 빌드 2026-11-30 07:07</div>
+      <div class="side-fine">원고는 이 브라우저 안에서만 처리되며 전송되지 않습니다 · <a href="https://github.com/edwardkim/rhwp" target="_blank" rel="noopener">rhwp</a> · v2.7.1 · 빌드 2026-12-08 01:58</div>
     </div>
   </aside>
   <main id="main" tabindex="-1"></main>
@@ -3903,12 +3903,12 @@ main.over .dropline { display: block; }
           return o;
         }
         var _zlib;
-        function use_zlib(zlib) {
+        function use_zlib(zlib2) {
           try {
-            var InflateRaw = zlib.InflateRaw;
+            var InflateRaw = zlib2.InflateRaw;
             var InflRaw = new InflateRaw();
             InflRaw._processChunk(new Uint8Array([3, 0]), InflRaw._finishFlushFlag);
-            if (InflRaw.bytesRead) _zlib = zlib;
+            if (InflRaw.bytesRead) _zlib = zlib2;
             else throw new Error("zlib does not expose bytesRead");
           } catch (e) {
             console.error("cannot use native zlib: " + (e.message || e));
@@ -4383,7 +4383,7 @@ main.over .dropline { display: block; }
           var meth = blob.read_shift(2);
           var date = parse_dos_date(blob);
           if (flags & 8257) throw new Error("Unsupported ZIP encryption");
-          var crc32 = blob.read_shift(4);
+          var crc322 = blob.read_shift(4);
           var _csz = blob.read_shift(4);
           var _usz = blob.read_shift(4);
           var namelen = blob.read_shift(2);
@@ -4409,9 +4409,9 @@ main.over .dropline { display: block; }
           }
           var wrn = false;
           if (flags & 8) {
-            crc32 = blob.read_shift(4);
-            if (crc32 == 134695760) {
-              crc32 = blob.read_shift(4);
+            crc322 = blob.read_shift(4);
+            if (crc322 == 134695760) {
+              crc322 = blob.read_shift(4);
               wrn = true;
             }
             _csz = blob.read_shift(4);
@@ -4420,7 +4420,7 @@ main.over .dropline { display: block; }
           if (_csz != csz) warn_or_throw(wrn, "Bad compressed size: " + csz + " != " + _csz);
           if (_usz != usz) warn_or_throw(wrn, "Bad uncompressed size: " + usz + " != " + _usz);
           var _crc32 = CRC32.buf(data, 0);
-          if (crc32 >> 0 != _crc32 >> 0) warn_or_throw(wrn, "Bad CRC32 checksum: " + crc32 + " != " + _crc32);
+          if (crc322 >> 0 != _crc32 >> 0) warn_or_throw(wrn, "Bad CRC32 checksum: " + crc322 + " != " + _crc32);
           cfb_add(o, name, data, { unsafe: true, mt: date });
         }
         function write_zip(cfb, options) {
@@ -4809,16 +4809,16 @@ main.over .dropline { display: block; }
           }
         },
         // Join array of chunks to single array.
-        flattenChunks: function(chunks) {
+        flattenChunks: function(chunks2) {
           var i, l, len, pos, chunk, result;
           len = 0;
-          for (i = 0, l = chunks.length; i < l; i++) {
-            len += chunks[i].length;
+          for (i = 0, l = chunks2.length; i < l; i++) {
+            len += chunks2[i].length;
           }
           result = new Uint8Array(len);
           pos = 0;
-          for (i = 0, l = chunks.length; i < l; i++) {
-            chunk = chunks[i];
+          for (i = 0, l = chunks2.length; i < l; i++) {
+            chunk = chunks2[i];
             result.set(chunk, pos);
             pos += chunk.length;
           }
@@ -4832,8 +4832,8 @@ main.over .dropline { display: block; }
           }
         },
         // Join array of chunks to single array.
-        flattenChunks: function(chunks) {
-          return [].concat.apply([], chunks);
+        flattenChunks: function(chunks2) {
+          return [].concat.apply([], chunks2);
         }
       };
       exports.setTyped = function(on) {
@@ -5533,7 +5533,7 @@ main.over .dropline { display: block; }
         return table;
       }
       var crcTable = makeTable();
-      function crc32(crc, buf, len, pos) {
+      function crc322(crc, buf, len, pos) {
         var t = crcTable, end = pos + len;
         crc ^= -1;
         for (var i = pos; i < end; i++) {
@@ -5541,7 +5541,7 @@ main.over .dropline { display: block; }
         }
         return crc ^ -1;
       }
-      module.exports = crc32;
+      module.exports = crc322;
     }
   });
 
@@ -5579,7 +5579,7 @@ main.over .dropline { display: block; }
       var utils = require_common();
       var trees = require_trees();
       var adler32 = require_adler32();
-      var crc32 = require_crc32();
+      var crc322 = require_crc32();
       var msg = require_messages();
       var Z_NO_FLUSH = 0;
       var Z_PARTIAL_FLUSH = 1;
@@ -5682,7 +5682,7 @@ main.over .dropline { display: block; }
         if (strm.state.wrap === 1) {
           strm.adler = adler32(strm.adler, buf, len, start);
         } else if (strm.state.wrap === 2) {
-          strm.adler = crc32(strm.adler, buf, len, start);
+          strm.adler = crc322(strm.adler, buf, len, start);
         }
         strm.next_in += len;
         strm.total_in += len;
@@ -6324,7 +6324,7 @@ main.over .dropline { display: block; }
                 put_byte(s, s.gzhead.extra.length >> 8 & 255);
               }
               if (s.gzhead.hcrc) {
-                strm.adler = crc32(strm.adler, s.pending_buf, s.pending, 0);
+                strm.adler = crc322(strm.adler, s.pending_buf, s.pending, 0);
               }
               s.gzindex = 0;
               s.status = EXTRA_STATE;
@@ -6361,7 +6361,7 @@ main.over .dropline { display: block; }
             while (s.gzindex < (s.gzhead.extra.length & 65535)) {
               if (s.pending === s.pending_buf_size) {
                 if (s.gzhead.hcrc && s.pending > beg) {
-                  strm.adler = crc32(strm.adler, s.pending_buf, s.pending - beg, beg);
+                  strm.adler = crc322(strm.adler, s.pending_buf, s.pending - beg, beg);
                 }
                 flush_pending(strm);
                 beg = s.pending;
@@ -6373,7 +6373,7 @@ main.over .dropline { display: block; }
               s.gzindex++;
             }
             if (s.gzhead.hcrc && s.pending > beg) {
-              strm.adler = crc32(strm.adler, s.pending_buf, s.pending - beg, beg);
+              strm.adler = crc322(strm.adler, s.pending_buf, s.pending - beg, beg);
             }
             if (s.gzindex === s.gzhead.extra.length) {
               s.gzindex = 0;
@@ -6389,7 +6389,7 @@ main.over .dropline { display: block; }
             do {
               if (s.pending === s.pending_buf_size) {
                 if (s.gzhead.hcrc && s.pending > beg) {
-                  strm.adler = crc32(strm.adler, s.pending_buf, s.pending - beg, beg);
+                  strm.adler = crc322(strm.adler, s.pending_buf, s.pending - beg, beg);
                 }
                 flush_pending(strm);
                 beg = s.pending;
@@ -6406,7 +6406,7 @@ main.over .dropline { display: block; }
               put_byte(s, val);
             } while (val !== 0);
             if (s.gzhead.hcrc && s.pending > beg) {
-              strm.adler = crc32(strm.adler, s.pending_buf, s.pending - beg, beg);
+              strm.adler = crc322(strm.adler, s.pending_buf, s.pending - beg, beg);
             }
             if (val === 0) {
               s.gzindex = 0;
@@ -6422,7 +6422,7 @@ main.over .dropline { display: block; }
             do {
               if (s.pending === s.pending_buf_size) {
                 if (s.gzhead.hcrc && s.pending > beg) {
-                  strm.adler = crc32(strm.adler, s.pending_buf, s.pending - beg, beg);
+                  strm.adler = crc322(strm.adler, s.pending_buf, s.pending - beg, beg);
                 }
                 flush_pending(strm);
                 beg = s.pending;
@@ -6439,7 +6439,7 @@ main.over .dropline { display: block; }
               put_byte(s, val);
             } while (val !== 0);
             if (s.gzhead.hcrc && s.pending > beg) {
-              strm.adler = crc32(strm.adler, s.pending_buf, s.pending - beg, beg);
+              strm.adler = crc322(strm.adler, s.pending_buf, s.pending - beg, beg);
             }
             if (val === 0) {
               s.status = HCRC_STATE;
@@ -7497,7 +7497,7 @@ main.over .dropline { display: block; }
       "use strict";
       var utils = require_common();
       var adler32 = require_adler32();
-      var crc32 = require_crc32();
+      var crc322 = require_crc32();
       var inflate_fast = require_inffast();
       var inflate_table = require_inftrees();
       var CODES = 0;
@@ -7801,7 +7801,7 @@ main.over .dropline { display: block; }
                   state2.check = 0;
                   hbuf[0] = hold & 255;
                   hbuf[1] = hold >>> 8 & 255;
-                  state2.check = crc32(state2.check, hbuf, 2, 0);
+                  state2.check = crc322(state2.check, hbuf, 2, 0);
                   hold = 0;
                   bits = 0;
                   state2.mode = FLAGS;
@@ -7864,7 +7864,7 @@ main.over .dropline { display: block; }
                 if (state2.flags & 512) {
                   hbuf[0] = hold & 255;
                   hbuf[1] = hold >>> 8 & 255;
-                  state2.check = crc32(state2.check, hbuf, 2, 0);
+                  state2.check = crc322(state2.check, hbuf, 2, 0);
                 }
                 hold = 0;
                 bits = 0;
@@ -7887,7 +7887,7 @@ main.over .dropline { display: block; }
                   hbuf[1] = hold >>> 8 & 255;
                   hbuf[2] = hold >>> 16 & 255;
                   hbuf[3] = hold >>> 24 & 255;
-                  state2.check = crc32(state2.check, hbuf, 4, 0);
+                  state2.check = crc322(state2.check, hbuf, 4, 0);
                 }
                 hold = 0;
                 bits = 0;
@@ -7909,7 +7909,7 @@ main.over .dropline { display: block; }
                 if (state2.flags & 512) {
                   hbuf[0] = hold & 255;
                   hbuf[1] = hold >>> 8 & 255;
-                  state2.check = crc32(state2.check, hbuf, 2, 0);
+                  state2.check = crc322(state2.check, hbuf, 2, 0);
                 }
                 hold = 0;
                 bits = 0;
@@ -7932,7 +7932,7 @@ main.over .dropline { display: block; }
                   if (state2.flags & 512) {
                     hbuf[0] = hold & 255;
                     hbuf[1] = hold >>> 8 & 255;
-                    state2.check = crc32(state2.check, hbuf, 2, 0);
+                    state2.check = crc322(state2.check, hbuf, 2, 0);
                   }
                   hold = 0;
                   bits = 0;
@@ -7965,7 +7965,7 @@ main.over .dropline { display: block; }
                       );
                     }
                     if (state2.flags & 512) {
-                      state2.check = crc32(state2.check, input, copy, next);
+                      state2.check = crc322(state2.check, input, copy, next);
                     }
                     have -= copy;
                     next += copy;
@@ -7991,7 +7991,7 @@ main.over .dropline { display: block; }
                     }
                   } while (len && copy < have);
                   if (state2.flags & 512) {
-                    state2.check = crc32(state2.check, input, copy, next);
+                    state2.check = crc322(state2.check, input, copy, next);
                   }
                   have -= copy;
                   next += copy;
@@ -8017,7 +8017,7 @@ main.over .dropline { display: block; }
                     }
                   } while (len && copy < have);
                   if (state2.flags & 512) {
-                    state2.check = crc32(state2.check, input, copy, next);
+                    state2.check = crc322(state2.check, input, copy, next);
                   }
                   have -= copy;
                   next += copy;
@@ -8592,7 +8592,7 @@ main.over .dropline { display: block; }
                   state2.total += _out;
                   if (_out) {
                     strm.adler = state2.check = /*UPDATE(state.check, put - _out, _out);*/
-                    state2.flags ? crc32(state2.check, output, _out, put - _out) : adler32(state2.check, output, _out, put - _out);
+                    state2.flags ? crc322(state2.check, output, _out, put - _out) : adler32(state2.check, output, _out, put - _out);
                   }
                   _out = left;
                   if ((state2.flags ? hold : zswap32(hold)) !== state2.check) {
@@ -8658,7 +8658,7 @@ main.over .dropline { display: block; }
         state2.total += _out;
         if (state2.wrap && _out) {
           strm.adler = state2.check = /*UPDATE(state.check, strm.next_out - _out, _out);*/
-          state2.flags ? crc32(state2.check, output, _out, strm.next_out - _out) : adler32(state2.check, output, _out, strm.next_out - _out);
+          state2.flags ? crc322(state2.check, output, _out, strm.next_out - _out) : adler32(state2.check, output, _out, strm.next_out - _out);
         }
         strm.data_type = state2.bits + (state2.last ? 64 : 0) + (state2.mode === TYPE ? 128 : 0) + (state2.mode === LEN_ || state2.mode === COPY_ ? 256 : 0);
         if ((_in === 0 && _out === 0 || flush === Z_FINISH) && ret === Z_OK) {
@@ -9155,7 +9155,7 @@ main.over .dropline { display: block; }
       // 학술지 표기
       fields: "\uBB38\uD559\uC744 \uD3EC\uD568\uD55C \uC81C\uBC18 \uBB38\uD654 \uD604\uC0C1(\uB300\uC911\uC11C\uC0AC\xB7\uC7A5\uB974\xB7\uC601\uD654\xB7\uC6F9\uD230\xB7\uC6F9\uC18C\uC124 \uB4F1)",
       submit: { system: "JAMS", url: "http://daejung.jams.or.kr" },
-      schedule: { perYear: 3, publish: ["04-30", "08-31", "12-31"], deadlines: ["12-31", "04-30", "08-31"], rule: "\uB9C8\uAC10 12/31\xB74/30\xB78/31" },
+      schedule: { perYear: 3, publish: ["02-28", "06-30", "10-31"], deadlines: ["12-31", "04-30", "08-31"], rule: "\uB9C8\uAC10 12/31\xB74/30\xB78/31 (\uBC1C\uAC04 2/28\xB76/30\xB710/31, \uD559\uD68C \uBA54\uC77C 2026-12-03 \uD655\uC778)" },
       eligibility: "\uC11D\uC0AC \uC878\uC5C5 \uC774\uC0C1 \uD68C\uC6D0",
       fees: { annual: "\uC5F0\uD68C\uBE44(\uC561\uC218 \uBCC4\uB3C4 \uADDC\uC815)", review: "\uC18C\uC815", publication: "130\uB9E4\uAE4C\uC9C0 10\uB9CC\uC6D0, \uCD08\uACFC \uC2DC \uD68C\uBE44\xB7\uC7AC\uC815 \uADDC\uC815\uC5D0 \uB530\uB77C \uCD94\uAC00" },
       length: { text: "200\uC790 \uC6D0\uACE0\uC9C0 130\uB9E4 \uC6D0\uCE59 (\uC601\uBB38 \uC694\uC57D \uD3EC\uD568). \uC694\uC57D\uC740 5\uC7A5 \uC774\uB0B4", max: 130 },
@@ -21065,6 +21065,9 @@ main.over .dropline { display: block; }
 
   // src/schedule_mail.js
   var MAIL_SCHEDULE = {
+    "daejung": [
+      { "issue": "33\uAD8C 1\uD638", "deadline": "2026-12-31", "publish": "2027-02-28", "note": "\uD559\uD68C \uBA54\uC77C 12/03" }
+    ],
     "dgukoli": [
       { "issue": "82\uC9D1", "deadline": "2026-11-22", "publish": "2026-12-31", "note": "\uD559\uD68C \uBA54\uC77C 11/11 \xB7 \uB9C8\uAC10 \uC5F0\uC7A5" }
     ],
@@ -34303,13 +34306,14 @@ Apache License
       const f = Math.max(0.05, (limit - margin) / w);
       stats.scaled++;
       const sc = (v) => Math.max(1, Math.round(v * f));
+      const scH = (v) => Math.max(sc(v), Math.min(+v, 1700));
       if (tag === "tbl") {
         const pics = [];
         const y = x.replace(/<hp:pic\b[\s\S]*?<\/hp:pic>/g, (pm) => {
           pics.push(scalePic(pm, f, sc));
           return `<!--tgpic${pics.length - 1}-->`;
         });
-        return y.replace(/<hp:sz width="(\d+)"/g, (m0, v) => `<hp:sz width="${sc(v)}"`).replace(/<hp:cellSz width="(\d+)"/g, (m0, v) => `<hp:cellSz width="${sc(v)}"`).replace(/<hp:curSz width="(\d+)" height="(\d+)"/g, (m0, a, b) => `<hp:curSz width="${sc(a)}" height="${sc(b)}"`).replace(/<!--tgpic(\d+)-->/g, (m0, i) => pics[+i]);
+        return y.replace(/<hp:sz width="(\d+)"([^>]*?)height="(\d+)"/g, (m0, a, mid, b) => `<hp:sz width="${sc(a)}"${mid}height="${scH(b)}"`).replace(/<hp:cellSz width="(\d+)" height="(\d+)"/g, (m0, a, b) => `<hp:cellSz width="${sc(a)}" height="${scH(b)}"`).replace(/<hp:curSz width="(\d+)" height="(\d+)"/g, (m0, a, b) => `<hp:curSz width="${sc(a)}" height="${sc(b)}"`).replace(/<!--tgpic(\d+)-->/g, (m0, i) => pics[+i]);
       }
       if (tag === "pic") return scalePic(x, f, sc);
       return x.replace(/<hp:sz width="(\d+)"([^>]*?)height="(\d+)"/, (m0, a, mid, b) => `<hp:sz width="${sc(a)}"${mid}height="${sc(b)}"`);
@@ -35875,6 +35879,24 @@ Apache License
       }
       occupied.push(c);
     });
+    const keep = rows.map((_, r) => cells.some((x) => x.r === r));
+    if (keep.some((k) => !k)) {
+      const newIdx = [];
+      let n = 0;
+      keep.forEach((k, r) => {
+        newIdx[r] = n;
+        if (k) n++;
+      });
+      for (const x of cells) {
+        let rs = 0;
+        for (let r = x.r; r < x.r + x.rs; r++) if (keep[r]) rs++;
+        x.rs = Math.max(1, rs);
+        x.r = newIdx[x.r];
+      }
+      const kept = rows.filter((_, r) => keep[r]);
+      rows.length = 0;
+      rows.push(...kept);
+    }
     const nCols = Math.max(cols.length, ...occupied, 1);
     const total = cols.reduce((a, v) => a + v, 0);
     const colW = (c, span, tcW) => {
@@ -35902,14 +35924,14 @@ Apache License
         const body = [x.tc, ...x.more || []].map((t) => t.body.replace(/^\s*<w:tcPr\b[\s\S]*?<\/w:tcPr>/, "")).join("");
         const nested = elements(body, "w:tbl");
         let pos = 0;
-        const chunks = [];
+        const chunks2 = [];
         for (const nt of nested) {
-          chunks.push(body.slice(pos, nt.start));
-          chunks.push({ tbl: nt });
+          chunks2.push(body.slice(pos, nt.start));
+          chunks2.push({ tbl: nt });
           pos = body.indexOf("</w:tbl>", nt.start) >= 0 ? nt.start + `<w:tbl${nt.attrs}>${nt.body}</w:tbl>`.length : body.length;
         }
-        chunks.push(body.slice(pos));
-        for (const ch of chunks) {
+        chunks2.push(body.slice(pos));
+        for (const ch of chunks2) {
           if (typeof ch === "string") {
             for (const p of elements(ch, "w:p")) {
               const cp = api.cellPara(p.body, footnotes);
@@ -35973,6 +35995,161 @@ Apache License
       out.push({ xml: picXml(R.addBin(f.bytes, f.ext), w, h2, px), w, h: h2 });
     }
     return out;
+  }
+
+  // src/pngflat.js
+  var SIG = [137, 80, 78, 71, 13, 10, 26, 10];
+  var MAX_PX = 4e7;
+  var CRC = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 3988292384 ^ c >>> 1 : c >>> 1;
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+  function crc32(type, data) {
+    let c = 4294967295;
+    for (const b of type) c = CRC[(c ^ b) & 255] ^ c >>> 8;
+    for (const b of data) c = CRC[(c ^ b) & 255] ^ c >>> 8;
+    return (c ^ 4294967295) >>> 0;
+  }
+  var u32 = (b, i) => (b[i] << 24 | b[i + 1] << 16 | b[i + 2] << 8 | b[i + 3]) >>> 0;
+  function chunks(b) {
+    const out = [];
+    let i = 8;
+    while (i + 12 <= b.length) {
+      const len = u32(b, i);
+      const type = String.fromCharCode(b[i + 4], b[i + 5], b[i + 6], b[i + 7]);
+      if (i + 12 + len > b.length) return null;
+      out.push({ type, data: b.subarray(i + 8, i + 8 + len) });
+      i += 12 + len;
+      if (type === "IEND") break;
+    }
+    return out;
+  }
+  function chunkBytes(type, data) {
+    const t = new TextEncoder().encode(type);
+    const out = new Uint8Array(12 + data.length);
+    const dv = new DataView(out.buffer);
+    dv.setUint32(0, data.length);
+    out.set(t, 4);
+    out.set(data, 8);
+    dv.setUint32(8 + data.length, crc32(t, data));
+    return out;
+  }
+  function assemble(list) {
+    const parts = [Uint8Array.from(SIG), ...list.map((c) => chunkBytes(c.type, c.data))];
+    const out = new Uint8Array(parts.reduce((a, p) => a + p.length, 0));
+    let o = 0;
+    for (const p of parts) {
+      out.set(p, o);
+      o += p.length;
+    }
+    return out;
+  }
+  async function zlib(bytes, Ctor) {
+    const s = new Blob([bytes]).stream().pipeThrough(new Ctor("deflate"));
+    return new Uint8Array(await new Response(s).arrayBuffer());
+  }
+  var blend = (c, a, max) => Math.round((c * a + max * (max - a)) / max);
+  async function flattenPng(bytes) {
+    try {
+      if (!bytes || bytes.length < 33 || SIG.some((v, i) => bytes[i] !== v)) return bytes;
+      const list = chunks(bytes);
+      if (!list || list[0]?.type !== "IHDR") return bytes;
+      const ih = list[0].data;
+      const w = u32(ih, 0), h2 = u32(ih, 4), depth = ih[8], ct = ih[9], interlace = ih[12];
+      const trns = list.find((c) => c.type === "tRNS");
+      if (ct === 3) {
+        if (!trns) return bytes;
+        const plte = list.find((c) => c.type === "PLTE");
+        if (!plte) return bytes;
+        const p = Uint8Array.from(plte.data);
+        for (let k = 0; k * 3 + 2 < p.length; k++) {
+          const a = k < trns.data.length ? trns.data[k] : 255;
+          for (let j = 0; j < 3; j++) p[k * 3 + j] = blend(p[k * 3 + j], a, 255);
+        }
+        return assemble(list.filter((c) => c.type !== "tRNS").map((c) => c.type === "PLTE" ? { type: "PLTE", data: p } : c));
+      }
+      const hasAlpha = ct === 4 || ct === 6;
+      if (!hasAlpha && !trns) return bytes;
+      if (interlace || depth !== 8 && depth !== 16 || w * h2 > MAX_PX || typeof DecompressionStream === "undefined") return bytes;
+      const chans = { 0: 1, 2: 3, 4: 2, 6: 4 }[ct];
+      if (!chans) return bytes;
+      const bps = depth / 8;
+      const bpp = chans * bps;
+      const stride = w * bpp;
+      const idat = list.filter((c) => c.type === "IDAT");
+      const zl = new Uint8Array(idat.reduce((a, c) => a + c.data.length, 0));
+      {
+        let o = 0;
+        for (const c of idat) {
+          zl.set(c.data, o);
+          o += c.data.length;
+        }
+      }
+      const raw = await zlib(zl, DecompressionStream);
+      if (raw.length < h2 * (stride + 1)) return bytes;
+      const px = new Uint8Array(h2 * stride);
+      for (let y = 0; y < h2; y++) {
+        const f = raw[y * (stride + 1)];
+        const src = y * (stride + 1) + 1;
+        const dst = y * stride;
+        for (let x = 0; x < stride; x++) {
+          const a = x >= bpp ? px[dst + x - bpp] : 0;
+          const b = y ? px[dst - stride + x] : 0;
+          const c = x >= bpp && y ? px[dst - stride + x - bpp] : 0;
+          let v = raw[src + x];
+          if (f === 1) v += a;
+          else if (f === 2) v += b;
+          else if (f === 3) v += a + b >> 1;
+          else if (f === 4) {
+            const p = a + b - c;
+            const pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+            v += pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+          }
+          px[dst + x] = v & 255;
+        }
+      }
+      const gray = ct === 0 || ct === 4;
+      const oc = gray ? 1 : 3;
+      const key = trns && !hasAlpha ? Array.from({ length: oc }, (_, k) => trns.data[k * 2] << 8 | trns.data[k * 2 + 1]) : null;
+      const max = depth === 16 ? 65535 : 255;
+      const sample = (i) => depth === 16 ? px[i] << 8 | px[i + 1] : px[i];
+      const out = new Uint8Array(h2 * (w * oc + 1));
+      for (let y = 0; y < h2; y++) {
+        const o = y * (w * oc + 1);
+        for (let x = 0; x < w; x++) {
+          const base = y * stride + x * bpp;
+          const vals = [];
+          for (let k = 0; k < chans; k++) vals.push(sample(base + k * bps));
+          let alpha = hasAlpha ? vals[chans - 1] : max;
+          if (key && vals.slice(0, oc).every((v, k) => v === key[k])) alpha = 0;
+          for (let k = 0; k < oc; k++) {
+            const v = blend(vals[k], alpha, max);
+            out[o + 1 + x * oc + k] = depth === 16 ? v >> 8 : v;
+          }
+        }
+      }
+      const nih = Uint8Array.from(ih);
+      nih[8] = 8;
+      nih[9] = gray ? 0 : 2;
+      nih[12] = 0;
+      const z = await zlib(out, CompressionStream);
+      const keep = list.filter((c) => /^(pHYs|sRGB|gAMA|cHRM|iCCP)$/.test(c.type));
+      return assemble([{ type: "IHDR", data: nih }, ...keep, { type: "IDAT", data: z }, { type: "IEND", data: new Uint8Array(0) }]);
+    } catch {
+      return bytes;
+    }
+  }
+  async function flattenBins(bins) {
+    for (const b of Object.values(bins || {})) {
+      if (!b || !b.bytes || !(/png/i.test(b.type || "") || /\.png$/i.test(b.href || b.path || ""))) continue;
+      b.bytes = await flattenPng(b.bytes);
+    }
+    return bins;
   }
 
   // src/parse.js
@@ -36283,6 +36460,7 @@ Apache License
         if (href && zip.file(href)) bins[id] = { href, type, bytes: await zip.file(href).async("uint8array") };
       }
     }
+    await flattenBins(bins);
     return { body: out, sections, header, bins };
   }
   var decodeXml = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#x([0-9a-fA-F]+);/g, (_, h2) => String.fromCodePoint(parseInt(h2, 16))).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&amp;/g, "&");
@@ -36624,6 +36802,7 @@ Apache License
       const size = runs.length ? runs.find((r) => r.text.trim())?.size || 0 : 0;
       paragraphs.push({ text, runs, footnotes, ...objects.length ? { objects } : {}, align: { both: "justify", center: "center", right: "right", left: "left", start: "left", end: "right" }[jc] || "left", indent, marginLeft, size, bold: runs.length > 0 && runs.every((r) => r.bold || !r.text.trim()), styleName, level: 0 });
     }
+    await flattenBins(R.res.bins);
     R.finish();
     const warnings = [];
     if (objMoved) warnings.push(`\uD45C ${tables}\uAC1C\xB7\uADF8\uB9BC ${pictures}\uAC1C\uB97C \uD55C\uAE00 \uD45C\xB7\uADF8\uB9BC\uC73C\uB85C \uC62E\uAE41\uB2C8\uB2E4${objFn ? `(\uD45C \uC548 \uAC01\uC8FC ${objFn}\uAC1C\uB294 \uBCF8\uBB38 \uAC01\uC8FC\uC640 \uBC88\uD638\uB97C \uC774\uC5B4 \uB9E4\uAE40)` : ""}. \uCE78 \uD569\uCE58\uAE30\xB7\uC74C\uC601\xB7\uD14C\uB450\uB9AC\uB294 \uC62E\uAE30\uACE0, \uCE78 \uC548 \uAE00\uC740 \uD559\uD68C \uBCF8\uBB38 \uAE00\uAF34\uB85C \uBC14\uAFC9\uB2C8\uB2E4. \uBCC0\uD658 \uD6C4 \uD45C\xB7\uADF8\uB9BC \uBAA8\uC591\uC744 \uD655\uC778\uD558\uC138\uC694.`);
