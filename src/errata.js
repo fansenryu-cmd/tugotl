@@ -139,6 +139,7 @@ export function buildErrata(blocks, journal) {
         if (key && key.kind !== 'mention' && key.kind !== 'case') { cites.push({ p: rest, key }); continue; }
         if (emb.length) cites.push(...emb); else if (key && key.kind !== 'case') cites.push({ p: rest, key });
       }
+      for (const { p, key } of cites) if (!item.searchTitle && key && key !== 'repeat' && key.kind !== 'authorRepeat' && key.kind !== 'case') item.searchTitle = key.parsed?.title || (RE_TITLE_Q.exec(p) || RE_TITLE_B.exec(p) || [])[1] || '';
       for (const { p, key } of cites) {
         if (key.kind === 'authorRepeat') {
           item.kind = 'cite';
@@ -183,10 +184,17 @@ export function buildErrata(blocks, journal) {
     }
   }
   for (const r of refs) { if (!r.cited) { r.uncited = true; blocks[r.bi].flag = 'red'; } else if (r.issues.length) blocks[r.bi].flag = 'red'; }
-  // 검색어는 글자(코드포인트) 단위로 자른다: UTF-16으로 80칸을 자르면 옛 한글 문서의 겹낫표(U+F0854 ‘󰡔’ 등 보조평면 글자)가 반으로 갈려 encodeURIComponent가 ‘URI malformed’로 변환 전체를 멈춘다. 원고에 처음부터 짝 없는 대리 문자가 있어도 뺀다
-  const links = (t) => { const q = encodeURIComponent(Array.from((t.key?.parsed?.title || t.text).replace(/\s+/g, ' ').replace(/\u{F0854}/gu, '『').replace(/\u{F0855}/gu, '』')).slice(0, 80).join('').replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, '')); return { scholar: `https://scholar.google.com/scholar?q=${q}`, riss: `https://www.riss.kr/search/Search.do?isDetailSearch=N&searchGubun=true&query=${q}`, kci: `https://www.google.com/search?q=site%3Akci.go.kr+${q}` }; };
-  for (const r of refs) r.links = links(r);
-  for (const t of notes) t.links = links(t);
+  // 검색 링크에는 제목만 쓴다(원고의 각주·참고문헌 원문은 보내지 않는다). 제목을 못 뽑은 항목은 링크를 만들지 않는다.
+  // 검색어는 글자(코드포인트) 단위로 자른다: UTF-16으로 자르면 옛 한글 문서의 겹낫표(U+F0854 ‘󰡔’ 등 보조평면 글자)가 반으로 갈려 encodeURIComponent가 ‘URI malformed’로 멈춘다. 짝 없는 대리 문자도 뺀다
+  const rawTitle = (txt) => { const m = RE_TITLE_Q.exec(txt || '') || RE_TITLE_B.exec(txt || ''); return m ? m[1] : ''; };
+  const links = (title) => {
+    const q0 = Array.from(String(title || '').replace(/\s+/g, ' ').replace(/\u{F0854}/gu, '『').replace(/\u{F0855}/gu, '』').trim()).slice(0, 80).join('').replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, '');
+    if (Array.from(q0).length < 2) return null;
+    const q = encodeURIComponent(q0);
+    return { query: q0, scholar: `https://scholar.google.com/scholar?q=${q}`, riss: `https://www.riss.kr/search/Search.do?isDetailSearch=N&searchGubun=true&query=${q}`, kci: `https://www.google.com/search?q=site%3Akci.go.kr+${q}` };
+  };
+  for (const r of refs) r.links = links(r.key?.parsed?.title || rawTitle(r.text));
+  for (const t of notes) t.links = links(t.searchTitle);
   const summary = { footnotes: notes.length, citing: notes.filter((x) => x.kind === 'cite').length, noRef: notes.filter((x) => x.status === 'noref').length, formatBad: notes.filter((x) => x.status === 'format').length, refs: refs.length, uncited: refs.filter((r) => r.uncited).length, refFormatBad: refs.filter((r) => r.issues.length).length };
   return { notes, refs, summary };
 }

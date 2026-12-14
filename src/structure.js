@@ -408,6 +408,12 @@ export function applySubstitutions(blocks, journal, opts) {
   // 치환마다 글자별 원래 위치(org)를 따라간다: 남는 글자(숫자 등)는 원래 좌표를 그대로 지니고, 새로 넣은 글자는 강조를 물려줄 원래 글자(eff)를 정한다
   // (같은 틈에서 지운 글자 → 그 locator의 숫자 아닌 남는 글자 → 그 locator에서 지운 글자 순). 외국 문헌 조각(세미콜론 구분)은 한글이 없으면 손대지 않는다.
   const lcsKeep = (a, b) => {
+    // 긴 교체(숫자·공백이 수천 자인 쪽수 칸 등)는 표가 제곱으로 커지므로 앞뒤 공통 글자만 맞춘다(강조 위치만 조금 덜 정확해질 뿐 글은 같다)
+    if ((a.length + 1) * (b.length + 1) > 65536) {
+      const keep = new Array(b.length).fill(-1); let p = 0; while (p < a.length && p < b.length && a[p] === b[p]) { keep[p] = p; p++; }
+      let q = 0; while (q < a.length - p && q < b.length - p && a[a.length - 1 - q] === b[b.length - 1 - q]) { keep[b.length - 1 - q] = a.length - 1 - q; q++; }
+      return keep;
+    }
     const L = Array.from({ length: a.length + 1 }, () => new Int16Array(b.length + 1));
     for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
     const keep = new Array(b.length).fill(-1); let i = 0, j = 0;

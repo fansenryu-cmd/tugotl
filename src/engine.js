@@ -6,6 +6,7 @@ import { ROLE_FALLBACK, GENERIC_FORMAT, ROLE_DEFS, FLOAT_ROLES } from './journal
 import { makeImporter } from './objects.js';
 import { fixHwpBytes, spliceColumnLayouts } from './hwpfix.js';
 import { renderPreviewSvg } from './preview.js';
+import { cleanXmlText } from './xmlchar.js';
 const ROLE_GROUP = Object.fromEntries(ROLE_DEFS.map((r) => [r.id, r.group]));
 
 export { HwpDocument };
@@ -325,9 +326,9 @@ function formatColPr(c) {
 }
 
 // ───────── 문서 생성 ─────────
-const sanitize = (t) => (t || '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/\r\n?/g, '\n');
+const sanitize = (t) => cleanXmlText((t || '').replace(/\r\n?/g, '\n'));   // XML 금지 글자(제어 문자·U+FFFE/FFFF·짝 없는 대리 문자)는 뺀다
 // 각주 원문은 공백·빈 줄까지 그대로 둔다(줄마다 각주 문단 하나). 제어 문자만 제거
-const sanitizeFootnote = (t) => (t || '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/\r\n?/g, '\n');
+const sanitizeFootnote = (t) => cleanXmlText((t || '').replace(/\r\n?/g, '\n'));
 
 export async function buildDocument({ journal, templateBytes, blocks, onLog }) {
   const t0 = performance.now();
@@ -661,7 +662,7 @@ export async function buildDocument({ journal, templateBytes, blocks, onLog }) {
       if (live[k].role === 'caption' || (live[k].text || '').trim().length > 30) break;
     }
   });
-  let curCol = null; let firstCol = null; const colMarks = []; const COL_MARK = '@@COLPR@@';   // colMarks: [{ para(최상위 문단 번호), xml }] 문서 순서
+  let curCol = null; let firstCol = null; const colMarks = []; const COL_MARK = '<tg:colpr/>';   // 단 정의 자리 — 원고 글은 <를 &lt;로 이스케이프하므로 글에 이 표지가 나올 수 없다. colMarks: [{ para(최상위 문단 번호), xml }] 문서 순서
   for (const [bi, b] of blocks.entries()) {
     if (b.role === 'skip') continue;
     const group = b.role === 'blank' || (FLOAT_ROLES.has(b.role) && prevGroup) ? prevGroup : (ROLE_GROUP[b.role] || 'body');   // 표·그림·캡션은 놓인 자리의 묶음(새 쪽을 열지 않음)
@@ -707,9 +708,10 @@ export async function buildDocument({ journal, templateBytes, blocks, onLog }) {
     for (const bf of imp.bins) { zip.file(bf.path, bf.bytes); objStats.bins++; }
     if (imp.bins.length) await patchText('Contents/content.hpf', (x) => imp.applyManifest(x));
   }
-  if (/@KEEP\d+@/.test(sec) || /@KEEP\d+@/.test(firstAttrs || '')) {
+  // ‘다음 문단과 함께’ 자리(paraPrIDRef="@KEEP n@")는 문단 여는 태그 안에서만 바꾼다 — 원고 글에 같은 글자가 있어도 건드리지 않는다(글의 <는 &lt;라 <hp:p 로 시작하는 것은 진짜 태그뿐)
+  if (/<hp:p\b[^>]*paraPrIDRef="@KEEP\d+@"/.test(sec)) {
     const ids = [...header.matchAll(/<hh:paraPr id="(\d+)"/g)].map((m) => +m[1]); let next = Math.max(-1, ...ids) + 1; const map = new Map(); const clones = [];
-    sec = sec.replace(/@KEEP(\d+)@/g, (m, ps) => {
+    const keepId = (ps) => {
       if (!map.has(ps)) {
         const src = new RegExp(`<hh:paraPr id="${ps}"[\\s\\S]*?</hh:paraPr>`).exec(header);
         if (!src) { map.set(ps, ps); return ps; }
@@ -717,7 +719,8 @@ export async function buildDocument({ journal, templateBytes, blocks, onLog }) {
         clones.push(src[0].replace(/^<hh:paraPr id="\d+"/, `<hh:paraPr id="${id}"`).replace(/keepWithNext="0"/, 'keepWithNext="1"'));
       }
       return map.get(ps);
-    });
+    };
+    sec = sec.replace(/<hp:p\b[^>]*>/g, (tag) => tag.replace(/paraPrIDRef="@KEEP(\d+)@"/, (m0, ps) => `paraPrIDRef="${keepId(ps)}"`));
     if (clones.length) header = header.replace(/<hh:paraProperties itemCnt="(\d+)"/, (m, c) => `<hh:paraProperties itemCnt="${+c + clones.length}"`).replace(/<\/hh:paraProperties>/, () => `${clones.join('')}</hh:paraProperties>`);
   }
   if (added.length) header = header.replace(/<hh:charProperties itemCnt="\d+"/, () => `<hh:charProperties itemCnt="${nextCs}"`).replace(/<\/hh:charProperties>/, () => `${added.join('')}</hh:charProperties>`);
@@ -725,7 +728,7 @@ export async function buildDocument({ journal, templateBytes, blocks, onLog }) {
   // 규정 글꼴(format.font)을 쓰는 글자 모양의 한글·한자 칸만 fontHangul 로 바꾼다(라틴 문자는 format.font 그대로)
   if (!templateBytes && fmt && fmt.font && fmt.fontHangul && fmt.fontHangul !== fmt.font) header = splitHangulFont(header, fmt.font, fmt.fontHangul);
   zip.file('Contents/header.xml', enc.encode(header));
-  const fillCols = (x) => { let k = 0; return x.replace(/@@COLPR@@/g, () => colMarks[k++].xml); };
+  const fillCols = (x) => { const parts = x.split(COL_MARK); if (parts.length - 1 !== colMarks.length) throw new Error(`단 설정 자리 수가 맞지 않습니다(${parts.length - 1} ≠ ${colMarks.length})`); return parts.reduce((a, p, i) => a + colMarks[i - 1].xml + p); };
   zip.file('Contents/section0.xml', enc.encode(colMarks.length ? fillCols(sec) : sec));
   const roleSummary = Object.entries(roleCount).map(([k, v]) => `${k} ${v}`).join(', ');
   log(`문단 ${Object.values(roleCount).reduce((a, b) => a + b, 0)}개 작성 — ${roleSummary}`);

@@ -5,6 +5,7 @@
 
 const SIG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const MAX_PX = 40e6;   // 이보다 큰 그림은 손대지 않는다(메모리)
+const MAX_RAW = 96 * 1024 * 1024;   // 필터 줄을 포함한 해제 바이트 상한(16비트 RGBA 대형 그림은 그대로 둔다)
 
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 function crc32(type, data) { let c = 0xffffffff; for (const b of type) c = CRC[(c ^ b) & 0xff] ^ (c >>> 8); for (const b of data) c = CRC[(c ^ b) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
@@ -34,6 +35,19 @@ async function zlib(bytes, Ctor) {
   const s = new Blob([bytes]).stream().pipeThrough(new Ctor('deflate'));
   return new Uint8Array(await new Response(s).arrayBuffer());
 }
+// IDAT 풀기 — 나오는 바이트를 세다가 want를 넘으면 그 자리에서 멈춘다(선언 크기는 작고 IDAT만 거대한 PNG). 모자라거나 넘치면 null
+async function inflateExact(bytes, want) {
+  const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
+  const out = new Uint8Array(want); let n = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read(); if (done) break;
+      if (n + value.length > want) { await reader.cancel().catch(() => {}); return null; }
+      out.set(value, n); n += value.length;
+    }
+  } catch { return null; }
+  return n === want ? out : null;
+}
 const blend = (c, a, max) => Math.round((c * a + max * (max - a)) / max);   // 흰 바탕 위 합성(같은 비트 깊이)
 
 // bytes(Uint8Array) → 합성한 PNG, 바꿀 것이 없거나 다루지 않는 꼴이면 원래 bytes
@@ -41,7 +55,9 @@ export async function flattenPng(bytes) {
   try {
     if (!bytes || bytes.length < 33 || SIG.some((v, i) => bytes[i] !== v)) return bytes;
     const list = chunks(bytes); if (!list || list[0]?.type !== 'IHDR') return bytes;
-    const ih = list[0].data; const w = u32(ih, 0), h = u32(ih, 4), depth = ih[8], ct = ih[9], interlace = ih[12];
+    const ih = list[0].data; if (ih.length !== 13) return bytes;
+    const w = u32(ih, 0), h = u32(ih, 4), depth = ih[8], ct = ih[9], interlace = ih[12];
+    if (!w || !h) return bytes;
     const trns = list.find((c) => c.type === 'tRNS');
     if (ct === 3) {   // 팔레트: 팔레트 색만 합성하고 tRNS를 뺀다
       if (!trns) return bytes;
@@ -55,12 +71,14 @@ export async function flattenPng(bytes) {
     if (interlace || (depth !== 8 && depth !== 16) || w * h > MAX_PX || typeof DecompressionStream === 'undefined') return bytes;
     const chans = { 0: 1, 2: 3, 4: 2, 6: 4 }[ct]; if (!chans) return bytes;
     const bps = depth / 8; const bpp = chans * bps; const stride = w * bpp;
+    if (h * (stride + 1) > MAX_RAW) return bytes;
+    const oc0 = ct === 0 || ct === 4 ? 1 : 3; if (trns && !hasAlpha && trns.data.length < oc0 * 2) return bytes;   // 짧은 tRNS(손상)는 손대지 않는다
     const idat = list.filter((c) => c.type === 'IDAT'); const zl = new Uint8Array(idat.reduce((a, c) => a + c.data.length, 0)); { let o = 0; for (const c of idat) { zl.set(c.data, o); o += c.data.length; } }
-    const raw = await zlib(zl, DecompressionStream); if (raw.length < h * (stride + 1)) return bytes;
+    const raw = await inflateExact(zl, h * (stride + 1)); if (!raw) return bytes;   // 길이가 정확히 맞아야 한다
     // 줄마다 필터 되돌리기
     const px = new Uint8Array(h * stride);
     for (let y = 0; y < h; y++) {
-      const f = raw[y * (stride + 1)]; const src = y * (stride + 1) + 1; const dst = y * stride;
+      const f = raw[y * (stride + 1)]; if (f > 4) return bytes; const src = y * (stride + 1) + 1; const dst = y * stride;   // 필터 번호는 0~4
       for (let x = 0; x < stride; x++) {
         const a = x >= bpp ? px[dst + x - bpp] : 0; const b = y ? px[dst - stride + x] : 0; const c = x >= bpp && y ? px[dst - stride + x - bpp] : 0;
         let v = raw[src + x];

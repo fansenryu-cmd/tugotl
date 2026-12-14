@@ -10,12 +10,13 @@
 // 원고에 원래 있던 《》는 원래 글자가 U+300A/300B라 그대로 남는다.
 // 글자 위치(x·y)·크기는 그대로 두므로 쪽 나눔·줄 배치는 바뀌지 않는다.
 // 맞추기가 조금이라도 어긋나면(글자 수가 다름, 한 글자가 여러 글자로 펼쳐짐, 겹쳐 그린 글자 등) 그 런은 손대지 않는다.
+import { codePointChar } from './xmlchar.js';
 
 const FIX = new Map([[0xF0854, [0x300A, '『']], [0xF0855, [0x300B, '』']]]);   // 원래 글자 → [rhwp가 그리는 글자, 바로잡을 글자]
 const HAS_PUA = /[\u{F0854}\u{F0855}]/u;
 
-const xmlDecode = (s) => s.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(amp|lt|gt|quot|apos));/gi, (_, hx, dec, nm) =>
-  hx ? String.fromCodePoint(parseInt(hx, 16)) : dec ? String.fromCodePoint(+dec) : { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }[nm.toLowerCase()]);
+const xmlDecode = (s) => s.replace(/&(?:#x([0-9a-f]{1,8})|#(\d{1,10})|(amp|lt|gt|quot|apos));/gi, (_, hx, dec, nm) =>
+  hx ? codePointChar(parseInt(hx, 16)) : dec ? codePointChar(+dec) : { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }[nm.toLowerCase()]);
 const num = (attrs, k) => { const m = new RegExp(`\\s${k}="([^"]*)"`).exec(attrs); return m ? +m[1] : NaN; };
 
 // 렌더 트리에서 반각 겹낫표가 든 글자 런 모으기
