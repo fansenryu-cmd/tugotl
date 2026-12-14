@@ -1,19 +1,23 @@
 // DOCX 표·그림 → 한글(HWPX) 개체 XML.
+import { cleanXmlText } from './xmlchar.js';
 // Word 표(칸 합치기·칸 음영·테두리·칸 안 각주·칸 안 그림)와 그림(인라인·떠 있는 그림, VML 그림)을 한글 표·그림 요소로 새로 만든다.
 // 글자·문단 모양·테두리는 이 모듈이 만든 작은 header(가상 원고 자원)에 적어 두고, 엔진의 옮겨 심기(objects.js makeImporter)가 HWP 원고와 똑같이 학회 문서로 옮긴다.
 
 const EMU = 127;          // 1 HWPUNIT = 127 EMU (914400 EMU = 1인치 = 7200 HWPUNIT)
 const TWIP = 5;           // 1 twip = 5 HWPUNIT (1440 twip = 1인치)
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const esc = (s) => cleanXmlText(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const LANGS = ['hangul', 'latin', 'hanja', 'japanese', 'other', 'symbol', 'user'];
 const all = (v) => LANGS.map((l) => `${l}="${v}"`).join(' ');
 const SUBLIST = (va) => `<hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="${va}" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">`;
 let uid = 1900000000;
+// Word 표 격자 수치는 원고가 정한다 — 숫자가 아니거나 터무니없는 값이 반복 횟수가 되지 않게 정수로 읽고 상한을 둔다
+const MAX_COLS = 256, MAX_ROWS = 5000, MAX_CELLS = 50000, MAX_DEPTH = 8;
+const int = (v, def, max) => { const n = Number.parseInt(v, 10); return Number.isFinite(n) && n >= 0 ? Math.min(n, max) : def; };
 
 // 이미지 크기(픽셀) — PNG·JPEG·GIF·BMP 머리에서 읽는다
 export function imageSize(b) {
   if (!b || b.length < 24) return null;
-  if (b[0] === 0x89 && b[1] === 0x50) return { w: (b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19], h: (b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23] };
+  if (b[0] === 0x89 && b[1] === 0x50) { const w = ((b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19]) >>> 0, h = ((b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23]) >>> 0; return w > 0 && h > 0 && w < 1e6 && h < 1e6 ? { w, h } : null; }
   if (b[0] === 0x47 && b[1] === 0x49) return { w: b[6] | (b[7] << 8), h: b[8] | (b[9] << 8) };
   if (b[0] === 0x42 && b[1] === 0x4d) return { w: b[18] | (b[19] << 8) | (b[20] << 16), h: Math.abs((b[22] | (b[23] << 8) | (b[24] << 16) | (b[25] << 24)) | 0) };
   if (b[0] === 0xff && b[1] === 0xd8) {
@@ -87,40 +91,52 @@ export function runsXml(R, runs, inserts) {
 }
 
 // Word 표 → 한글 표. api: { elements, attr, cellPara(body) → { align, runs, inserts:[{at,xml}] }, nestedTable(xml) → xml, tableStyleBorders(styleId) → tblBorders XML }
-export function tableXml(R, tbl, api) {
+export function tableXml(R, tbl, api, depth = 0) {
   const { elements, attr } = api;
+  if (depth > MAX_DEPTH) return null;   // 너무 깊은 칸 속 표는 옮기지 않는다(부른 쪽이 ‘옮기지 못함’으로 센다)
   const tblPr = (elements(tbl, 'w:tblPr')[0] || { body: '' }).body;
   const grid = elements(tbl, 'w:tblGrid')[0];
-  const cols = grid ? elements(grid.body, 'w:gridCol').map((g) => +(attr(g.attrs, 'w:w') || 0) * TWIP) : [];
+  const cols = grid ? elements(grid.body, 'w:gridCol').slice(0, MAX_COLS).map((g) => int(attr(g.attrs, 'w:w'), 0, 31680) * TWIP) : [];   // 22인치(31680 twip)까지
   // 테두리: 표 직접 지정 → 표 스타일 → 없음
   const sideOn = (xml, side) => { const m = new RegExp(`<w:${side}\\b([^>]*)/?>`).exec(xml || ''); if (!m) return undefined; const v = (attr(m[1], 'w:val') || '').toLowerCase(); return !(v === 'nil' || v === 'none' || v === ''); };
   const styleId = attr((/<w:tblStyle\b[^>]*\/>/.exec(tblPr) || [''])[0], 'w:val');
   const tb = (elements(tblPr, 'w:tblBorders')[0] || { body: '' }).body || api.tableStyleBorders(styleId) || '';
   const tbOn = (side) => sideOn(tb, side) || (side === 'left' && sideOn(tb, 'start')) || (side === 'right' && sideOn(tb, 'end')) || false;
   const rows = elements(tbl, 'w:tr').filter((tr) => elements(tr.body, 'w:tc').length);   // 칸 없는 행은 버린다(한글에서 빈 쪽을 만든다)
-  if (!rows.length) return null;   // 행이 없는 표는 옮기지 않는다(부른 쪽이 ‘옮기지 못함’으로 센다)
+  if (!rows.length || rows.length > MAX_ROWS) return null;   // 행이 없거나 터무니없이 많은 표는 옮기지 않는다(부른 쪽이 ‘옮기지 못함’으로 센다)
   // 칸 배치: gridSpan(가로 합치기), vMerge(세로 합치기)
-  const cells = []; const occupied = [];
+  const cells = []; const occupied = []; const rowMin = []; let tooBig = false;
+  const open = new Map();   // 열 → 세로 합치기를 이어 갈 수 있는 위 칸(그 열에서 시작해 바로 윗줄까지 내려온 칸)
   rows.forEach((tr, r) => {
+    if (tooBig) return;
     const trPr = (elements(tr.body, 'w:trPr')[0] || { body: '' }).body;
-    let c = +(attr((/<w:gridBefore\b[^>]*\/>/.exec(trPr) || [''])[0], 'w:val') || 0);
-    const hRule = /<w:trHeight\b[^>]*\/>/.exec(trPr); const minH = hRule ? +(attr(hRule[0], 'w:val') || 0) * TWIP : 0;
+    let c = int(attr((/<w:gridBefore\b[^>]*\/>/.exec(trPr) || [''])[0], 'w:val'), 0, MAX_COLS);
+    const hRule = /<w:trHeight\b[^>]*\/>/.exec(trPr); const minH = hRule ? int(attr(hRule[0], 'w:val'), 0, 31680) * TWIP : 0;
+    rowMin[r] = minH;
     for (const tc of elements(tr.body, 'w:tc')) {
+      if (c >= MAX_COLS || cells.length >= MAX_CELLS) { tooBig = true; break; }
       const tcPr = /^\s*<w:tcPr\b/.test(tc.body) ? (elements(tc.body, 'w:tcPr')[0] || { body: '' }).body : '';   // 칸 맨 앞의 tcPr만(없으면 칸 속 표의 설정을 읽지 않게)
-      const span = Math.max(1, +(attr((/<w:gridSpan\b[^>]*\/>/.exec(tcPr) || [''])[0], 'w:val') || 1));
+      const span = Math.max(1, Math.min(int(attr((/<w:gridSpan\b[^>]*\/>/.exec(tcPr) || [''])[0], 'w:val'), 1, MAX_COLS), MAX_COLS - c));
       const vm = /<w:vMerge\b([^>]*)\/?>/.exec(tcPr); const vmVal = vm ? (attr(vm[1], 'w:val') || 'continue') : null;
-      const tcW = +(attr((/<w:tcW\b[^>]*\/>/.exec(tcPr) || [''])[0], 'w:w') || 0) * TWIP;
-      if (vmVal === 'continue') { const up = cells.filter((x) => x.c === c && x.r + x.rs === r).pop(); if (up) { up.rs++; if (/<w:t\b[^>]*>[^<]*\S|<w:drawing\b|<w:footnoteReference\b/.test(tc.body)) (up.more ||= []).push(tc); } c += span; continue; }   // 세로로 합친 칸의 이어진 칸에 글이 있으면 위 칸 끝에 붙인다
-      cells.push({ r, c, cs: span, rs: 1, tc, tcPr, tcW, minH });
+      const tcWel = (/<w:tcW\b[^>]*\/>/.exec(tcPr) || [''])[0]; const tcW = /w:type="(pct|auto|nil)"/.test(tcWel) ? 0 : int(attr(tcWel, 'w:w'), 0, 31680) * TWIP;   // 백분율·자동 너비는 twip이 아니다
+      if (vmVal === 'continue') {   // 세로로 합친 칸의 이어진 칸: 같은 열·같은 너비로 바로 윗줄까지 온 칸이 있을 때만 잇는다
+        const up = open.get(c);
+        if (up && up.cs === span && up.r + up.rs === r) { up.rs++; if (/<w:t\b[^>]*>[^<]*\S|<w:drawing\b|<w:pict\b|<w:sym\b|<w:footnoteReference\b|<w:endnoteReference\b/.test(tc.body)) (up.more ||= []).push(tc); c += span; continue; }   // 이어진 칸에 글·그림이 있으면 위 칸 끝에 붙인다
+        // 이을 위 칸이 없거나 열·너비가 어긋났다 — 칸과 내용을 버리지 않고 새 칸으로 둔다
+      }
+      const cell = { r, c, cs: span, rs: 1, tc, tcPr, tcW, minH };
+      cells.push(cell); open.set(c, cell);
       c += span;
     }
     occupied.push(c);
   });
+  if (tooBig) return null;
   // 위 칸의 세로 합치기로 한 줄이 통째로 덮이면 그 줄에서 시작하는 칸이 없다 — 칸 없는 <hp:tr>은 한글 2022가 파일 전체를 못 연다.
   // 그런 줄은 빼고 칸의 줄 번호·세로 칸 수를 남은 줄 기준으로 다시 매긴다(덮던 칸은 그만큼 짧아진다)
-  const keep = rows.map((_, r) => cells.some((x) => x.r === r));
+  const starts = new Set(cells.map((x) => x.r)); const keep = rows.map((_, r) => starts.has(r)); const extraH = [];
   if (keep.some((k) => !k)) {
     const newIdx = []; let n = 0; keep.forEach((k, r) => { newIdx[r] = n; if (k) n++; });
+    for (let r = 0; r < keep.length; r++) if (!keep[r] && rowMin[r] && n) { const k = Math.max(0, newIdx[r] - 1); extraH[k] = (extraH[k] || 0) + rowMin[r]; }   // 뺀 줄의 지정 높이는 바로 위 남은 줄로(합친 칸 높이가 줄지 않게)
     for (const x of cells) { let rs = 0; for (let r = x.r; r < x.r + x.rs; r++) if (keep[r]) rs++; x.rs = Math.max(1, rs); x.r = newIdx[x.r]; }
     const kept = rows.filter((_, r) => keep[r]); rows.length = 0; rows.push(...kept);
   }
@@ -128,10 +144,11 @@ export function tableXml(R, tbl, api) {
   const total = cols.reduce((a, v) => a + v, 0);
   const colW = (c, span, tcW) => { if (cols.length >= c + span) return cols.slice(c, c + span).reduce((a, v) => a + v, 0) || tcW || 8000; return tcW || Math.round((total || 42000) / nCols) * span; };
   let tw = 0; for (let c = 0; c < nCols; c++) tw += colW(c, 1, 0);
-  const rowH = rows.map((_, r) => Math.max(1700, ...cells.filter((x) => x.r === r).map((x) => x.minH || 0)));
+  const byRow = rows.map(() => []); for (const x of cells) byRow[x.r].push(x);
+  const rowH = rows.map((_, r) => Math.max(1700, ...byRow[r].map((x) => x.minH || 0)) + (extraH[r] || 0));
   const footnotes = [];
   const trs = rows.map((_, r) => {
-    const tcs = cells.filter((x) => x.r === r).map((x) => {
+    const tcs = byRow[r].map((x) => {
       const shd = /<w:shd\b[^>]*\/>/.exec(x.tcPr); const fill = shd ? (attr(shd[0], 'w:fill') || '') : '';
       const color = /^[0-9A-Fa-f]{6}$/.test(fill) && fill.toUpperCase() !== 'FFFFFF' ? `#${fill.toUpperCase()}` : null;
       const tcb = (elements(x.tcPr, 'w:tcBorders')[0] || { body: '' }).body;
@@ -143,11 +160,11 @@ export function tableXml(R, tbl, api) {
       const parts = [];
       const body = [x.tc, ...(x.more || [])].map((t) => t.body.replace(/^\s*<w:tcPr\b[\s\S]*?<\/w:tcPr>/, '')).join('');
       const nested = elements(body, 'w:tbl'); let pos = 0; const chunks = [];
-      for (const nt of nested) { chunks.push(body.slice(pos, nt.start)); chunks.push({ tbl: nt }); pos = body.indexOf('</w:tbl>', nt.start) >= 0 ? nt.start + (`<w:tbl${nt.attrs}>${nt.body}</w:tbl>`).length : body.length; }
+      for (const nt of nested) { chunks.push(body.slice(pos, nt.start)); chunks.push({ tbl: nt }); pos = nt.end ?? (body.indexOf('</w:tbl>', nt.start) >= 0 ? nt.start + (`<w:tbl${nt.attrs}>${nt.body}</w:tbl>`).length : body.length); }
       chunks.push(body.slice(pos));
       for (const ch of chunks) {
         if (typeof ch === 'string') { for (const p of elements(ch, 'w:p')) { const cp = api.cellPara(p.body, footnotes); parts.push(`<hp:p id="0" paraPrIDRef="${R.paraShape(cp.align)}" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0">${runsXml(R, cp.runs, cp.inserts)}</hp:p>`); } }
-        else { const inner = tableXml(R, `${ch.tbl.body}`, api); if (!inner) continue; for (const f of inner.footnotes) footnotes.push(f); parts.push(`<hp:p id="0" paraPrIDRef="${R.paraShape('left')}" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="${R.charShape({})}">${inner.xml}<hp:t></hp:t></hp:run></hp:p>`); }
+        else { const inner = tableXml(R, `${ch.tbl.body}`, api, depth + 1); if (!inner) continue; for (const f of inner.footnotes) footnotes.push(f); parts.push(`<hp:p id="0" paraPrIDRef="${R.paraShape('left')}" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="${R.charShape({})}">${inner.xml}<hp:t></hp:t></hp:run></hp:p>`); }
       }
       if (!parts.length) parts.push(`<hp:p id="0" paraPrIDRef="${R.paraShape('left')}" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="${R.charShape({})}"><hp:t></hp:t></hp:run></hp:p>`);
       const w = colW(x.c, x.cs, x.tcW); const h = rowH.slice(x.r, x.r + x.rs).reduce((a, v) => a + v, 0);

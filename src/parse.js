@@ -5,6 +5,7 @@ import { HwpDocument, U } from './engine.js';
 import { OBJ_CTRL, scanSection, textOffsetBefore, describeObject, kindOf } from './objects.js';
 import { makeDocxRes, tableXml, drawingXml } from './docxobj.js';
 import { flattenBins } from './pngflat.js';
+import { decodeEntities } from './xmlchar.js';
 
 // rhwp가 돌려주는 JSON 문자열 안에 줄바꿈 같은 제어 문자가 그대로 들어오는 경우(여러 줄 각주)가 있어, 문자열 리터럴 안의 제어 문자를 이스케이프한 뒤 파싱한다
 const fixJson = (s) => s.replace(/"(?:[^"\\]|\\.)*"/g, (lit) => lit.replace(/[\u0000-\u001f]/g, (c) => (c === '\n' ? '\\n' : c === '\r' ? '\\r' : c === '\t' ? '\\t' : '')));
@@ -16,6 +17,33 @@ const MAX_XML = 48 * 1024 * 1024;         // DOCX 안의 XML 한 부분 48 MB(�
 const MAX_PARAS = 20000;                  // 문단 수
 const MAX_TEXT = 6_000_000;               // 텍스트 원고 글자 수
 const MAX_PARA_CHARS = 200_000;           // 한 문단의 글자 수(HWPX, 엔진이 문단 길이에 제곱으로 느려지므로 진입 전에 거부)
+const MAX_UNZIP = 320 * 1024 * 1024;      // 원고 하나에서 실제로 풀어 내는 바이트 합계(XML·그림 모두)
+const MAX_MEDIA = 256 * 1024 * 1024;      // 그 가운데 그림 바이트 합계
+const MAX_FN_EXPAND = 12_000_000;         // 텍스트 원고에서 각주 정의를 참조마다 펼친 글자 합계(같은 긴 각주를 수없이 참조하는 원고)
+// zip 항목을 실제로 풀린 바이트를 세며 읽는다 — 중앙 디렉터리의 선언 크기(uncompressedSize)는 믿지 않는다(크기를 속인 압축 폭탄).
+// limit(이 항목)이나 budget(원고 전체 합계)을 넘으면 그 자리에서 멈추고 거부한다. keep=false면 세기만 하고 버린다
+function readEntry(f, { limit, budget, what, keep = true }) {
+  return new Promise((resolve, reject) => {
+    const parts = []; let n = 0; let done = false; let st;
+    const fail = (msg) => { if (done) return; done = true; try { st && st.pause(); } catch { /* 이미 멈춤 */ } parts.length = 0; reject(new Error(msg)); };
+    try { st = f.internalStream('uint8array'); } catch (e) { reject(e); return; }
+    st.on('data', (chunk) => {
+      if (done) return;
+      n += chunk.length; if (budget) budget.used += chunk.length;
+      if (n > limit) { fail(`${what}의 압축을 푼 크기가 ${Math.round(limit / 1048576)} MB를 넘어 열지 않습니다(MB를 넘어). 그림을 줄이거나 빼고 다시 저장해 주세요.`); return; }
+      if (budget && budget.used > budget.max) { fail(`원고 안의 압축을 푼 크기가 모두 ${Math.round(budget.max / 1048576)} MB를 넘어 열지 않습니다(MB를 넘어). 그림을 줄이거나 빼고 다시 저장해 주세요.`); return; }
+      if (keep) parts.push(chunk);
+    }).on('error', (e) => fail(String((e && e.message) || e))).on('end', () => {
+      if (done) return; done = true;
+      if (!keep) { resolve(n); return; }
+      const out = new Uint8Array(n); let o = 0; for (const c of parts) { out.set(c, o); o += c.length; } resolve(out);
+    });
+    st.resume();
+  });
+}
+const utf8 = (u8) => new TextDecoder('utf-8').decode(u8);
+// 관계 대상 경로 정규화(‘../media/x.png’, ‘./media/x.png’, ‘/word/media/x.png’)
+const zipPath = (base, tg) => { const segs = (tg.startsWith('/') ? tg.slice(1) : `${base}/${tg}`).split('/'); const out = []; for (const sg of segs) { if (sg === '' || sg === '.') continue; if (sg === '..') out.pop(); else out.push(sg); } return out.join('/'); };
 export async function parseManuscript(name, bytes) {
   const ext = (name.split('.').pop() || '').toLowerCase();
   if (!bytes || !bytes.length) throw new Error('빈 파일입니다.');
@@ -29,7 +57,13 @@ export async function parseManuscript(name, bytes) {
 // ───────── HWP / HWPX ─────────
 async function parseHwp(bytes, ext) {
   if (ext === 'hwpx') {   // 압축 해제량이 큰 HWPX는 엔진에 넣기 전에 거부한다(엔진은 중단할 수 없다)
-    try { const z = await JSZip.loadAsync(bytes); let total = 0; for (const [k, f] of Object.entries(z.files)) if (/\.xml$/i.test(k)) total += f._data?.uncompressedSize ?? 0; if (total > MAX_XML) throw new Error(`HWPX 안의 XML이 ${Math.round(MAX_XML / 1048576)} MB를 넘어 열지 않습니다. 그림을 빼고 다시 저장해 주세요.`); for (const [k, f] of Object.entries(z.files)) if (/^Contents\/section\d+\.xml$/i.test(k)) { const sx = await f.async('string'); if (hwpxLongestParagraph(sx) > MAX_PARA_CHARS) throw new Error(`문단 하나에 ${MAX_PARA_CHARS.toLocaleString()}자가 넘는 글이 있어 열지 않습니다(MB를 넘어). 문단을 나눠 다시 저장해 주세요.`); } } catch (e) { if (/MB를 넘어/.test(String(e.message))) throw e; /* zip이 아니면 엔진 판단에 맡긴다 */ }
+    try { const z = await JSZip.loadAsync(bytes); const allBudget = { used: 0, max: MAX_UNZIP }; let xmlTotal = 0;
+      for (const [k, f] of Object.entries(z.files)) {   // 실제로 풀어 보며 센다(선언 크기는 속일 수 있다) — 그림(BinData)도 합계에 넣는다
+        if (f.dir) continue; const isXml = /\.xml$/i.test(k);
+        const n = await readEntry(f, { limit: isXml ? MAX_XML : 256 * 1024 * 1024, budget: allBudget, what: `HWPX의 ${k}`, keep: false });
+        if (isXml && (xmlTotal += n) > MAX_XML) throw new Error(`HWPX 안의 XML이 ${Math.round(MAX_XML / 1048576)} MB를 넘어 열지 않습니다. 그림을 빼고 다시 저장해 주세요.`);
+      }
+      for (const [k, f] of Object.entries(z.files)) if (/^Contents\/section\d+\.xml$/i.test(k)) { const sx = utf8(await readEntry(f, { limit: MAX_XML, what: `HWPX의 ${k}` })); if (hwpxLongestParagraph(sx) > MAX_PARA_CHARS) throw new Error(`문단 하나에 ${MAX_PARA_CHARS.toLocaleString()}자가 넘는 글이 있어 열지 않습니다(MB를 넘어). 문단을 나눠 다시 저장해 주세요.`); } } catch (e) { if (/MB를 넘어/.test(String(e.message))) throw e; /* zip이 아니면 엔진 판단에 맡긴다 */ }
   }
   let d;
   try { d = new HwpDocument(bytes); } catch (e) { throw new Error(`한글 문서를 열 수 없습니다 (${ext}). 암호·배포용 문서는 지원하지 않습니다. ${String(e).slice(0, 120)}`); }
@@ -197,13 +231,13 @@ async function hwpxScan(d) {
     }) })));
   }
   // 개체가 쓰는 그림 파일(content.hpf의 항목 → BinData 바이트)
-  const bins = {};
+  const bins = {}; const binBudget = { used: 0, max: MAX_MEDIA };
   if (binIds.size) {
     const hpf = zip.file('Contents/content.hpf') ? await zip.file('Contents/content.hpf').async('string') : '';
     for (const it of hpf.matchAll(/<opf:item\b[^>]*\/>/g)) {
       const id = (/ id="([^"]+)"/.exec(it[0]) || [])[1]; if (!id || !binIds.has(id)) continue;
       const href = (/href="([^"]+)"/.exec(it[0]) || [])[1]; const type = (/media-type="([^"]+)"/.exec(it[0]) || [])[1] || 'application/octet-stream';
-      if (href && zip.file(href)) bins[id] = { href, type, bytes: await zip.file(href).async('uint8array') };
+      if (href && zip.file(href)) { try { bins[id] = { href, type, bytes: await readEntry(zip.file(href), { limit: 256 * 1024 * 1024, budget: binBudget, what: `그림 ${href}` }) }; } catch { /* 합계를 넘은 그림은 옮기지 않는다(개체는 그림 없이 ‘옮기지 못함’으로 센다) */ } }
     }
   }
   await flattenBins(bins);   // 반투명 PNG는 흰 바탕에 합성(한글이 투명한 곳을 검게 그린다)
@@ -211,18 +245,18 @@ async function hwpxScan(d) {
 }
 
 // ───────── DOCX ─────────
-const decodeXml = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
-  .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&amp;/g, '&');
+const decodeXml = decodeEntities;   // 한 번에 푼다(범위 밖 문자 참조는 U+FFFD, &#38;amp; 를 두 번 풀지 않음)
 const attr = (xml, name) => { const m = new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(xml); return m ? (m[1] !== undefined ? m[1] : m[2]) : null; };
 
 async function parseDocx(bytes) {
   let zip;
   try { zip = await JSZip.loadAsync(bytes); } catch (e) { throw new Error(`DOCX 파일을 열 수 없습니다(손상되었거나 DOCX가 아닙니다). ${String(e.message || e).slice(0, 80)}`); }
+  const budget = { used: 0, max: MAX_UNZIP };   // 이 원고에서 실제로 풀어 낸 바이트 합계
   const part = async (name, required) => {
     const f = zip.file(name); if (!f) { if (required) throw new Error(`DOCX 본문(${name})을 찾을 수 없습니다.`); return ''; }
-    const sz = f._data?.uncompressedSize ?? 0; if (sz > MAX_XML) throw new Error(`DOCX의 ${name}이 ${Math.round(MAX_XML / 1048576)} MB를 넘어 열지 않습니다.`);
-    const s = await f.async('string'); if (s.length > MAX_XML) throw new Error(`DOCX의 ${name}이 너무 큽니다.`);
-    const plain = s.replace(/<\?[\s\S]*?\?>|<!\[CDATA\[([\s\S]*?)\]\]>|<!--[\s\S]*?-->|<[A-Za-z_\/](?:"[^"]*"|'[^']*'|[^>"'])*>/g, (m0, c) => (m0.startsWith('<![CDATA[') ? c.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : (m0.startsWith('<!--') || m0.startsWith('<?') ? '' : m0)));   // 한 번의 순회로: 태그(따옴표 포함)는 그대로, CDATA는 글자 데이터(이스케이프), 주석과 처리 지시는 내용이 아니므로 삭제 — 처리 지시·속성값 안의 CDATA·주석 모양은 글자가 아니다
+    const s = utf8(await readEntry(f, { limit: MAX_XML, budget, what: `DOCX의 ${name}` })); if (s.length > MAX_XML) throw new Error(`DOCX의 ${name}이 너무 큽니다.`);
+    // 태그 안 글자에 <를 받지 않는다: 짝 없는 <가 많은 문서에서 매번 문서 끝까지 훑는 제곱 시간을 막는다(다음 <에서 끊긴다)
+    const plain = s.replace(/<\?[\s\S]*?\?>|<!\[CDATA\[([\s\S]*?)\]\]>|<!--[\s\S]*?-->|<[A-Za-z_\/](?:"[^"<]*"|'[^'<]*'|[^<>"'])*>/g, (m0, c) => (m0.startsWith('<![CDATA[') ? c.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : (m0.startsWith('<!--') || m0.startsWith('<?') ? '' : m0)));   // 한 번의 순회로: 태그(따옴표 포함)는 그대로, CDATA는 글자 데이터(이스케이프), 주석과 처리 지시는 내용이 아니므로 삭제 — 처리 지시·속성값 안의 CDATA·주석 모양은 글자가 아니다
     return normalizeWml(plain).replace(/<\/(w:[A-Za-z]+)\s+>/g, '</$1>');   // 닫는 태그 안의 공백(</w:p >)은 XML에서 허용된다
   };
   const xml = await part('word/document.xml', true);
@@ -233,14 +267,19 @@ async function parseDocx(bytes) {
   const isTagEnd = (ch) => ch === ' ' || ch === '>' || ch === '/' || ch === '\n' || ch === '\r' || ch === '\t';   // 태그 이름 뒤에는 XML 공백(개행·탭 포함)이나 '>' '/'
   const tagEnd = (src, from) => { let q = ''; for (let k = from; k < src.length; k++) { const ch = src[k]; if (q) { if (ch === q) q = ''; } else if (ch === '"' || ch === "'") q = ch; else if (ch === '>') return k; } return -1; };   // 따옴표 안의 >는 태그 끝이 아니다
   // 같은 이름의 요소가 중첩될 수 있으므로(표 안의 표) 깊이를 세어 짝이 맞는 닫는 태그를 찾는다
+  // 짝 없는 여는 태그가 아주 많은 문서(닫는 태그 없는 <w:del> 수백만 개 등)는 여는 태그마다 문서 끝까지 훑게 된다 — 훑은 태그 수에 상한을 두고, 마지막 닫는 태그 뒤는 바로 거른다
+  let scanSteps = 0; const MAX_SCAN = 60_000_000; const lastCloseOf = new Map();
+  const lastClose = (src, close) => { let m = lastCloseOf.get(src); if (!m) { m = new Map(); lastCloseOf.set(src, m); if (lastCloseOf.size > 64) lastCloseOf.delete(lastCloseOf.keys().next().value); } if (!m.has(close)) m.set(close, src.lastIndexOf(close)); return m.get(close); };
   const findClose = (src, tag, from) => {
     const open = '<' + tag; const close = '</' + tag + '>'; let depth = 1; let i = from;
+    if (src.length > 4096 && lastClose(src, close) < from) return -1;
     let a = src.indexOf(open, i); let b = src.indexOf(close, i);   // 다음 여는/닫는 태그 위치는 지나쳤을 때만 다시 찾는다(깊은 중첩에서 제곱 시간 방지)
     while (depth > 0) {
+      if (++scanSteps > MAX_SCAN) throw new Error('DOCX 본문 구조가 비정상적이라(짝 없는 태그가 너무 많음) 열지 않습니다. Word에서 다시 저장한 뒤 올려 주세요.');
       if (a >= 0 && a < i) a = src.indexOf(open, i);
       if (b >= 0 && b < i) b = src.indexOf(close, i);
       if (b < 0) return -1;
-      if (a >= 0 && a < b && isTagEnd(src[a + open.length] || '')) { const gt = src.indexOf('>', a); if (gt < 0) return -1; if (src[gt - 1] !== '/') depth++; i = gt + 1; continue; }
+      if (a >= 0 && a < b && isTagEnd(src[a + open.length] || '')) { const gt = tagEnd(src, a); if (gt < 0) return -1; if (src[gt - 1] !== '/') depth++; i = gt + 1; continue; }
       if (a >= 0 && a < b) { i = a + open.length; continue; }
       depth--; i = b + close.length;
     }
@@ -253,9 +292,9 @@ async function parseDocx(bytes) {
       const a = src.indexOf(open, i); if (a < 0) break;
       if (!isTagEnd(src[a + open.length] || '')) { i = a + open.length; continue; }   // <w:pPr 같은 다른 태그
       const gt = tagEnd(src, a); if (gt < 0) break;
-      if (src[gt - 1] === '/') { out.push({ start: a, attrs: src.slice(a + open.length, gt - 1), body: '' }); i = gt + 1; continue; }
+      if (src[gt - 1] === '/') { out.push({ start: a, end: gt + 1, attrs: src.slice(a + open.length, gt - 1), body: '' }); i = gt + 1; continue; }
       const b = findClose(src, tag, gt + 1); if (b < 0) { i = a + open.length; continue; }   // 짝이 없는 여는 태그(주석 안의 태그, 속성값 안의 >)는 건너뛰고 계속 읽는다
-      out.push({ start: a, attrs: src.slice(a + open.length, gt), body: src.slice(gt + 1, b) }); i = b + close.length;
+      out.push({ start: a, end: b + close.length, attrs: src.slice(a + open.length, gt), body: src.slice(gt + 1, b) }); i = b + close.length;
     }
     return out;
   };
@@ -309,8 +348,17 @@ async function parseDocx(bytes) {
   // 그림 파일: word/_rels/document.xml.rels의 관계 ID → word/media/… 바이트
   const relsXml = await part('word/_rels/document.xml.rels', false);
   const relMap = {}; for (const m of relsXml.matchAll(/<Relationship\b[^>]*>/g)) { const id = attr(m[0], 'Id'); const tg = attr(m[0], 'Target'); const mode = attr(m[0], 'TargetMode'); if (id && tg && mode !== 'External') relMap[id] = tg; }
-  const relCache = {};
-  const rel = async (id) => { if (id in relCache) return relCache[id]; const tg = relMap[id]; let v = null; if (tg) { const p = tg.startsWith('/') ? tg.slice(1) : `word/${tg}`.replace(/\/[^/]+\/\.\.\//g, '/'); const f = zip.file(p); if (f && (f._data?.uncompressedSize ?? 0) <= MAX_FILE) v = { bytes: await f.async('uint8array'), ext: (/\.([A-Za-z0-9]+)$/.exec(p) || [null, 'png'])[1] }; } relCache[id] = v; return v; };
+  const relCache = {}; const pathCache = new Map(); const media = { used: 0, max: MAX_MEDIA }; let mediaSkipped = 0;
+  // 그림은 정규화한 파일 경로마다 한 번만 푼다(관계 ID 여럿이 같은 그림을 가리켜도) — 그림 하나 64 MB, 그림 합계 256 MB, 원고 전체 320 MB를 넘으면 그 그림은 옮기지 않는다
+  const rel = async (id) => {
+    if (id in relCache) return relCache[id]; const tg = relMap[id]; let v = null;
+    if (tg) {
+      const p = zipPath('word', tg);
+      if (pathCache.has(p)) v = pathCache.get(p);
+      else { const f = zip.file(p); if (f) { try { const bytes = await readEntry(f, { limit: MAX_FILE, budget: media, what: `그림 ${p}` }); budget.used += bytes.length; if (budget.used > budget.max) throw new Error('over'); v = { bytes, ext: (/\.([A-Za-z0-9]+)$/.exec(p) || [null, 'png'])[1] }; } catch { v = null; mediaSkipped++; } } pathCache.set(p, v); }
+    }
+    relCache[id] = v; return v;
+  };
   for (const m of bodyXml.matchAll(/r:(?:embed|id)="([^"]+)"/g)) await rel(m[1]);   // 그림 바이트를 미리 읽어 둔다(아래 문단 처리는 동기)
   for (const t of tblXmls) for (const m of t.matchAll(/r:(?:embed|id)="([^"]+)"/g)) await rel(m[1]);
   const R = makeDocxRes(); let objSeq = 0, objMoved = 0, objLost = 0, objFn = 0; pictures = 0;
@@ -371,6 +419,7 @@ async function parseDocx(bytes) {
   const warnings = [];
   if (objMoved) warnings.push(`표 ${tables}개·그림 ${pictures}개를 한글 표·그림으로 옮깁니다${objFn ? `(표 안 각주 ${objFn}개는 본문 각주와 번호를 이어 매김)` : ''}. 칸 합치기·음영·테두리는 옮기고, 칸 안 글은 학회 본문 글꼴로 바꿉니다. 변환 후 표·그림 모양을 확인하세요.`);
   if (objLost) warnings.push(`글상자·차트·도형 등 ${objLost}개는 옮기지 못했습니다. 변환 후 한글에서 직접 넣으세요.`);
+  if (mediaSkipped) warnings.push(`그림 파일 ${mediaSkipped}개는 너무 커서(그림 하나 64 MB, 합계 256 MB 넘음) 옮기지 않았습니다. 그림을 줄여 다시 저장하거나 변환 후 한글에서 직접 넣으세요.`);
   if (enTotal) warnings.push(`미주 ${enTotal}개를 각주로 옮겼습니다.`);
   if (symCount) warnings.push(`기호 글꼴 글자 ${symCount}개는 글꼴에 따라 다르게 보일 수 있습니다. 변환 후 확인하세요.`);
   return { format: 'DOCX', paragraphs, warnings, counts: { tables, pictures, shapes: 0, objects: objMoved, objectsLost: objLost, footnotes: fnTotal + enTotal }, fonts: [], ...(objMoved ? { objectRes: R.res } : {}) };
@@ -403,7 +452,7 @@ function normalizeWml(xml) {
 }
 // 문단 태그의 짝이 맞지 않으면(일부가 깨진 DOCX) 조용히 앞부분만 내지 않고 거부한다
 function checkParagraphBalance(xml) {
-  const TAG = /<(\/?)([A-Za-z_][\w.-]*)(?::([A-Za-z_][\w.-]*))?((?:"[^"]*"|'[^']*'|[^>"'])*)>|<\?[\s\S]*?\?>|<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<![^>]*>/g;
+  const TAG = /<(\/?)([A-Za-z_][\w.-]*)(?::([A-Za-z_][\w.-]*))?((?:"[^"<]*"|'[^'<]*'|[^<>"'])*)>|<\?[\s\S]*?\?>|<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<![^>]*>/g;
   let depth = 0; let m;
   while ((m = TAG.exec(xml))) {
     if (m[2] === undefined) continue;   // 주석·CDATA·처리 지시·DOCTYPE 안의 글자는 요소가 아니다
@@ -457,11 +506,12 @@ function parseText(bytes, ext) {
   const raw = decodeText(bytes).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');   // NUL 등 제어 문자는 글이 아니다(탭·줄바꿈은 남김)
   if (raw.length > MAX_TEXT) throw new Error('텍스트 원고가 ' + MAX_TEXT.toLocaleString() + '자를 넘어 열지 않습니다.');
   // 마크다운식 각주 정의 [^1]: 내용
+  // 각주 표지 이름([^이름])은 공백 없이 64자까지 — 닫는 ]가 없는 ‘[^’ 반복에서 제곱 시간이 걸리지 않게
   const fnDefs = Object.create(null); let dupDef = 0;   // 프로토타입 없는 사전: [^toString]·[^constructor] 같은 id가 Object.prototype 값으로 읽히지 않게
   const rawLines = raw.split('\n');
-  const isDef = (ln) => /^\[\^([^\]]+)\]:\s*(.*)$/.exec(ln); const isCont = (ln) => /^(?: {4,}|\t)(\S.*)$/.exec(ln);
+  const isDef = (ln) => /^\[\^([^\][\s]{1,64})\]:\s*(.*)$/.exec(ln); const isCont = (ln) => /^(?: {4,}|\t)(\S.*)$/.exec(ln);
   // [^n]: 정의 바로 아래 4칸 이상(또는 탭) 들여 쓴 줄은 같은 각주의 다음 문단 — 단, 문서 끝의 정의 묶음 안에서만(본문 가운데의 들여 쓴 문단은 본문이다). 묶음 안의 빈 줄은 이어짐을 끊지 않는다
-  const hasRef = (ln) => /\[\^[^\]]+\](?!:)/.test(ln);
+  const hasRef = (ln) => /\[\^[^\][\s]{1,64}\](?!:)/.test(ln);
   let tailStart = rawLines.length; for (let i = rawLines.length - 1; i >= 0; i--) { const ln = rawLines[i]; if (ln.trim() === '' || isDef(ln) || (isCont(ln) && !hasRef(ln))) continue; tailStart = i + 1; break; }
   while (tailStart < rawLines.length && !isDef(rawLines[tailStart])) tailStart++;   // 끝 묶음은 첫 정의부터
   if (rawLines.slice(0, tailStart).some((ln) => isDef(ln))) tailStart = rawLines.length;   // 정의를 문단마다 둔 원고: 들여 쓴 줄은 본문
@@ -471,8 +521,8 @@ function parseText(bytes, ext) {
   let lastFn = null;
   const lines = rawLines.filter((ln, i) => { const m = isDef(ln); if (m) { if (fnDefs[m[1]] !== undefined) dupDef++; fnDefs[m[1]] = m[2]; lastFn = m[1]; return false; } if (lastFn !== null && contIdx.has(i) && (!bodyIndented || i >= tailStart)) { fnDefs[lastFn] += '\n' + isCont(ln)[1]; contLines++; candIdx.delete(i); return false; } if (ln.trim() === '') return true; lastFn = null; return true; });
   if (lines.length > MAX_PARAS) throw new Error(`문단이 ${MAX_PARAS.toLocaleString()}개를 넘는 원고는 열 수 없습니다.`);
-  const paragraphs = []; let fnTotal = 0; let missingDef = 0; const usedDef = new Set();
-  const OPEN = String.raw`(?<=^|[\s!-)+-/:-@\[-_{-~«»·‐-‟…⸺⸻　-〿！-･ㆍ]|\[\^[^\]]+\])`;   // 여는 별표 앞: 줄 처음·공백·여는 기호(전각 포함)·각주 표지
+  const paragraphs = []; let fnTotal = 0; let missingDef = 0; const usedDef = new Set(); const fnCache = new Map(); let fnExpanded = 0;
+  const OPEN = String.raw`(?<=^|[\s!-)+-/:-@\[-_{-~«»·‐-‟…⸺⸻　-〿！-･ㆍ]|\[\^[^\][\s]{1,64}\])`;   // 여는 별표 앞: 줄 처음·공백·여는 기호(전각 포함)·각주 표지
   const CLOSE = String.raw`(?=$|[\s!-)+-/:-@\[-_{-~«»·‐-‟…⸺⸻　-〿！-･ㆍ가-힣ㄱ-ㅎㅏ-ㅣ]|\[\^)`;   // 닫는 별표 뒤: 끝·공백·문장부호(전각·말줄임표 포함)·한글(조사)·각주 표지
   const EM2 = String.raw`${OPEN}\*\*(?=[^*\s,;.:)\]>”’》〉」』）］】〕＞!?])([^*\s](?:[^*]*?[^*\s(\[<“‘《〈「『（［【〔＜])?)\*\*${CLOSE}`, EM1 = String.raw`${OPEN}\*(?=[^*\s,;.:)\]>”’》〉」』）］】〕＞!?])([^*\s](?:[^*\n]*?[^*\s(\[<“‘《〈「『（［【〔＜])?)\*${CLOSE}`;
   const EM3 = String.raw`${OPEN}\*\*\*(?=[^*\s,;.:)\]>”’》〉」』）］】〕＞!?])([^*\s](?:[^*]*?[^*\s(\[<“‘《〈「『（［【〔＜])?)\*\*\*${CLOSE}`;   // ***굵은 기울임***
@@ -485,10 +535,16 @@ function parseText(bytes, ext) {
     const q = /^>\s?(.*)$/.exec(ln); if (q) { quote = true; ln = q[1]; }
     // 각주 마커 [^n]와 **굵게**·*기울임* 마커를 한 번에 훑어, 출력 글자 수 기준으로 각주 offset과 런을 만든다
     const footnotes = []; const runs = []; let plain = '';
-    const tok = new RegExp(String.raw`\[\^([^\]]+)\]|${ESC}|${EM3}|${EM2}|${EM1}`, 'g'); let last = 0; let m;   // 별표 강조는 낱말 경계에서만(저자 ‘홍길동*’·‘2*3’·‘***’의 별표는 글자)
+    const tok = new RegExp(String.raw`\[\^([^\][\s]{1,64})\]|${ESC}|${EM3}|${EM2}|${EM1}`, 'g'); let last = 0; let m;   // 별표 강조는 낱말 경계에서만(저자 ‘홍길동*’·‘2*3’·‘***’의 별표는 글자)
     const pushRun = (t, style) => { if (!t) return; runs.push({ text: t, ...(style || {}) }); plain += t; };
-    const addFn = (id) => { if (fnDefs[id] === undefined) missingDef++; else usedDef.add(id); const ft0 = fnDefs[id] || ''; const ft = ft0 && !/^\s/.test(ft0) ? ' ' + ft0 : ft0; const fp = ft.split('\n').map((x) => mdInline(x)); footnotes.push({ offset: plain.length, text: fp.map((q) => q.text).join('\n'), paras: fp }); fnTotal++; };
-    const pushStyled = (t, style) => { let k = 0; for (const f of t.matchAll(/\[\^([^\]]+)\]/g)) { pushRun(t.slice(k, f.index), style); addFn(f[1]); k = f.index + f[0].length; } pushRun(t.slice(k), style); };   // 강조 안의 각주 표지(*서명[^1]*)도 각주로
+    const addFn = (id) => {
+      if (fnDefs[id] === undefined) missingDef++; else usedDef.add(id);
+      let c = fnCache.get(id);   // 같은 각주를 여러 번 참조해도 정의는 한 번만 읽는다
+      if (!c) { const ft0 = fnDefs[id] || ''; const ft = ft0 && !/^\s/.test(ft0) ? ' ' + ft0 : ft0; const fp = ft.split('\n').map((x) => mdInline(x)); c = { text: fp.map((q) => q.text).join('\n'), paras: fp }; fnCache.set(id, c); }
+      if ((fnExpanded += c.text.length) > MAX_FN_EXPAND) throw new Error(`각주를 참조마다 펼친 글이 ${MAX_FN_EXPAND.toLocaleString()}자를 넘어 열지 않습니다. 같은 긴 각주를 여러 번 참조했다면 줄여 주세요.`);
+      footnotes.push({ offset: plain.length, text: c.text, paras: c.paras }); fnTotal++;
+    };
+    const pushStyled = (t, style) => { let k = 0; for (const f of t.matchAll(/\[\^([^\][\s]{1,64})\]/g)) { pushRun(t.slice(k, f.index), style); addFn(f[1]); k = f.index + f[0].length; } pushRun(t.slice(k), style); };   // 강조 안의 각주 표지(*서명[^1]*)도 각주로
     while ((m = tok.exec(ln))) {
       pushRun(ln.slice(last, m.index));
       if (m[1] !== undefined) addFn(m[1]);   // 텍스트 원고에는 각주 번호가 없으므로 번호 뒤 한 칸을 여기서 보탠다

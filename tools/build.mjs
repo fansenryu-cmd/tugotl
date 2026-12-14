@@ -15,17 +15,23 @@ const res = await build({
   write: false, minify: false, legalComments: 'none', logLevel: 'warning', logOverride: { 'duplicate-object-key': 'error' },   // 학회 데이터의 중복 키(예: format 두 번)는 빌드 실패로
   define: { 'import.meta.url': '"."' },
 });
-const js = res.outputFiles[0].text;
+// 인라인 <script> 안에서는 ‘</script’가 블록을 끝내고 ‘<!--’가 HTML 파서 상태를 바꾼다 — 넣기 전에 JS에서 뜻이 같은 꼴로 바꾼다
+// (문자열·정규식·주석 어디에 있어도 ‘<\/script’, ‘<\x21--’는 같은 글자를 뜻한다). 학회 메일에서 온 글(schedule_mail.js)도 이 길로 들어간다
+const scriptSafe = (code) => code.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\x21--');
+const js = scriptSafe(res.outputFiles[0].text);
+{ const t = path.join(root, 'out', '_build_check.js'); fs.mkdirSync(path.dirname(t), { recursive: true }); fs.writeFileSync(t, js); const { execFileSync } = await import('node:child_process'); execFileSync(process.execPath, ['--check', t], { stdio: 'inherit' }); fs.unlinkSync(t); }   // 바꾼 뒤에도 JS 문법이 맞는지
+if (/<\/script|<!--/i.test(js)) throw new Error('인라인 스크립트에 </script 또는 <!-- 가 남았습니다');
 const html = fs.readFileSync(path.join(root, 'src/index.html'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
 const templates = fs.readdirSync(path.join(root, 'templates')).filter((f) => f.endsWith('.hwp'));
 const forms = fs.existsSync(path.join(root, 'forms')) ? fs.readdirSync(path.join(root, 'forms')).filter((f) => f.endsWith('.hwp')) : [];
-const formTags = forms.map((f) => `<script type="text/plain" data-form="${f.replace(/"/g, '')}">${fs.readFileSync(path.join(root, 'forms', f)).toString('base64')}</script>`).join('\n');
+const attrEsc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');   // 파일 이름을 속성값으로 넣을 때
+const formTags = forms.map((f) => `<script type="text/plain" data-form="${attrEsc(f.replace(/"/g, ''))}">${fs.readFileSync(path.join(root, 'forms', f)).toString('base64')}</script>`).join('\n');
 // 화면 그림(assets/img/*.jpg)은 data: 주소로 묶어 넣는다(오프라인 한 파일, CSP img-src data:)
 const imgDir = path.join(root, 'assets', 'img');
 const imgs = fs.existsSync(imgDir) ? Object.fromEntries(fs.readdirSync(imgDir).filter((f) => /\.(jpe?g|png|webp)$/i.test(f)).map((f) => [f.replace(/\.[^.]+$/, ''), `data:image/${/png$/i.test(f) ? 'png' : /webp$/i.test(f) ? 'webp' : 'jpeg'};base64,${fs.readFileSync(path.join(imgDir, f)).toString('base64')}`])) : {};
-const imgTag = `<script>window.TUGOTL_IMG=${JSON.stringify(imgs)};</script>`;
-const tplTags = templates.map((f) => `<script type="text/plain" data-template="${f.replace(/\.hwp$/, '')}">${fs.readFileSync(path.join(root, 'templates', f)).toString('base64')}</script>`).join('\n');
+const imgTag = `<script>window.TUGOTL_IMG=${scriptSafe(JSON.stringify(imgs))};</script>`;
+const tplTags = templates.map((f) => `<script type="text/plain" data-template="${attrEsc(f.replace(/\.hwp$/, ''))}">${fs.readFileSync(path.join(root, 'templates', f)).toString('base64')}</script>`).join('\n');
 
 function assemble({ inlineWasm }) {
   const wasmTag = inlineWasm
@@ -45,7 +51,7 @@ fs.writeFileSync(path.join(dist, 'tugotl.html'), prod);   // GitHub Release 첨�
 // 배포본 무결성: 받은 파일이 원본인지 확인할 수 있도록 SHA-256을 따로 적는다 (릴리스 노트에 함께 올린다)
 const { createHash } = await import('node:crypto');
 const sha = createHash('sha256').update(prod).digest('hex');
-fs.writeFileSync(path.join(dist, '투고틀.sha256'), `${sha}  투고틀.html\n`);
+fs.writeFileSync(path.join(dist, '투고틀.sha256'), `${sha}  투고틀.html\n${sha}  tugotl.html\n`);   // 같은 파일 두 이름(Release 첨부는 tugotl.html)
 console.log(`sha256 ${sha}`);
 // dev.html은 외부 파일을 참조하는 개발용이라 CSP를 뺀다(배포본 투고틀.html에는 CSP가 들어간다)
 fs.writeFileSync(path.join(dist, 'dev.html'), assemble({ inlineWasm: false }).replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\n?/, ''));

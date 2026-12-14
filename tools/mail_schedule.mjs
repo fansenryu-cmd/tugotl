@@ -94,7 +94,9 @@ async function write(file) {
   for (const it of items) {
     if (!J.has(it.journal_id) || !isoDate(it.deadline)) continue;
     const list = (cur[it.journal_id] || []).filter((u) => !(it.issue && u.issue === it.issue) && Math.abs(new Date(u.deadline) - new Date(it.deadline)) >= 40 * 86400000);
-    list.push({ issue: String(it.issue || '공지').slice(0, 40), deadline: it.deadline, publish: isoDate(it.publish) ? it.publish : '', note: String(it.note || '학회 메일').slice(0, 80) });
+    // 메일에서 온 글은 앱 HTML의 <script> 안에 들어간다 — 제어 문자와 < > 는 지운다(빌드도 따로 막지만 두 겹으로)
+    const clean = (v, def, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029<>]/g, '').trim().slice(0, n) || def;
+    list.push({ issue: clean(it.issue, '공지', 40), deadline: it.deadline, publish: isoDate(it.publish) ? it.publish : '', note: clean(it.note, '학회 메일', 80) });
     cur[it.journal_id] = list; n++;
   }
   for (const id of Object.keys(cur)) {   // 90일 넘게 지난 마감은 걷어 낸다(파일이 커지지 않게)

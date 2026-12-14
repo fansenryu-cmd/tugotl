@@ -392,7 +392,9 @@ function errataView(r) {
   const s = e.summary;
   const el = h('div', { class: 'errata' });
   el.append(h('div', { class: 'counts' }, h('span', {}, '각주 ', h('b', {}, s.footnotes)), h('span', { class: s.noRef ? 'err' : '' }, '참고문헌에 없는 인용 ', h('b', {}, s.noRef)), h('span', { class: s.formatBad ? 'err' : '' }, '양식 어긋남 ', h('b', {}, s.formatBad)), h('span', {}, '참고문헌 ', h('b', {}, s.refs)), h('span', { class: s.uncited ? 'err' : '' }, '인용되지 않음 ', h('b', {}, s.uncited))));
-  const lk = (t) => h('span', { class: 'small' }, h('a', { href: t.links.scholar, target: '_blank', rel: 'noopener' }, 'Scholar'), ' · ', h('a', { href: t.links.riss, target: '_blank', rel: 'noopener' }, 'RISS'), ' · ', h('a', { href: t.links.kci, target: '_blank', rel: 'noopener' }, 'KCI'));
+  // 검색 링크: 제목만 보내고, 누르기 전에 무엇이 어디로 가는지 묻는다(제목을 못 뽑은 항목은 링크 없음)
+  const ask = (svc, q) => (e) => { if (!confirm(`이 검색어가 ${svc}(으)로 갑니다:\n\n「${q}」\n\n원고의 다른 내용은 보내지 않습니다. 새 창에서 검색할까요?`)) e.preventDefault(); };
+  const lk = (t) => (t.links ? h('span', { class: 'small' }, h('a', { href: t.links.scholar, target: '_blank', rel: 'noopener noreferrer', title: `제목 「${t.links.query}」을 Google Scholar에서 검색`, onclick: ask('Google Scholar', t.links.query) }, 'Scholar'), ' · ', h('a', { href: t.links.riss, target: '_blank', rel: 'noopener noreferrer', title: `제목 「${t.links.query}」을 RISS에서 검색`, onclick: ask('RISS', t.links.query) }, 'RISS'), ' · ', h('a', { href: t.links.kci, target: '_blank', rel: 'noopener noreferrer', title: `제목 「${t.links.query}」을 Google(KCI 한정)에서 검색`, onclick: ask('Google(KCI 사이트 한정 검색)', t.links.query) }, 'KCI')) : h('span', { class: 'small muted' }, '제목을 못 찾아 검색 없음'));
   const bad = e.notes.filter((x) => x.status !== 'ok');
   el.append(h('h4', {}, `각주 — 확인할 항목 ${bad.length}개`));
   if (bad.length) el.append(h('table', {}, h('thead', {}, h('tr', {}, h('th', { style: 'width:44px' }, '번호'), h('th', {}, '각주'), h('th', { style: 'width:220px' }, '문제'), h('th', { style: 'width:130px' }, '검색'))), h('tbody', {}, ...bad.map((x) => h('tr', {}, h('td', {}, x.no), h('td', { class: 'err', style: 'font-size:12.5px' }, x.text.slice(0, 140)), h('td', { class: 'small' }, x.issues.join(' / ')), h('td', {}, lk(x)))))));
@@ -401,7 +403,7 @@ function errataView(r) {
   el.append(h('h4', {}, `참고문헌 — 확인할 항목 ${un.length}개`));
   if (un.length) el.append(h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, '항목'), h('th', { style: 'width:220px' }, '문제'), h('th', { style: 'width:130px' }, '검색'))), h('tbody', {}, ...un.map((x) => h('tr', {}, h('td', { class: 'err', style: 'font-size:12.5px' }, x.text.slice(0, 140)), h('td', { class: 'small' }, [x.uncited ? '각주에서 인용되지 않음' : null, ...x.issues].filter(Boolean).join(' / ')), h('td', {}, lk(x)))))));
   else el.append(h('p', { class: 'muted small' }, '참고문헌 항목은 모두 각주에서 인용되었습니다.'));
-  el.append(h('p', { class: 'small muted', style: 'margin-top:10px' }, '대조는 제목·저자 글자 비교 규칙으로만 하며 외부에 아무것도 보내지 않습니다. 검색 링크는 새 창에서 직접 확인하는 용도입니다(오자·연도·권호 확인). ‘위의 책’류 반복 표기는 바로 앞 인용을 따릅니다.'));
+  el.append(h('p', { class: 'small muted', style: 'margin-top:10px' }, '대조는 이 기기 안에서 제목·저자 글자 비교 규칙으로만 합니다. 검색 링크는 새 창에서 직접 확인하는 용도이며(오자·연도·권호 확인), 누르면 확인을 거쳐 그 항목의 제목만 해당 검색 서비스(Google Scholar·RISS·Google)로 갑니다. ‘위의 책’류 반복 표기는 바로 앞 인용을 따릅니다.'));
   return el;
 }
 
@@ -428,14 +430,21 @@ function docbar() {
 
 // ───────── 동작 ─────────
 function saveOpts() { lsSet(LS.opts, state.options); }
+// 변환 작업 번호: 원고·학회·설정·역할이 바뀐 뒤 늦게 끝난 옛 작업의 결과는 버린다(엉뚱한 원고·학회 결과를 저장하지 않게)
+let convGen = 0;
+let openGen = 0;   // 원고를 읽는 사이 다른 원고를 올리면 먼저 시작한 읽기 결과는 버린다
 async function openFile(file) {
+  const gen = ++openGen; convGen++;   // 진행 중인 적용 결과도 무효
   state.result = null; state.blocks = null; state.baseBlocks = null; state.dirty = false;
+  let manuscript;
   try {
     if (file.size > 64 * 1024 * 1024) throw new Error('원고 파일이 64 MB를 넘습니다. 그림을 빼고 다시 저장해 주세요.');   // 읽기 전에 거부(메모리 할당 전)
     const bytes = new Uint8Array(await file.arrayBuffer());
     const parsed = await parseManuscript(file.name, bytes);
-    state.manuscript = { name: file.name, parsed };
-  } catch (e) { state.manuscript = { name: file.name, parsed: { format: '?', paragraphs: [], warnings: [], counts: {} }, error: String(e.message || e) }; }
+    manuscript = { name: file.name, parsed };
+  } catch (e) { manuscript = { name: file.name, parsed: { format: '?', paragraphs: [], warnings: [], counts: {} }, error: String(e.message || e) }; }
+  if (gen !== openGen) return;
+  state.manuscript = manuscript;
   state.view = 'convert'; state.tab = 'preview';
   recompute(true); render();
 }
@@ -456,9 +465,9 @@ function finalizeBlocks() {
     const ambiguous = new Set(); for (const r of nameRuns) if (r.end > r.start) for (let i = r.start; i < r.end; i++) ambiguous.add(i);
     const isAuthorBlock = (b) => /^(author|affiliation|authorEn)$/.test(b.role) && (!b.auto || /이름 형태|별표 소속|영문 이름/.test(b.reason || '')) && !ambiguous.has(blocks.indexOf(b));
     const kept = blocks.filter((b) => /^(author|affiliation|authorEn)$/.test(b.role) && !isAuthorBlock(b)).length;
-    const removedTexts = blocks.filter(isAuthorBlock).map((b) => (b.text || '').trim().replace(/\s+/g, ' ').slice(0, 14));
-    const n = removedTexts.length; blocks = blocks.map((b) => (isAuthorBlock(b) ? { ...b, role: 'skip' } : b));
-    if (n) notes.push(`저자·소속 ${n}개 문단 제외(익명화): ${removedTexts.map((t) => `‘${t}’`).join(', ')} — 제목의 일부가 섞였으면 구조 표에서 역할을 고치세요`); if (kept) notes.push(`저자로 추정만 된 ${kept}개 문단은 제목일 수 있어 남김 — 구조 표에서 확인`);
+    const n = blocks.filter(isAuthorBlock).length; blocks = blocks.map((b) => (isAuthorBlock(b) ? { ...b, role: 'skip' } : b));   // 로그에는 뺀 문단의 글을 적지 않는다(로그도 익명이어야 한다)
+    if (n) notes.push(`저자·소속 ${n}개 문단 제외(익명화) — 제목의 일부가 섞였으면 구조 표에서 역할을 고치세요`);
+    notes.push('익명화: 결과 파일 이름·Word 문서 속성·로그에는 원고 파일 이름을 넣지 않음. 각주·감사의 글·그림 속 이름과 소속, 원고 파일 자체의 문서 정보는 직접 확인하세요'); if (kept) notes.push(`저자로 추정만 된 ${kept}개 문단은 제목일 수 있어 남김 — 구조 표에서 확인`);
   }
   if (o.toc !== false) { const t = buildToc(blocks, j); if (t.added) { blocks = t.blocks; notes.push(`목차(‘${t.label}’) ${t.added}항목을 장 제목에서 생성 — 원고에 목차가 없고 학회 체재에 목차가 있음`); } }
   if (o.reorder) { const r = reorderSections(blocks, j); blocks = r.blocks; if (r.changed) notes.push(`체재 순서 재배열: ${r.from.join(' → ')} ⇒ ${r.to.join(' → ')}`); }
@@ -478,29 +487,39 @@ function finalizeBlocks() {
   if (j.pageBreakBefore) for (const b of blocks) if (j.pageBreakBefore.includes(b.role)) b.pageBreakBefore = true;
   return { blocks, notes, subst, cite, errata };
 }
+const convKey = () => JSON.stringify([state.manuscript && state.manuscript.name, state.journalId, state.options, (state.blocks || []).map((b) => b.role)]);
 async function runConvert() {
   const j = journal(); if (!j || !state.blocks) return;
   if (state.result) { state.result.doc?.free?.(); }
+  const gen = ++convGen; const m0 = state.manuscript; const b0 = state.blocks; const key0 = convKey(); const anon = !!state.options.dropAuthor;
   setStatus('적용 중…', '');
   try {
     const { blocks, notes, subst, cite, errata } = finalizeBlocks();
     const res = await buildDocument({ journal: j, templateBytes: templateBytes(j), blocks });
-    res.steps.unshift({ t: 0, msg: `원고 ‘${state.manuscript.name}’ (${state.manuscript.parsed.format}) → ${j.journal} (${j.society})`, kind: 'info' });
+    if (gen !== convGen || state.manuscript !== m0 || state.blocks !== b0 || journal() !== j || convKey() !== key0) {   // 그사이 바뀌었다 — 이 결과는 버린다
+      res.doc?.free?.();
+      if (gen === convGen) { state.result = null; setStatus('적용 중에 원고·학회·설정이 바뀌어 그 결과를 버렸습니다. 다시 적용하세요.', ''); render(); }
+      return;
+    }
+    res.meta = { name: m0.name, journalId: j.id, journal: j.journal, anon };   // 저장 이름은 이 결과를 만든 입력으로
+    res.steps.unshift({ t: 0, msg: `원고 ${anon ? '(익명화 — 파일 이름 숨김)' : `‘${m0.name}’`} (${m0.parsed.format}) → ${j.journal} (${j.society})`, kind: 'info' });
     res.checklist = checklist(blocks, j); res.notes = notes; res.subst = subst; res.cite = cite; res.errata = errata;
     const roles = {}; for (const b of blocks) if (b.role !== 'blank' && b.role !== 'skip') roles[b.role] = (roles[b.role] || 0) + 1; res.stats = { ...(res.stats || {}), roles };
     res.logText = [`투고틀 변환 로그 — ${new Date().toLocaleString('ko-KR')}`, ...notes.map((n) => `· ${n}`), ...res.steps.map((s) => `[${String(s.t).padStart(5)} ms] ${s.kind === 'warn' ? '△ ' : ''}${s.msg}`), '', '투고 전 확인:', ...res.checklist.map((c) => `${c.ok ? '●' : (c.warn ? '▲' : '○')} ${c.text}`)].join('\n');
     state.result = res; state.dirty = false; state.tab = 'preview'; state.mpane = 'result'; if (narrow()) setTimeout(() => window.scrollTo(0, 0), 0);   // 휴대폰: 결과 맨 위(미리보기 탭 줄)부터
     setStatus(`적용 완료 · ${res.elapsed} ms`, 'ready'); $('#status-note').hidden = false;
-  } catch (e) { console.error(e); state.result = null; setStatus('적용 실패: ' + (e.message || e), 'err'); alert('적용 실패: ' + (e.message || e)); }
+  } catch (e) { if (gen !== convGen) return; console.error(e); state.result = null; setStatus('적용 실패: ' + (e.message || e), 'err'); alert('적용 실패: ' + (e.message || e)); }
   render();
 }
 // 저장 — 브라우저가 지원하면 저장 위치를 직접 고른다(파일 시스템 접근 API), 아니면 내려받기
 async function saveResult(kind, how = {}) {
-  const r = state.result; const j = journal(); if (!r || !j) return;
-  const base = (state.manuscript?.name || '원고').replace(/\.[^.]+$/, '');
+  const r = state.result; if (!r || !journal()) return;
+  const j = { journal: r.meta?.journal || journal().journal };
+  const anon = !!r.meta?.anon;
+  const base = anon ? '심사용원고' : (r.meta?.name || state.manuscript?.name || '원고').replace(/\.[^.]+$/, '');   // 익명화 결과는 원고 파일 이름을 쓰지 않는다
   // Word(DOCX): 한글 산출물(HWPX)을 같은 서식의 Word 문서로 옮긴다(처음 저장할 때 한 번 만든다)
   if (kind === 'docx' && !r.docx) {
-    try { setStatus('Word 문서 만드는 중…', ''); const d = await hwpxToDocx(r.hwpx, { title: base }); r.docx = d.bytes; r.docxWarnings = d.warnings; setStatus(d.warnings.length ? `Word 문서 준비됨 — ${d.warnings.join(' · ')}` : 'Word 문서 준비됨', 'ready'); }
+    try { setStatus('Word 문서 만드는 중…', ''); const d = await hwpxToDocx(r.hwpx, { title: anon ? '' : base }); r.docx = d.bytes; r.docxWarnings = d.warnings; setStatus(d.warnings.length ? `Word 문서 준비됨 — ${d.warnings.join(' · ')}` : 'Word 문서 준비됨', 'ready'); }
     catch (e) { console.error(e); setStatus('Word 문서를 만들지 못했습니다: ' + String(e && e.message || e).slice(0, 80), 'err'); return; }
   }
   const spec = { hwp: { data: r.hwp, name: `${base}_${j.journal}.hwp`, mime: 'application/x-hwp', desc: '한글 문서 (HWP)' }, hwpx: { data: r.hwpx, name: `${base}_${j.journal}.hwpx`, mime: 'application/hwp+zip', desc: '한글 문서 (HWPX)' }, docx: { data: r.docx, name: `${base}_${j.journal}.docx`, mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', desc: 'Word 문서 (DOCX)' }, log: { data: new TextEncoder().encode(r.logText), name: `${base}_${j.journal}_변환로그.txt`, mime: 'text/plain', desc: '텍스트' } }[kind];
@@ -707,7 +726,7 @@ function renderHelp(main) {
       [h('b', {}, '목차 자동 생성'), ' — 원고에 목차가 없고 학회 체재에 목차(차례)가 있으면 장 제목으로 목차를 만들어 넣습니다. 인용문 앞뒤에는 한 줄을 띄우고, 바탕틀 예시에 쪽 나눔(참고문헌·영문초록이 새 쪽에서 시작)이 있으면 그대로 따릅니다.'],
       [h('b', {}, '각주·참고문헌 서지 양식'), ' — ', h('b', {}, '학회 규정'), '은 쪽수 단위(쪽·면·p.)만 학회 규정대로 맞춥니다. ', h('b', {}, 'APA'), '·', h('b', {}, 'Chicago'), '는 「논문」+『학술지』, 『단행본』 꼴의 한국어 서지를 그 양식으로 다시 씁니다(인식하지 못한 항목과 ‘위의 책’ 같은 반복 표기는 그대로 둡니다). ', h('b', {}, '원고 그대로'), '는 손대지 않습니다.'],
       [h('b', {}, '학회 체재 순서로 재배열'), ' — 제목·초록·목차·본문·참고문헌·영문초록 묶음을 학회가 정한 순서로 옮깁니다.'],
-      [h('b', {}, '저자·소속 제외'), ' — 심사용 익명 원고를 만들 때 켭니다. 각주의 소속 표기는 직접 지워야 합니다.'],
+      [h('b', {}, '저자·소속 제외'), ' — 심사용 익명 원고를 만들 때 켭니다. 결과 파일 이름·Word 문서 속성·변환 로그에는 원고 파일 이름과 뺀 저자 글을 넣지 않습니다. 각주·감사의 글·그림 속 이름과 소속은 직접 지워야 하고, 저장한 파일의 문서 정보(속성)도 한 번 확인하세요.'],
       [h('b', {}, '원고의 빈 줄 그대로 두기'), ' — 평소에는 원고의 빈 줄을 없애고 학회 규칙대로 다시 넣습니다.'])));
   main.append(sec('투고 양식 및 규정 확인',
     h('p', { style: 'margin:0 0 8px' }, '투고처를 고르면 그 아래에 ‘투고 양식 및 규정 확인’과 ‘투고처 이동’이 나타납니다. 규정 확인 화면의 첫 탭에는 투고 시스템 주소, 제출 서류 목록, 이 파일에 내장된 신청서·동의서·서약서 파일(내려받기), 규정 원문 주소, 체재와 분량이 모여 있습니다. 나머지 탭에서 일정, 편집 양식 수치, 각주·참고문헌 규칙, 바탕틀의 역할 매핑을 볼 수 있습니다.')));
@@ -720,7 +739,7 @@ function renderHelp(main) {
     ol('각주에서 인용한 문헌이 참고문헌 목록에 있는지 — 없으면 그 각주를 붉게.',
       '각주·참고문헌 표기가 학회 규정 양식(쪽수 단위, 낫표, 연도·쪽수 유무, 저자–제목–게재지–발행처–연도–쪽 순서)과 어긋나는지 — 어긋나면 붉게.',
       '참고문헌에는 있는데 각주에서 한 번도 인용되지 않은 항목 — 그 참고문헌을 붉게.',
-      '출처 표기의 오자·연도·권호 확인 — 각 항목 옆의 Google Scholar·RISS·KCI 검색 링크로 직접 대조합니다. 자동 대조는 서지를 외부로 보내야 하므로 하지 않습니다.'),
+      '출처 표기의 오자·연도·권호 확인 — 각 항목 옆의 Google Scholar·RISS·KCI 검색 링크로 직접 대조합니다. 링크를 누르면 확인을 거쳐 그 항목의 제목만 검색 서비스로 가고, 각주·참고문헌 원문은 보내지 않습니다. 자동 대조는 서지를 외부로 보내야 하므로 하지 않습니다.'),
     h('p', { class: 'small muted', style: 'margin:8px 0 0' }, '대조는 제목·저자 글자 비교이며 ‘위의 책’, ‘앞의 논문’ 같은 반복 표기는 바로 앞 인용을 따릅니다. 서양 문헌은 큰따옴표 제목 또는 두 번째 항목을 제목으로 봅니다.')));
   main.append(sec('무엇을 바꾸고 무엇을 바꾸지 않나',
     ul('바꾸는 것: 글꼴·크기·줄간격·여백·용지(학회 양식), 문단 역할별 서식, 체재 순서, 쪽수 단위, 선택한 서지 양식, 빈 줄.',

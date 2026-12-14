@@ -116,15 +116,17 @@ export function makeImporter(opts) {
     let x = obj.xml; stats.objects++; stats[obj.kind === 'table' ? 'tables' : obj.kind === 'picture' ? 'pictures' : 'shapes']++;
     // 캡션 문단은 학회의 표·그림 제목 모양으로(자동 번호는 그대로) — ‘#’ 표시는 이미 학회 쪽 ID라는 뜻
     const cap = opts.captionShape;
-    if (cap) x = x.replace(/<hp:caption\b[\s\S]*?<\/hp:caption>/g, (c) => c.replace(/paraPrIDRef="\d+"/g, `paraPrIDRef="#${cap.ps}"`).replace(/charPrIDRef="\d+"/g, `charPrIDRef="#${cap.cs}"`).replace(/styleIDRef="\d+"/g, `styleIDRef="#${cap.styleId ?? 0}"`));
+    if (cap) x = x.replace(/<hp:caption\b[\s\S]*?<\/hp:caption>/g, (c) => c.replace(/<[^<>]*>/g, (tag) => tag.replace(/paraPrIDRef="\d+"/g, `paraPrIDRef="#${cap.ps}"`).replace(/charPrIDRef="\d+"/g, `charPrIDRef="#${cap.cs}"`).replace(/styleIDRef="\d+"/g, `styleIDRef="#${cap.styleId ?? 0}"`)));
     x = x.replace(/<hp:linesegarray>[\s\S]*?<\/hp:linesegarray>/g, '');   // 줄 배치는 학회 문서에서 다시 계산한다
-    x = x.replace(/(charPrIDRef|paraPrIDRef|borderFillIDRef|styleIDRef)="(\d+)"/g, (m0, k, v) => {
-      if (k === 'charPrIDRef') return v === '4294967295' ? m0 : `${k}="#${importCharPr(v)}"`;
-      if (k === 'paraPrIDRef') return `${k}="#${importParaPr(v)}"`;
-      if (k === 'borderFillIDRef') return `${k}="#${importBorderFill(v)}"`;
-      return `${k}="#0"`;   // 원고 스타일은 학회 문서에 없다 — 바탕글로(문단·글자 모양은 위에서 직접 지정)
-    }).replace(/(charPrIDRef|paraPrIDRef|borderFillIDRef|styleIDRef)="#(\d+)"/g, '$1="$2"');
-    x = x.replace(/binaryItemIDRef="([^"]+)"/g, (m0, b) => `binaryItemIDRef="${importBin(b)}"`);
+    // 모양·그림 번호는 태그 안의 속성에서만 바꾼다 — 칸 글에 ‘paraPrIDRef="3"’ 같은 XML 예시가 있어도 원고 글은 그대로(글의 <는 &lt;라 <로 시작하는 것은 태그뿐)
+    const inTags = (src, fn) => src.replace(/<[^<>]*>/g, fn);
+    x = inTags(x, (tag) => tag.replace(/(charPrIDRef|paraPrIDRef|borderFillIDRef|styleIDRef)="(#?\d+)"/g, (m0, k, v) => {
+      if (v[0] === '#') return `${k}="${v.slice(1)}"`;   // 캡션에서 이미 학회 쪽 번호로 바꾼 것
+      if (k === 'charPrIDRef') return v === '4294967295' ? m0 : `${k}="${importCharPr(v)}"`;
+      if (k === 'paraPrIDRef') return `${k}="${importParaPr(v)}"`;
+      if (k === 'borderFillIDRef') return `${k}="${importBorderFill(v)}"`;
+      return `${k}="0"`;   // 원고 스타일은 학회 문서에 없다 — 바탕글로(문단·글자 모양은 위에서 직접 지정)
+    }).replace(/binaryItemIDRef="([^"]+)"/g, (m0, b) => `binaryItemIDRef="${importBin(b)}"`));
     x = x.replace(/<hp:p id="\d+"/g, () => `<hp:p id="${opts.nextPid()}"`);
     let k = 0; x = x.replace(/<hp:ctrl><!--tgfn--><\/hp:ctrl>/g, () => { stats.footnotes++; return footnoteXml(k++); });
     // 쪽·용지 기준으로 떠 있는 개체는 문단 기준으로(원고와 학회 판면이 달라 엉뚱한 자리에 놓이지 않게)
