@@ -365,7 +365,7 @@ main.over .dropline { display: block; }
       <div class="mast-status" id="status" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="status-text">엔진 준비 중…</span></div>
       <div class="skins" id="skins" role="radiogroup" aria-label="화면 스킨"><span class="sk-label">스킨</span><button type="button" class="sw sw-default" data-skin="" role="radio" aria-label="다크 스튜디오(기본)" title="다크 스튜디오(기본)"></button><button type="button" class="sw sw-paper" data-skin="paper" role="radio" aria-label="종이·서지" title="종이·서지"></button><button type="button" class="sw sw-mono" data-skin="mono" role="radio" aria-label="모노크롬 미니멀" title="모노크롬 미니멀"></button><button type="button" class="sw sw-navy" data-skin="navy" role="radio" aria-label="네이비·크림" title="네이비·크림"></button><button type="button" class="sw sw-type" data-skin="type" role="radio" aria-label="타이포 편집" title="타이포 편집"></button><button type="button" class="sw sw-slack" data-skin="slack" role="radio" aria-label="보라(슬랙식, 이전 기본)" title="보라(슬랙식, 이전 기본)"></button><button type="button" class="sw sw-violet" data-skin="violet" role="radio" aria-label="바이올렛" title="바이올렛"></button></div>
       <div class="mast-note" id="status-note" hidden>본 투고 양식 편집은 프로그램 규칙에 따른 것으로 완벽한 편집이 아닙니다. 저장한 원고는 투고 전에 반드시 저자가 직접 확인해 주세요.</div>
-      <div class="side-fine">원고는 이 브라우저 안에서만 처리되며 전송되지 않습니다 · <a href="https://github.com/edwardkim/rhwp" target="_blank" rel="noopener">rhwp</a> · v2.7.1 · 빌드 2026-12-08 03:37</div>
+      <div class="side-fine">원고는 이 브라우저 안에서만 처리되며 전송되지 않습니다(정오표 검색 링크는 누를 때 확인을 거쳐 제목만 보냄) · <a href="https://github.com/edwardkim/rhwp" target="_blank" rel="noopener">rhwp</a> · v2.7.2 · 빌드 2026-12-14 00:16</div>
     </div>
   </aside>
   <main id="main" tabindex="-1"></main>
@@ -6950,7 +6950,7 @@ main.over .dropline { display: block; }
   var require_inffast = __commonJS({
     "node_modules/pako/lib/zlib/inffast.js"(exports, module) {
       "use strict";
-      var BAD = 30;
+      var BAD2 = 30;
       var TYPE = 12;
       module.exports = function inflate_fast(strm, start) {
         var state2;
@@ -7052,7 +7052,7 @@ main.over .dropline { display: block; }
                         dist += hold & (1 << op) - 1;
                         if (dist > dmax) {
                           strm.msg = "invalid distance too far back";
-                          state2.mode = BAD;
+                          state2.mode = BAD2;
                           break top;
                         }
                         hold >>>= op;
@@ -7063,7 +7063,7 @@ main.over .dropline { display: block; }
                           if (op > whave) {
                             if (state2.sane) {
                               strm.msg = "invalid distance too far back";
-                              state2.mode = BAD;
+                              state2.mode = BAD2;
                               break top;
                             }
                           }
@@ -7141,7 +7141,7 @@ main.over .dropline { display: block; }
                         continue dodist;
                       } else {
                         strm.msg = "invalid distance code";
-                        state2.mode = BAD;
+                        state2.mode = BAD2;
                         break top;
                       }
                       break;
@@ -7154,7 +7154,7 @@ main.over .dropline { display: block; }
                   break top;
                 } else {
                   strm.msg = "invalid literal/length code";
-                  state2.mode = BAD;
+                  state2.mode = BAD2;
                   break top;
                 }
                 break;
@@ -7543,7 +7543,7 @@ main.over .dropline { display: block; }
       var CHECK = 27;
       var LENGTH = 28;
       var DONE = 29;
-      var BAD = 30;
+      var BAD2 = 30;
       var MEM = 31;
       var SYNC = 32;
       var ENOUGH_LENS = 852;
@@ -7814,12 +7814,12 @@ main.over .dropline { display: block; }
                 if (!(state2.wrap & 1) || /* check if zlib header allowed */
                 (((hold & 255) << 8) + (hold >> 8)) % 31) {
                   strm.msg = "incorrect header check";
-                  state2.mode = BAD;
+                  state2.mode = BAD2;
                   break;
                 }
                 if ((hold & 15) !== Z_DEFLATED) {
                   strm.msg = "unknown compression method";
-                  state2.mode = BAD;
+                  state2.mode = BAD2;
                   break;
                 }
                 hold >>>= 4;
@@ -7829,7 +7829,7 @@ main.over .dropline { display: block; }
                   state2.wbits = len;
                 } else if (len > state2.wbits) {
                   strm.msg = "invalid window size";
-                  state2.mode = BAD;
+                  state2.mode = BAD2;
                   break;
                 }
                 state2.dmax = 1 << len;
@@ -7850,12 +7850,12 @@ main.over .dropline { display: block; }
                 state2.flags = hold;
                 if ((state2.flags & 255) !== Z_DEFLATED) {
                   strm.msg = "unknown compression method";
-                  state2.mode = BAD;
+                  state2.mode = BAD2;
                   break;
                 }
                 if (state2.flags & 57344) {
                   strm.msg = "unknown header flags set";
-                  state2.mode = BAD;
+                  state2.mode = BAD2;
                   break;
                 }
                 if (state2.head) {
@@ -8041,7 +8041,7 @@ main.over .dropline { display: block; }
                   }
                   if (hold !== (state2.check & 65535)) {
                     strm.msg = "header crc mismatch";
-                    state2.mode = BAD;
+                    state2.mode = BAD2;
                     break;
                   }
                   hold = 0;
@@ -8122,7 +8122,7 @@ main.over .dropline { display: block; }
                     break;
                   case 3:
                     strm.msg = "invalid block type";
-                    state2.mode = BAD;
+                    state2.mode = BAD2;
                 }
                 hold >>>= 2;
                 bits -= 2;
@@ -8140,7 +8140,7 @@ main.over .dropline { display: block; }
                 }
                 if ((hold & 65535) !== (hold >>> 16 ^ 65535)) {
                   strm.msg = "invalid stored block lengths";
-                  state2.mode = BAD;
+                  state2.mode = BAD2;
                   break;
                 }
                 state2.length = hold & 65535;
@@ -8196,7 +8196,7 @@ main.over .dropline { display: block; }
                 bits -= 4;
                 if (state2.nlen > 286 || state2.ndist > 30) {
                   strm.msg = "too many length or distance symbols";
-                  state2.mode = BAD;
+                  state2.mode = BAD2;
                   break;
                 }
                 state2.have = 0;
@@ -8226,7 +8226,7 @@ main.over .dropline { display: block; }
                 state2.lenbits = opts.bits;
                 if (ret) {
                   strm.msg = "invalid code lengths set";
-                  state2.mode = BAD;
+                  state2.mode = BAD2;
                   break;
                 }
                 state2.have = 0;
@@ -8268,7 +8268,7 @@ main.over .dropline { display: block; }
                       bits -= here_bits;
                       if (state2.have === 0) {
                         strm.msg = "invalid bit length repeat";
-                        state2.mode = BAD;
+                        state2.mode = BAD2;
                         break;
                       }
                       len = state2.lens[state2.have - 1];
@@ -8310,7 +8310,7 @@ main.over .dropline { display: block; }
                     }
                     if (state2.have + copy > state2.nlen + state2.ndist) {
                       strm.msg = "invalid bit length repeat";
-                      state2.mode = BAD;
+                      state2.mode = BAD2;
                       break;
                     }
                     while (copy--) {
@@ -8318,12 +8318,12 @@ main.over .dropline { display: block; }
                     }
                   }
                 }
-                if (state2.mode === BAD) {
+                if (state2.mode === BAD2) {
                   break;
                 }
                 if (state2.lens[256] === 0) {
                   strm.msg = "invalid code -- missing end-of-block";
-                  state2.mode = BAD;
+                  state2.mode = BAD2;
                   break;
                 }
                 state2.lenbits = 9;
@@ -8332,7 +8332,7 @@ main.over .dropline { display: block; }
                 state2.lenbits = opts.bits;
                 if (ret) {
                   strm.msg = "invalid literal/lengths set";
-                  state2.mode = BAD;
+                  state2.mode = BAD2;
                   break;
                 }
                 state2.distbits = 6;
@@ -8342,7 +8342,7 @@ main.over .dropline { display: block; }
                 state2.distbits = opts.bits;
                 if (ret) {
                   strm.msg = "invalid distances set";
-                  state2.mode = BAD;
+                  state2.mode = BAD2;
                   break;
                 }
                 state2.mode = LEN_;
@@ -8429,7 +8429,7 @@ main.over .dropline { display: block; }
                 }
                 if (here_op & 64) {
                   strm.msg = "invalid literal/length code";
-                  state2.mode = BAD;
+                  state2.mode = BAD2;
                   break;
                 }
                 state2.extra = here_op & 15;
@@ -8498,7 +8498,7 @@ main.over .dropline { display: block; }
                 state2.back += here_bits;
                 if (here_op & 64) {
                   strm.msg = "invalid distance code";
-                  state2.mode = BAD;
+                  state2.mode = BAD2;
                   break;
                 }
                 state2.offset = here_val;
@@ -8523,7 +8523,7 @@ main.over .dropline { display: block; }
                 }
                 if (state2.offset > state2.dmax) {
                   strm.msg = "invalid distance too far back";
-                  state2.mode = BAD;
+                  state2.mode = BAD2;
                   break;
                 }
                 state2.mode = MATCH;
@@ -8538,7 +8538,7 @@ main.over .dropline { display: block; }
                   if (copy > state2.whave) {
                     if (state2.sane) {
                       strm.msg = "invalid distance too far back";
-                      state2.mode = BAD;
+                      state2.mode = BAD2;
                       break;
                     }
                   }
@@ -8597,7 +8597,7 @@ main.over .dropline { display: block; }
                   _out = left;
                   if ((state2.flags ? hold : zswap32(hold)) !== state2.check) {
                     strm.msg = "incorrect data check";
-                    state2.mode = BAD;
+                    state2.mode = BAD2;
                     break;
                   }
                   hold = 0;
@@ -8617,7 +8617,7 @@ main.over .dropline { display: block; }
                   }
                   if (hold !== (state2.total & 4294967295)) {
                     strm.msg = "incorrect length check";
-                    state2.mode = BAD;
+                    state2.mode = BAD2;
                     break;
                   }
                   hold = 0;
@@ -8628,7 +8628,7 @@ main.over .dropline { display: block; }
               case DONE:
                 ret = Z_STREAM_END;
                 break inf_leave;
-              case BAD:
+              case BAD2:
                 ret = Z_DATA_ERROR;
                 break inf_leave;
               case MEM:
@@ -8645,7 +8645,7 @@ main.over .dropline { display: block; }
         strm.avail_in = have;
         state2.hold = hold;
         state2.bits = bits;
-        if (state2.wsize || _out !== strm.avail_out && state2.mode < BAD && (state2.mode < CHECK || flush !== Z_FINISH)) {
+        if (state2.wsize || _out !== strm.avail_out && state2.mode < BAD2 && (state2.mode < CHECK || flush !== Z_FINISH)) {
           if (updatewindow(strm, strm.output, strm.next_out, _out - strm.avail_out)) {
             state2.mode = MEM;
             return Z_MEM_ERROR;
@@ -21423,6 +21423,7 @@ main.over .dropline { display: block; }
           if (emb.length) cites.push(...emb);
           else if (key && key.kind !== "case") cites.push({ p: rest, key });
         }
+        for (const { p, key } of cites) if (!item.searchTitle && key && key !== "repeat" && key.kind !== "authorRepeat" && key.kind !== "case") item.searchTitle = key.parsed?.title || (RE_TITLE_Q.exec(p) || RE_TITLE_B.exec(p) || [])[1] || "";
         for (const { p, key } of cites) {
           if (key.kind === "authorRepeat") {
             item.kind = "cite";
@@ -21508,12 +21509,18 @@ main.over .dropline { display: block; }
         blocks[r.bi].flag = "red";
       } else if (r.issues.length) blocks[r.bi].flag = "red";
     }
-    const links = (t) => {
-      const q = encodeURIComponent(Array.from((t.key?.parsed?.title || t.text).replace(/\s+/g, " ").replace(/\u{F0854}/gu, "\u300E").replace(/\u{F0855}/gu, "\u300F")).slice(0, 80).join("").replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, ""));
-      return { scholar: `https://scholar.google.com/scholar?q=${q}`, riss: `https://www.riss.kr/search/Search.do?isDetailSearch=N&searchGubun=true&query=${q}`, kci: `https://www.google.com/search?q=site%3Akci.go.kr+${q}` };
+    const rawTitle = (txt) => {
+      const m = RE_TITLE_Q.exec(txt || "") || RE_TITLE_B.exec(txt || "");
+      return m ? m[1] : "";
     };
-    for (const r of refs) r.links = links(r);
-    for (const t of notes) t.links = links(t);
+    const links = (title) => {
+      const q0 = Array.from(String(title || "").replace(/\s+/g, " ").replace(/\u{F0854}/gu, "\u300E").replace(/\u{F0855}/gu, "\u300F").trim()).slice(0, 80).join("").replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, "");
+      if (Array.from(q0).length < 2) return null;
+      const q = encodeURIComponent(q0);
+      return { query: q0, scholar: `https://scholar.google.com/scholar?q=${q}`, riss: `https://www.riss.kr/search/Search.do?isDetailSearch=N&searchGubun=true&query=${q}`, kci: `https://www.google.com/search?q=site%3Akci.go.kr+${q}` };
+    };
+    for (const r of refs) r.links = links(r.key?.parsed?.title || rawTitle(r.text));
+    for (const t of notes) t.links = links(t.searchTitle);
     const summary = { footnotes: notes.length, citing: notes.filter((x) => x.kind === "cite").length, noRef: notes.filter((x) => x.status === "noref").length, formatBad: notes.filter((x) => x.status === "format").length, refs: refs.length, uncited: refs.filter((r) => r.uncited).length, refFormatBad: refs.filter((r) => r.issues.length).length };
     return { notes, refs, summary };
   }
@@ -34276,18 +34283,19 @@ Apache License
       stats.objects++;
       stats[obj.kind === "table" ? "tables" : obj.kind === "picture" ? "pictures" : "shapes"]++;
       const cap = opts.captionShape;
-      if (cap) x = x.replace(/<hp:caption\b[\s\S]*?<\/hp:caption>/g, (c) => c.replace(/paraPrIDRef="\d+"/g, `paraPrIDRef="#${cap.ps}"`).replace(/charPrIDRef="\d+"/g, `charPrIDRef="#${cap.cs}"`).replace(/styleIDRef="\d+"/g, `styleIDRef="#${cap.styleId ?? 0}"`));
+      if (cap) x = x.replace(/<hp:caption\b[\s\S]*?<\/hp:caption>/g, (c) => c.replace(/<[^<>]*>/g, (tag) => tag.replace(/paraPrIDRef="\d+"/g, `paraPrIDRef="#${cap.ps}"`).replace(/charPrIDRef="\d+"/g, `charPrIDRef="#${cap.cs}"`).replace(/styleIDRef="\d+"/g, `styleIDRef="#${cap.styleId ?? 0}"`)));
       x = x.replace(/<hp:linesegarray>[\s\S]*?<\/hp:linesegarray>/g, "");
-      x = x.replace(/(charPrIDRef|paraPrIDRef|borderFillIDRef|styleIDRef)="(\d+)"/g, (m0, k2, v) => {
-        if (k2 === "charPrIDRef") return v === "4294967295" ? m0 : `${k2}="#${importCharPr(v)}"`;
-        if (k2 === "paraPrIDRef") return `${k2}="#${importParaPr(v)}"`;
-        if (k2 === "borderFillIDRef") return `${k2}="#${importBorderFill(v)}"`;
-        return `${k2}="#0"`;
-      }).replace(/(charPrIDRef|paraPrIDRef|borderFillIDRef|styleIDRef)="#(\d+)"/g, '$1="$2"');
-      x = x.replace(/binaryItemIDRef="([^"]+)"/g, (m0, b) => `binaryItemIDRef="${importBin(b)}"`);
+      const inTags = (src, fn) => src.replace(/<[^<>]*>/g, fn);
+      x = inTags(x, (tag) => tag.replace(/(charPrIDRef|paraPrIDRef|borderFillIDRef|styleIDRef)="(#?\d+)"/g, (m0, k2, v) => {
+        if (v[0] === "#") return `${k2}="${v.slice(1)}"`;
+        if (k2 === "charPrIDRef") return v === "4294967295" ? m0 : `${k2}="${importCharPr(v)}"`;
+        if (k2 === "paraPrIDRef") return `${k2}="${importParaPr(v)}"`;
+        if (k2 === "borderFillIDRef") return `${k2}="${importBorderFill(v)}"`;
+        return `${k2}="0"`;
+      }).replace(/binaryItemIDRef="([^"]+)"/g, (m0, b) => `binaryItemIDRef="${importBin(b)}"`));
       x = x.replace(/<hp:p id="\d+"/g, () => `<hp:p id="${opts.nextPid()}"`);
       let k = 0;
-      x = x.replace(/<hp:ctrl><!--tgfn--><\/hp:ctrl>/g, () => {
+      x = x.replace(/<hp:ctrl><\x21--tgfn--><\/hp:ctrl>/g, () => {
         stats.footnotes++;
         return footnoteXml(k++);
       });
@@ -34314,9 +34322,9 @@ Apache License
         const pics = [];
         const y = x.replace(/<hp:pic\b[\s\S]*?<\/hp:pic>/g, (pm) => {
           pics.push(scalePic(pm, f, sc));
-          return `<!--tgpic${pics.length - 1}-->`;
+          return `<\x21--tgpic${pics.length - 1}-->`;
         });
-        return y.replace(/<hp:sz width="(\d+)"([^>]*?)height="(\d+)"/g, (m0, a, mid, b) => `<hp:sz width="${sc(a)}"${mid}height="${scH(b)}"`).replace(/<hp:cellSz width="(\d+)" height="(\d+)"/g, (m0, a, b) => `<hp:cellSz width="${sc(a)}" height="${scH(b)}"`).replace(/<hp:curSz width="(\d+)" height="(\d+)"/g, (m0, a, b) => `<hp:curSz width="${sc(a)}" height="${sc(b)}"`).replace(/<!--tgpic(\d+)-->/g, (m0, i) => pics[+i]);
+        return y.replace(/<hp:sz width="(\d+)"([^>]*?)height="(\d+)"/g, (m0, a, mid, b) => `<hp:sz width="${sc(a)}"${mid}height="${scH(b)}"`).replace(/<hp:cellSz width="(\d+)" height="(\d+)"/g, (m0, a, b) => `<hp:cellSz width="${sc(a)}" height="${scH(b)}"`).replace(/<hp:curSz width="(\d+)" height="(\d+)"/g, (m0, a, b) => `<hp:curSz width="${sc(a)}" height="${sc(b)}"`).replace(/<\x21--tgpic(\d+)-->/g, (m0, i) => pics[+i]);
       }
       if (tag === "pic") return scalePic(x, f, sc);
       return x.replace(/<hp:sz width="(\d+)"([^>]*?)height="(\d+)"/, (m0, a, mid, b) => `<hp:sz width="${sc(a)}"${mid}height="${sc(b)}"`);
@@ -34479,10 +34487,20 @@ Apache License
     return out instanceof Uint8Array ? out : Uint8Array.from(out);
   }
 
+  // src/xmlchar.js
+  var BAD = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g;
+  var cleanXmlText = (s) => String(s ?? "").replace(BAD, "");
+  function codePointChar(n) {
+    if (!Number.isFinite(n) || n < 0 || n > 1114111 || n >= 55296 && n <= 57343 || n === 65534 || n === 65535 || n < 32 && n !== 9 && n !== 10 && n !== 13) return "\uFFFD";
+    return String.fromCodePoint(n);
+  }
+  var ENT = { lt: "<", gt: ">", amp: "&", quot: '"', apos: "'" };
+  var decodeEntities = (s) => String(s ?? "").replace(/&(#[xX][0-9a-fA-F]{1,8}|#\d{1,10}|[A-Za-z]{2,8});/g, (m, e) => e[0] === "#" ? codePointChar(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENT[e] ?? m);
+
   // src/preview.js
   var FIX = /* @__PURE__ */ new Map([[985172, [12298, "\u300E"]], [985173, [12299, "\u300F"]]]);
   var HAS_PUA = /[\u{F0854}\u{F0855}]/u;
-  var xmlDecode = (s) => s.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(amp|lt|gt|quot|apos));/gi, (_, hx, dec, nm) => hx ? String.fromCodePoint(parseInt(hx, 16)) : dec ? String.fromCodePoint(+dec) : { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" }[nm.toLowerCase()]);
+  var xmlDecode = (s) => s.replace(/&(?:#x([0-9a-f]{1,8})|#(\d{1,10})|(amp|lt|gt|quot|apos));/gi, (_, hx, dec, nm) => hx ? codePointChar(parseInt(hx, 16)) : dec ? codePointChar(+dec) : { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" }[nm.toLowerCase()]);
   var num = (attrs, k) => {
     const m = new RegExp(`\\s${k}="([^"]*)"`).exec(attrs);
     return m ? +m[1] : NaN;
@@ -35042,8 +35060,8 @@ Apache License
     const line = c.line ? '<hp:colLine type="SOLID" width="0.12 mm" color="#000000"/>' : "";
     return `<hp:colPr id="" type="NEWSPAPER" layout="LEFT" colCount="${count2}" sameSz="1" sameGap="${gap}"${line ? `>${line}</hp:colPr>` : "/>"}`;
   }
-  var sanitize = (t) => (t || "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/\r\n?/g, "\n");
-  var sanitizeFootnote = (t) => (t || "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/\r\n?/g, "\n");
+  var sanitize = (t) => cleanXmlText((t || "").replace(/\r\n?/g, "\n"));
+  var sanitizeFootnote = (t) => cleanXmlText((t || "").replace(/\r\n?/g, "\n"));
   async function buildDocument({ journal: journal2, templateBytes: templateBytes2, blocks, onLog }) {
     const t0 = performance.now();
     const steps = [];
@@ -35567,7 +35585,7 @@ Apache License
     let curCol = null;
     let firstCol = null;
     const colMarks = [];
-    const COL_MARK = "@@COLPR@@";
+    const COL_MARK = "<tg:colpr/>";
     for (const [bi, b] of blocks.entries()) {
       if (b.role === "skip") continue;
       const group = b.role === "blank" || FLOAT_ROLES.has(b.role) && prevGroup ? prevGroup : ROLE_GROUP[b.role] || "body";
@@ -35645,12 +35663,12 @@ Apache License
       }
       if (imp.bins.length) await patchText("Contents/content.hpf", (x) => imp.applyManifest(x));
     }
-    if (/@KEEP\d+@/.test(sec) || /@KEEP\d+@/.test(firstAttrs || "")) {
+    if (/<hp:p\b[^>]*paraPrIDRef="@KEEP\d+@"/.test(sec)) {
       const ids = [...header.matchAll(/<hh:paraPr id="(\d+)"/g)].map((m) => +m[1]);
       let next = Math.max(-1, ...ids) + 1;
       const map = /* @__PURE__ */ new Map();
       const clones = [];
-      sec = sec.replace(/@KEEP(\d+)@/g, (m, ps) => {
+      const keepId = (ps) => {
         if (!map.has(ps)) {
           const src = new RegExp(`<hh:paraPr id="${ps}"[\\s\\S]*?</hh:paraPr>`).exec(header);
           if (!src) {
@@ -35662,15 +35680,17 @@ Apache License
           clones.push(src[0].replace(/^<hh:paraPr id="\d+"/, `<hh:paraPr id="${id}"`).replace(/keepWithNext="0"/, 'keepWithNext="1"'));
         }
         return map.get(ps);
-      });
+      };
+      sec = sec.replace(/<hp:p\b[^>]*>/g, (tag) => tag.replace(/paraPrIDRef="@KEEP(\d+)@"/, (m0, ps) => `paraPrIDRef="${keepId(ps)}"`));
       if (clones.length) header = header.replace(/<hh:paraProperties itemCnt="(\d+)"/, (m, c) => `<hh:paraProperties itemCnt="${+c + clones.length}"`).replace(/<\/hh:paraProperties>/, () => `${clones.join("")}</hh:paraProperties>`);
     }
     if (added.length) header = header.replace(/<hh:charProperties itemCnt="\d+"/, () => `<hh:charProperties itemCnt="${nextCs}"`).replace(/<\/hh:charProperties>/, () => `${added.join("")}</hh:charProperties>`);
     if (!templateBytes2 && fmt && fmt.font && fmt.fontHangul && fmt.fontHangul !== fmt.font) header = splitHangulFont(header, fmt.font, fmt.fontHangul);
     zip.file("Contents/header.xml", enc.encode(header));
     const fillCols = (x) => {
-      let k = 0;
-      return x.replace(/@@COLPR@@/g, () => colMarks[k++].xml);
+      const parts = x.split(COL_MARK);
+      if (parts.length - 1 !== colMarks.length) throw new Error(`\uB2E8 \uC124\uC815 \uC790\uB9AC \uC218\uAC00 \uB9DE\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4(${parts.length - 1} \u2260 ${colMarks.length})`);
+      return parts.reduce((a, p, i) => a + colMarks[i - 1].xml + p);
     };
     zip.file("Contents/section0.xml", enc.encode(colMarks.length ? fillCols(sec) : sec));
     const roleSummary = Object.entries(roleCount).map(([k, v]) => `${k} ${v}`).join(", ");
@@ -35731,14 +35751,25 @@ Apache License
   // src/docxobj.js
   var EMU = 127;
   var TWIP = 5;
-  var esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  var esc = (s) => cleanXmlText(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   var LANGS = ["hangul", "latin", "hanja", "japanese", "other", "symbol", "user"];
   var all = (v) => LANGS.map((l) => `${l}="${v}"`).join(" ");
   var SUBLIST = (va) => `<hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="${va}" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">`;
   var uid = 19e8;
+  var MAX_COLS = 256;
+  var MAX_ROWS = 5e3;
+  var MAX_CELLS = 5e4;
+  var MAX_DEPTH = 8;
+  var int = (v, def, max) => {
+    const n = Number.parseInt(v, 10);
+    return Number.isFinite(n) && n >= 0 ? Math.min(n, max) : def;
+  };
   function imageSize(b) {
     if (!b || b.length < 24) return null;
-    if (b[0] === 137 && b[1] === 80) return { w: b[16] << 24 | b[17] << 16 | b[18] << 8 | b[19], h: b[20] << 24 | b[21] << 16 | b[22] << 8 | b[23] };
+    if (b[0] === 137 && b[1] === 80) {
+      const w = (b[16] << 24 | b[17] << 16 | b[18] << 8 | b[19]) >>> 0, h2 = (b[20] << 24 | b[21] << 16 | b[22] << 8 | b[23]) >>> 0;
+      return w > 0 && h2 > 0 && w < 1e6 && h2 < 1e6 ? { w, h: h2 } : null;
+    }
     if (b[0] === 71 && b[1] === 73) return { w: b[6] | b[7] << 8, h: b[8] | b[9] << 8 };
     if (b[0] === 66 && b[1] === 77) return { w: b[18] | b[19] << 8 | b[20] << 16, h: Math.abs(b[22] | b[23] << 8 | b[24] << 16 | b[25] << 24 | 0) };
     if (b[0] === 255 && b[1] === 216) {
@@ -35839,11 +35870,12 @@ Apache License
     }
     return out;
   }
-  function tableXml(R, tbl, api) {
+  function tableXml(R, tbl, api, depth = 0) {
     const { elements, attr: attr2 } = api;
+    if (depth > MAX_DEPTH) return null;
     const tblPr = (elements(tbl, "w:tblPr")[0] || { body: "" }).body;
     const grid = elements(tbl, "w:tblGrid")[0];
-    const cols = grid ? elements(grid.body, "w:gridCol").map((g) => +(attr2(g.attrs, "w:w") || 0) * TWIP) : [];
+    const cols = grid ? elements(grid.body, "w:gridCol").slice(0, MAX_COLS).map((g) => int(attr2(g.attrs, "w:w"), 0, 31680) * TWIP) : [];
     const sideOn = (xml2, side) => {
       const m = new RegExp(`<w:${side}\\b([^>]*)/?>`).exec(xml2 || "");
       if (!m) return void 0;
@@ -35854,35 +35886,50 @@ Apache License
     const tb = (elements(tblPr, "w:tblBorders")[0] || { body: "" }).body || api.tableStyleBorders(styleId) || "";
     const tbOn = (side) => sideOn(tb, side) || side === "left" && sideOn(tb, "start") || side === "right" && sideOn(tb, "end") || false;
     const rows = elements(tbl, "w:tr").filter((tr) => elements(tr.body, "w:tc").length);
-    if (!rows.length) return null;
+    if (!rows.length || rows.length > MAX_ROWS) return null;
     const cells = [];
     const occupied = [];
+    const rowMin = [];
+    let tooBig = false;
+    const open = /* @__PURE__ */ new Map();
     rows.forEach((tr, r) => {
+      if (tooBig) return;
       const trPr = (elements(tr.body, "w:trPr")[0] || { body: "" }).body;
-      let c = +(attr2((/<w:gridBefore\b[^>]*\/>/.exec(trPr) || [""])[0], "w:val") || 0);
+      let c = int(attr2((/<w:gridBefore\b[^>]*\/>/.exec(trPr) || [""])[0], "w:val"), 0, MAX_COLS);
       const hRule = /<w:trHeight\b[^>]*\/>/.exec(trPr);
-      const minH = hRule ? +(attr2(hRule[0], "w:val") || 0) * TWIP : 0;
+      const minH = hRule ? int(attr2(hRule[0], "w:val"), 0, 31680) * TWIP : 0;
+      rowMin[r] = minH;
       for (const tc of elements(tr.body, "w:tc")) {
+        if (c >= MAX_COLS || cells.length >= MAX_CELLS) {
+          tooBig = true;
+          break;
+        }
         const tcPr = /^\s*<w:tcPr\b/.test(tc.body) ? (elements(tc.body, "w:tcPr")[0] || { body: "" }).body : "";
-        const span = Math.max(1, +(attr2((/<w:gridSpan\b[^>]*\/>/.exec(tcPr) || [""])[0], "w:val") || 1));
+        const span = Math.max(1, Math.min(int(attr2((/<w:gridSpan\b[^>]*\/>/.exec(tcPr) || [""])[0], "w:val"), 1, MAX_COLS), MAX_COLS - c));
         const vm = /<w:vMerge\b([^>]*)\/?>/.exec(tcPr);
         const vmVal = vm ? attr2(vm[1], "w:val") || "continue" : null;
-        const tcW = +(attr2((/<w:tcW\b[^>]*\/>/.exec(tcPr) || [""])[0], "w:w") || 0) * TWIP;
+        const tcWel = (/<w:tcW\b[^>]*\/>/.exec(tcPr) || [""])[0];
+        const tcW = /w:type="(pct|auto|nil)"/.test(tcWel) ? 0 : int(attr2(tcWel, "w:w"), 0, 31680) * TWIP;
         if (vmVal === "continue") {
-          const up = cells.filter((x) => x.c === c && x.r + x.rs === r).pop();
-          if (up) {
+          const up = open.get(c);
+          if (up && up.cs === span && up.r + up.rs === r) {
             up.rs++;
-            if (/<w:t\b[^>]*>[^<]*\S|<w:drawing\b|<w:footnoteReference\b/.test(tc.body)) (up.more ||= []).push(tc);
+            if (/<w:t\b[^>]*>[^<]*\S|<w:drawing\b|<w:pict\b|<w:sym\b|<w:footnoteReference\b|<w:endnoteReference\b/.test(tc.body)) (up.more ||= []).push(tc);
+            c += span;
+            continue;
           }
-          c += span;
-          continue;
         }
-        cells.push({ r, c, cs: span, rs: 1, tc, tcPr, tcW, minH });
+        const cell = { r, c, cs: span, rs: 1, tc, tcPr, tcW, minH };
+        cells.push(cell);
+        open.set(c, cell);
         c += span;
       }
       occupied.push(c);
     });
-    const keep = rows.map((_, r) => cells.some((x) => x.r === r));
+    if (tooBig) return null;
+    const starts = new Set(cells.map((x) => x.r));
+    const keep = rows.map((_, r) => starts.has(r));
+    const extraH = [];
     if (keep.some((k) => !k)) {
       const newIdx = [];
       let n = 0;
@@ -35890,6 +35937,10 @@ Apache License
         newIdx[r] = n;
         if (k) n++;
       });
+      for (let r = 0; r < keep.length; r++) if (!keep[r] && rowMin[r] && n) {
+        const k = Math.max(0, newIdx[r] - 1);
+        extraH[k] = (extraH[k] || 0) + rowMin[r];
+      }
       for (const x of cells) {
         let rs = 0;
         for (let r = x.r; r < x.r + x.rs; r++) if (keep[r]) rs++;
@@ -35908,10 +35959,12 @@ Apache License
     };
     let tw = 0;
     for (let c = 0; c < nCols; c++) tw += colW(c, 1, 0);
-    const rowH = rows.map((_, r) => Math.max(1700, ...cells.filter((x) => x.r === r).map((x) => x.minH || 0)));
+    const byRow = rows.map(() => []);
+    for (const x of cells) byRow[x.r].push(x);
+    const rowH = rows.map((_, r) => Math.max(1700, ...byRow[r].map((x) => x.minH || 0)) + (extraH[r] || 0));
     const footnotes = [];
     const trs = rows.map((_, r) => {
-      const tcs = cells.filter((x) => x.r === r).map((x) => {
+      const tcs = byRow[r].map((x) => {
         const shd = /<w:shd\b[^>]*\/>/.exec(x.tcPr);
         const fill = shd ? attr2(shd[0], "w:fill") || "" : "";
         const color = /^[0-9A-Fa-f]{6}$/.test(fill) && fill.toUpperCase() !== "FFFFFF" ? `#${fill.toUpperCase()}` : null;
@@ -35931,7 +35984,7 @@ Apache License
         for (const nt of nested) {
           chunks2.push(body.slice(pos, nt.start));
           chunks2.push({ tbl: nt });
-          pos = body.indexOf("</w:tbl>", nt.start) >= 0 ? nt.start + `<w:tbl${nt.attrs}>${nt.body}</w:tbl>`.length : body.length;
+          pos = nt.end ?? (body.indexOf("</w:tbl>", nt.start) >= 0 ? nt.start + `<w:tbl${nt.attrs}>${nt.body}</w:tbl>`.length : body.length);
         }
         chunks2.push(body.slice(pos));
         for (const ch of chunks2) {
@@ -35941,7 +35994,7 @@ Apache License
               parts.push(`<hp:p id="0" paraPrIDRef="${R.paraShape(cp.align)}" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0">${runsXml(R, cp.runs, cp.inserts)}</hp:p>`);
             }
           } else {
-            const inner = tableXml(R, `${ch.tbl.body}`, api);
+            const inner = tableXml(R, `${ch.tbl.body}`, api, depth + 1);
             if (!inner) continue;
             for (const f of inner.footnotes) footnotes.push(f);
             parts.push(`<hp:p id="0" paraPrIDRef="${R.paraShape("left")}" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="${R.charShape({})}">${inner.xml}<hp:t></hp:t></hp:run></hp:p>`);
@@ -36003,6 +36056,7 @@ Apache License
   // src/pngflat.js
   var SIG = [137, 80, 78, 71, 13, 10, 26, 10];
   var MAX_PX = 4e7;
+  var MAX_RAW = 96 * 1024 * 1024;
   var CRC = (() => {
     const t = new Uint32Array(256);
     for (let n = 0; n < 256; n++) {
@@ -36056,6 +36110,27 @@ Apache License
     const s = new Blob([bytes]).stream().pipeThrough(new Ctor("deflate"));
     return new Uint8Array(await new Response(s).arrayBuffer());
   }
+  async function inflateExact(bytes, want) {
+    const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate")).getReader();
+    const out = new Uint8Array(want);
+    let n = 0;
+    try {
+      for (; ; ) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (n + value.length > want) {
+          await reader.cancel().catch(() => {
+          });
+          return null;
+        }
+        out.set(value, n);
+        n += value.length;
+      }
+    } catch {
+      return null;
+    }
+    return n === want ? out : null;
+  }
   var blend = (c, a, max) => Math.round((c * a + max * (max - a)) / max);
   async function flattenPng(bytes) {
     try {
@@ -36063,7 +36138,9 @@ Apache License
       const list = chunks(bytes);
       if (!list || list[0]?.type !== "IHDR") return bytes;
       const ih = list[0].data;
+      if (ih.length !== 13) return bytes;
       const w = u32(ih, 0), h2 = u32(ih, 4), depth = ih[8], ct = ih[9], interlace = ih[12];
+      if (!w || !h2) return bytes;
       const trns = list.find((c) => c.type === "tRNS");
       if (ct === 3) {
         if (!trns) return bytes;
@@ -36084,6 +36161,9 @@ Apache License
       const bps = depth / 8;
       const bpp = chans * bps;
       const stride = w * bpp;
+      if (h2 * (stride + 1) > MAX_RAW) return bytes;
+      const oc0 = ct === 0 || ct === 4 ? 1 : 3;
+      if (trns && !hasAlpha && trns.data.length < oc0 * 2) return bytes;
       const idat = list.filter((c) => c.type === "IDAT");
       const zl = new Uint8Array(idat.reduce((a, c) => a + c.data.length, 0));
       {
@@ -36093,11 +36173,12 @@ Apache License
           o += c.data.length;
         }
       }
-      const raw = await zlib(zl, DecompressionStream);
-      if (raw.length < h2 * (stride + 1)) return bytes;
+      const raw = await inflateExact(zl, h2 * (stride + 1));
+      if (!raw) return bytes;
       const px = new Uint8Array(h2 * stride);
       for (let y = 0; y < h2; y++) {
         const f = raw[y * (stride + 1)];
+        if (f > 4) return bytes;
         const src = y * (stride + 1) + 1;
         const dst = y * stride;
         for (let x = 0; x < stride; x++) {
@@ -36174,6 +36255,73 @@ Apache License
   var MAX_PARAS = 2e4;
   var MAX_TEXT = 6e6;
   var MAX_PARA_CHARS = 2e5;
+  var MAX_UNZIP = 320 * 1024 * 1024;
+  var MAX_MEDIA = 256 * 1024 * 1024;
+  var MAX_FN_EXPAND = 12e6;
+  function readEntry(f, { limit, budget, what, keep = true }) {
+    return new Promise((resolve, reject) => {
+      const parts = [];
+      let n = 0;
+      let done = false;
+      let st;
+      const fail = (msg) => {
+        if (done) return;
+        done = true;
+        try {
+          st && st.pause();
+        } catch {
+        }
+        parts.length = 0;
+        reject(new Error(msg));
+      };
+      try {
+        st = f.internalStream("uint8array");
+      } catch (e) {
+        reject(e);
+        return;
+      }
+      st.on("data", (chunk) => {
+        if (done) return;
+        n += chunk.length;
+        if (budget) budget.used += chunk.length;
+        if (n > limit) {
+          fail(`${what}\uC758 \uC555\uCD95\uC744 \uD47C \uD06C\uAE30\uAC00 ${Math.round(limit / 1048576)} MB\uB97C \uB118\uC5B4 \uC5F4\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4(MB\uB97C \uB118\uC5B4). \uADF8\uB9BC\uC744 \uC904\uC774\uAC70\uB098 \uBE7C\uACE0 \uB2E4\uC2DC \uC800\uC7A5\uD574 \uC8FC\uC138\uC694.`);
+          return;
+        }
+        if (budget && budget.used > budget.max) {
+          fail(`\uC6D0\uACE0 \uC548\uC758 \uC555\uCD95\uC744 \uD47C \uD06C\uAE30\uAC00 \uBAA8\uB450 ${Math.round(budget.max / 1048576)} MB\uB97C \uB118\uC5B4 \uC5F4\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4(MB\uB97C \uB118\uC5B4). \uADF8\uB9BC\uC744 \uC904\uC774\uAC70\uB098 \uBE7C\uACE0 \uB2E4\uC2DC \uC800\uC7A5\uD574 \uC8FC\uC138\uC694.`);
+          return;
+        }
+        if (keep) parts.push(chunk);
+      }).on("error", (e) => fail(String(e && e.message || e))).on("end", () => {
+        if (done) return;
+        done = true;
+        if (!keep) {
+          resolve(n);
+          return;
+        }
+        const out = new Uint8Array(n);
+        let o = 0;
+        for (const c of parts) {
+          out.set(c, o);
+          o += c.length;
+        }
+        resolve(out);
+      });
+      st.resume();
+    });
+  }
+  var utf8 = (u8) => new TextDecoder("utf-8").decode(u8);
+  var zipPath = (base, tg) => {
+    const segs = (tg.startsWith("/") ? tg.slice(1) : `${base}/${tg}`).split("/");
+    const out = [];
+    for (const sg of segs) {
+      if (sg === "" || sg === ".") continue;
+      if (sg === "..") out.pop();
+      else out.push(sg);
+    }
+    return out.join("/");
+  };
   async function parseManuscript(name, bytes) {
     const ext = (name.split(".").pop() || "").toLowerCase();
     if (!bytes || !bytes.length) throw new Error("\uBE48 \uD30C\uC77C\uC785\uB2C8\uB2E4.");
@@ -36187,11 +36335,16 @@ Apache License
     if (ext === "hwpx") {
       try {
         const z = await import_jszip2.default.loadAsync(bytes);
-        let total = 0;
-        for (const [k, f] of Object.entries(z.files)) if (/\.xml$/i.test(k)) total += f._data?.uncompressedSize ?? 0;
-        if (total > MAX_XML) throw new Error(`HWPX \uC548\uC758 XML\uC774 ${Math.round(MAX_XML / 1048576)} MB\uB97C \uB118\uC5B4 \uC5F4\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uADF8\uB9BC\uC744 \uBE7C\uACE0 \uB2E4\uC2DC \uC800\uC7A5\uD574 \uC8FC\uC138\uC694.`);
+        const allBudget = { used: 0, max: MAX_UNZIP };
+        let xmlTotal = 0;
+        for (const [k, f] of Object.entries(z.files)) {
+          if (f.dir) continue;
+          const isXml = /\.xml$/i.test(k);
+          const n = await readEntry(f, { limit: isXml ? MAX_XML : 256 * 1024 * 1024, budget: allBudget, what: `HWPX\uC758 ${k}`, keep: false });
+          if (isXml && (xmlTotal += n) > MAX_XML) throw new Error(`HWPX \uC548\uC758 XML\uC774 ${Math.round(MAX_XML / 1048576)} MB\uB97C \uB118\uC5B4 \uC5F4\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uADF8\uB9BC\uC744 \uBE7C\uACE0 \uB2E4\uC2DC \uC800\uC7A5\uD574 \uC8FC\uC138\uC694.`);
+        }
         for (const [k, f] of Object.entries(z.files)) if (/^Contents\/section\d+\.xml$/i.test(k)) {
-          const sx = await f.async("string");
+          const sx = utf8(await readEntry(f, { limit: MAX_XML, what: `HWPX\uC758 ${k}` }));
           if (hwpxLongestParagraph(sx) > MAX_PARA_CHARS) throw new Error(`\uBB38\uB2E8 \uD558\uB098\uC5D0 ${MAX_PARA_CHARS.toLocaleString()}\uC790\uAC00 \uB118\uB294 \uAE00\uC774 \uC788\uC5B4 \uC5F4\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4(MB\uB97C \uB118\uC5B4). \uBB38\uB2E8\uC744 \uB098\uB220 \uB2E4\uC2DC \uC800\uC7A5\uD574 \uC8FC\uC138\uC694.`);
         }
       } catch (e) {
@@ -36447,12 +36600,13 @@ Apache License
       sections.push(paras.map((p) => ({ objects: p.objects.map((o) => {
         const raw = sec.slice(o.start, o.end);
         let k = 0;
-        const xml = raw.replace(/<hp:(footNote|endNote)\b[^>]*>[\s\S]*?<\/hp:\1>/g, () => o.footnotes[k++]?.inCaption ? "" : "<!--tgfn-->").replace(/<hp:newNum num="\d+" numType="FOOTNOTE"\/>/g, "").replace(/<hp:ctrl>\s*<\/hp:ctrl>/g, "");
+        const xml = raw.replace(/<hp:(footNote|endNote)\b[^>]*>[\s\S]*?<\/hp:\1>/g, () => o.footnotes[k++]?.inCaption ? "" : "<\x21--tgfn-->").replace(/<hp:newNum num="\d+" numType="FOOTNOTE"\/>/g, "").replace(/<hp:ctrl>\s*<\/hp:ctrl>/g, "");
         for (const b of xml.matchAll(/binaryItemIDRef="([^"]+)"/g)) binIds.add(b[1]);
         return { tag: o.tag, kind: kindOf(o.tag), xml, pre: o.pre || "", footnotes: o.footnotes, info: describeObject(raw, o.tag), xmlOffset: textOffsetBefore(sec, p.start, o.start, (t) => decodeXml(dec(t))) };
       }) })));
     }
     const bins = {};
+    const binBudget = { used: 0, max: MAX_MEDIA };
     if (binIds.size) {
       const hpf = zip.file("Contents/content.hpf") ? await zip.file("Contents/content.hpf").async("string") : "";
       for (const it of hpf.matchAll(/<opf:item\b[^>]*\/>/g)) {
@@ -36460,13 +36614,18 @@ Apache License
         if (!id || !binIds.has(id)) continue;
         const href = (/href="([^"]+)"/.exec(it[0]) || [])[1];
         const type = (/media-type="([^"]+)"/.exec(it[0]) || [])[1] || "application/octet-stream";
-        if (href && zip.file(href)) bins[id] = { href, type, bytes: await zip.file(href).async("uint8array") };
+        if (href && zip.file(href)) {
+          try {
+            bins[id] = { href, type, bytes: await readEntry(zip.file(href), { limit: 256 * 1024 * 1024, budget: binBudget, what: `\uADF8\uB9BC ${href}` }) };
+          } catch {
+          }
+        }
       }
     }
     await flattenBins(bins);
     return { body: out, sections, header, bins };
   }
-  var decodeXml = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#x([0-9a-fA-F]+);/g, (_, h2) => String.fromCodePoint(parseInt(h2, 16))).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&amp;/g, "&");
+  var decodeXml = decodeEntities;
   var attr = (xml, name) => {
     const m = new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(xml);
     return m ? m[1] !== void 0 ? m[1] : m[2] : null;
@@ -36478,17 +36637,16 @@ Apache License
     } catch (e) {
       throw new Error(`DOCX \uD30C\uC77C\uC744 \uC5F4 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4(\uC190\uC0C1\uB418\uC5C8\uAC70\uB098 DOCX\uAC00 \uC544\uB2D9\uB2C8\uB2E4). ${String(e.message || e).slice(0, 80)}`);
     }
+    const budget = { used: 0, max: MAX_UNZIP };
     const part = async (name, required) => {
       const f = zip.file(name);
       if (!f) {
         if (required) throw new Error(`DOCX \uBCF8\uBB38(${name})\uC744 \uCC3E\uC744 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4.`);
         return "";
       }
-      const sz = f._data?.uncompressedSize ?? 0;
-      if (sz > MAX_XML) throw new Error(`DOCX\uC758 ${name}\uC774 ${Math.round(MAX_XML / 1048576)} MB\uB97C \uB118\uC5B4 \uC5F4\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4.`);
-      const s = await f.async("string");
+      const s = utf8(await readEntry(f, { limit: MAX_XML, budget, what: `DOCX\uC758 ${name}` }));
       if (s.length > MAX_XML) throw new Error(`DOCX\uC758 ${name}\uC774 \uB108\uBB34 \uD07D\uB2C8\uB2E4.`);
-      const plain = s.replace(/<\?[\s\S]*?\?>|<!\[CDATA\[([\s\S]*?)\]\]>|<!--[\s\S]*?-->|<[A-Za-z_\/](?:"[^"]*"|'[^']*'|[^>"'])*>/g, (m0, c) => m0.startsWith("<![CDATA[") ? c.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") : m0.startsWith("<!--") || m0.startsWith("<?") ? "" : m0);
+      const plain = s.replace(/<\?[\s\S]*?\?>|<!\[CDATA\[([\s\S]*?)\]\]>|<\x21--[\s\S]*?-->|<[A-Za-z_\/](?:"[^"<]*"|'[^'<]*'|[^<>"'])*>/g, (m0, c) => m0.startsWith("<![CDATA[") ? c.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") : m0.startsWith("<\x21--") || m0.startsWith("<?") ? "" : m0);
       return normalizeWml(plain).replace(/<\/(w:[A-Za-z]+)\s+>/g, "</$1>");
     };
     const xml = await part("word/document.xml", true);
@@ -36507,19 +36665,34 @@ Apache License
       }
       return -1;
     };
+    let scanSteps = 0;
+    const MAX_SCAN = 6e7;
+    const lastCloseOf = /* @__PURE__ */ new Map();
+    const lastClose = (src, close) => {
+      let m = lastCloseOf.get(src);
+      if (!m) {
+        m = /* @__PURE__ */ new Map();
+        lastCloseOf.set(src, m);
+        if (lastCloseOf.size > 64) lastCloseOf.delete(lastCloseOf.keys().next().value);
+      }
+      if (!m.has(close)) m.set(close, src.lastIndexOf(close));
+      return m.get(close);
+    };
     const findClose = (src, tag, from) => {
       const open = "<" + tag;
       const close = "</" + tag + ">";
       let depth = 1;
       let i = from;
+      if (src.length > 4096 && lastClose(src, close) < from) return -1;
       let a = src.indexOf(open, i);
       let b = src.indexOf(close, i);
       while (depth > 0) {
+        if (++scanSteps > MAX_SCAN) throw new Error("DOCX \uBCF8\uBB38 \uAD6C\uC870\uAC00 \uBE44\uC815\uC0C1\uC801\uC774\uB77C(\uC9DD \uC5C6\uB294 \uD0DC\uADF8\uAC00 \uB108\uBB34 \uB9CE\uC74C) \uC5F4\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. Word\uC5D0\uC11C \uB2E4\uC2DC \uC800\uC7A5\uD55C \uB4A4 \uC62C\uB824 \uC8FC\uC138\uC694.");
         if (a >= 0 && a < i) a = src.indexOf(open, i);
         if (b >= 0 && b < i) b = src.indexOf(close, i);
         if (b < 0) return -1;
         if (a >= 0 && a < b && isTagEnd(src[a + open.length] || "")) {
-          const gt = src.indexOf(">", a);
+          const gt = tagEnd(src, a);
           if (gt < 0) return -1;
           if (src[gt - 1] !== "/") depth++;
           i = gt + 1;
@@ -36549,7 +36722,7 @@ Apache License
         const gt = tagEnd(src, a);
         if (gt < 0) break;
         if (src[gt - 1] === "/") {
-          out.push({ start: a, attrs: src.slice(a + open.length, gt - 1), body: "" });
+          out.push({ start: a, end: gt + 1, attrs: src.slice(a + open.length, gt - 1), body: "" });
           i = gt + 1;
           continue;
         }
@@ -36558,7 +36731,7 @@ Apache License
           i = a + open.length;
           continue;
         }
-        out.push({ start: a, attrs: src.slice(a + open.length, gt), body: src.slice(gt + 1, b) });
+        out.push({ start: a, end: b + close.length, attrs: src.slice(a + open.length, gt), body: src.slice(gt + 1, b) });
         i = b + close.length;
       }
       return out;
@@ -36676,14 +36849,31 @@ Apache License
       if (id && tg && mode !== "External") relMap[id] = tg;
     }
     const relCache = {};
+    const pathCache = /* @__PURE__ */ new Map();
+    const media = { used: 0, max: MAX_MEDIA };
+    let mediaSkipped = 0;
     const rel = async (id) => {
       if (id in relCache) return relCache[id];
       const tg = relMap[id];
       let v = null;
       if (tg) {
-        const p = tg.startsWith("/") ? tg.slice(1) : `word/${tg}`.replace(/\/[^/]+\/\.\.\//g, "/");
-        const f = zip.file(p);
-        if (f && (f._data?.uncompressedSize ?? 0) <= MAX_FILE) v = { bytes: await f.async("uint8array"), ext: (/\.([A-Za-z0-9]+)$/.exec(p) || [null, "png"])[1] };
+        const p = zipPath("word", tg);
+        if (pathCache.has(p)) v = pathCache.get(p);
+        else {
+          const f = zip.file(p);
+          if (f) {
+            try {
+              const bytes2 = await readEntry(f, { limit: MAX_FILE, budget: media, what: `\uADF8\uB9BC ${p}` });
+              budget.used += bytes2.length;
+              if (budget.used > budget.max) throw new Error("over");
+              v = { bytes: bytes2, ext: (/\.([A-Za-z0-9]+)$/.exec(p) || [null, "png"])[1] };
+            } catch {
+              v = null;
+              mediaSkipped++;
+            }
+          }
+          pathCache.set(p, v);
+        }
       }
       relCache[id] = v;
       return v;
@@ -36735,7 +36925,7 @@ Apache License
           noteCb(tk, offset, tmp);
           for (const f of tmp) {
             tableFns.push(f);
-            inserts.push({ at: offset, xml: "<hp:ctrl><!--tgfn--></hp:ctrl>" });
+            inserts.push({ at: offset, xml: "<hp:ctrl><\x21--tgfn--></hp:ctrl>" });
           }
         }, (run, at) => {
           for (const g of pics(run)) inserts.push({ at, xml: g.xml });
@@ -36810,6 +37000,7 @@ Apache License
     const warnings = [];
     if (objMoved) warnings.push(`\uD45C ${tables}\uAC1C\xB7\uADF8\uB9BC ${pictures}\uAC1C\uB97C \uD55C\uAE00 \uD45C\xB7\uADF8\uB9BC\uC73C\uB85C \uC62E\uAE41\uB2C8\uB2E4${objFn ? `(\uD45C \uC548 \uAC01\uC8FC ${objFn}\uAC1C\uB294 \uBCF8\uBB38 \uAC01\uC8FC\uC640 \uBC88\uD638\uB97C \uC774\uC5B4 \uB9E4\uAE40)` : ""}. \uCE78 \uD569\uCE58\uAE30\xB7\uC74C\uC601\xB7\uD14C\uB450\uB9AC\uB294 \uC62E\uAE30\uACE0, \uCE78 \uC548 \uAE00\uC740 \uD559\uD68C \uBCF8\uBB38 \uAE00\uAF34\uB85C \uBC14\uAFC9\uB2C8\uB2E4. \uBCC0\uD658 \uD6C4 \uD45C\xB7\uADF8\uB9BC \uBAA8\uC591\uC744 \uD655\uC778\uD558\uC138\uC694.`);
     if (objLost) warnings.push(`\uAE00\uC0C1\uC790\xB7\uCC28\uD2B8\xB7\uB3C4\uD615 \uB4F1 ${objLost}\uAC1C\uB294 \uC62E\uAE30\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4. \uBCC0\uD658 \uD6C4 \uD55C\uAE00\uC5D0\uC11C \uC9C1\uC811 \uB123\uC73C\uC138\uC694.`);
+    if (mediaSkipped) warnings.push(`\uADF8\uB9BC \uD30C\uC77C ${mediaSkipped}\uAC1C\uB294 \uB108\uBB34 \uCEE4\uC11C(\uADF8\uB9BC \uD558\uB098 64 MB, \uD569\uACC4 256 MB \uB118\uC74C) \uC62E\uAE30\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4. \uADF8\uB9BC\uC744 \uC904\uC5EC \uB2E4\uC2DC \uC800\uC7A5\uD558\uAC70\uB098 \uBCC0\uD658 \uD6C4 \uD55C\uAE00\uC5D0\uC11C \uC9C1\uC811 \uB123\uC73C\uC138\uC694.`);
     if (enTotal) warnings.push(`\uBBF8\uC8FC ${enTotal}\uAC1C\uB97C \uAC01\uC8FC\uB85C \uC62E\uACBC\uC2B5\uB2C8\uB2E4.`);
     if (symCount) warnings.push(`\uAE30\uD638 \uAE00\uAF34 \uAE00\uC790 ${symCount}\uAC1C\uB294 \uAE00\uAF34\uC5D0 \uB530\uB77C \uB2E4\uB974\uAC8C \uBCF4\uC77C \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uBCC0\uD658 \uD6C4 \uD655\uC778\uD558\uC138\uC694.`);
     return { format: "DOCX", paragraphs, warnings, counts: { tables, pictures, shapes: 0, objects: objMoved, objectsLost: objLost, footnotes: fnTotal + enTotal }, fonts: [], ...objMoved ? { objectRes: R.res } : {} };
@@ -36820,7 +37011,7 @@ Apache License
     const decl = [...xml.matchAll(NS_RE)].map((m2) => m2[1] || "");
     if (!decl.length) return xml;
     if (decl.every((d) => d === "w") && !/xmlns:w\s*=\s*["'](?!http:\/\/schemas\.openxmlformats\.org\/wordprocessingml\/2006\/main["'])/.test(xml)) return xml;
-    const TAG = /<(\/?)([A-Za-z_][\w.-]*)(?::([A-Za-z_][\w.-]*))?((?:"[^"]*"|'[^']*'|[^>"'])*)(\/?)>|<\?[\s\S]*?\?>|<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<![^>]*>/g;
+    const TAG = /<(\/?)([A-Za-z_][\w.-]*)(?::([A-Za-z_][\w.-]*))?((?:"[^"]*"|'[^']*'|[^>"'])*)(\/?)>|<\?[\s\S]*?\?>|<\x21--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<![^>]*>/g;
     const ATTR = /([A-Za-z_][\w.-]*)(?::([A-Za-z_][\w.-]*))?\s*=\s*("[^"]*"|'[^']*')/g;
     const qn = (scope, prefix, local) => {
       const u = scope[prefix];
@@ -36874,7 +37065,7 @@ Apache License
     return out + xml.slice(i);
   }
   function checkParagraphBalance(xml) {
-    const TAG = /<(\/?)([A-Za-z_][\w.-]*)(?::([A-Za-z_][\w.-]*))?((?:"[^"]*"|'[^']*'|[^>"'])*)>|<\?[\s\S]*?\?>|<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<![^>]*>/g;
+    const TAG = /<(\/?)([A-Za-z_][\w.-]*)(?::([A-Za-z_][\w.-]*))?((?:"[^"<]*"|'[^'<]*'|[^<>"'])*)>|<\?[\s\S]*?\?>|<\x21--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<![^>]*>/g;
     let depth = 0;
     let m;
     while (m = TAG.exec(xml)) {
@@ -37001,9 +37192,9 @@ Apache License
     const fnDefs = /* @__PURE__ */ Object.create(null);
     let dupDef = 0;
     const rawLines = raw.split("\n");
-    const isDef = (ln) => /^\[\^([^\]]+)\]:\s*(.*)$/.exec(ln);
+    const isDef = (ln) => /^\[\^([^\][\s]{1,64})\]:\s*(.*)$/.exec(ln);
     const isCont = (ln) => /^(?: {4,}|\t)(\S.*)$/.exec(ln);
-    const hasRef = (ln) => /\[\^[^\]]+\](?!:)/.test(ln);
+    const hasRef = (ln) => /\[\^[^\][\s]{1,64}\](?!:)/.test(ln);
     let tailStart = rawLines.length;
     for (let i = rawLines.length - 1; i >= 0; i--) {
       const ln = rawLines[i];
@@ -37072,7 +37263,9 @@ Apache License
     let fnTotal = 0;
     let missingDef = 0;
     const usedDef = /* @__PURE__ */ new Set();
-    const OPEN = String.raw`(?<=^|[\s!-)+-/:-@\[-_{-~«»·‐-‟…⸺⸻　-〿！-･ㆍ]|\[\^[^\]]+\])`;
+    const fnCache = /* @__PURE__ */ new Map();
+    let fnExpanded = 0;
+    const OPEN = String.raw`(?<=^|[\s!-)+-/:-@\[-_{-~«»·‐-‟…⸺⸻　-〿！-･ㆍ]|\[\^[^\][\s]{1,64}\])`;
     const CLOSE = String.raw`(?=$|[\s!-)+-/:-@\[-_{-~«»·‐-‟…⸺⸻　-〿！-･ㆍ가-힣ㄱ-ㅎㅏ-ㅣ]|\[\^)`;
     const EM2 = String.raw`${OPEN}\*\*(?=[^*\s,;.:)\]>”’》〉」』）］】〕＞!?])([^*\s](?:[^*]*?[^*\s(\[<“‘《〈「『（［【〔＜])?)\*\*${CLOSE}`, EM1 = String.raw`${OPEN}\*(?=[^*\s,;.:)\]>”’》〉」』）］】〕＞!?])([^*\s](?:[^*\n]*?[^*\s(\[<“‘《〈「『（［【〔＜])?)\*${CLOSE}`;
     const EM3 = String.raw`${OPEN}\*\*\*(?=[^*\s,;.:)\]>”’》〉」』）］】〕＞!?])([^*\s](?:[^*]*?[^*\s(\[<“‘《〈「『（［【〔＜])?)\*\*\*${CLOSE}`;
@@ -37115,7 +37308,7 @@ Apache License
       const footnotes = [];
       const runs = [];
       let plain = "";
-      const tok = new RegExp(String.raw`\[\^([^\]]+)\]|${ESC}|${EM3}|${EM2}|${EM1}`, "g");
+      const tok = new RegExp(String.raw`\[\^([^\][\s]{1,64})\]|${ESC}|${EM3}|${EM2}|${EM1}`, "g");
       let last = 0;
       let m;
       const pushRun = (t, style) => {
@@ -37126,15 +37319,21 @@ Apache License
       const addFn = (id) => {
         if (fnDefs[id] === void 0) missingDef++;
         else usedDef.add(id);
-        const ft0 = fnDefs[id] || "";
-        const ft = ft0 && !/^\s/.test(ft0) ? " " + ft0 : ft0;
-        const fp = ft.split("\n").map((x) => mdInline(x));
-        footnotes.push({ offset: plain.length, text: fp.map((q2) => q2.text).join("\n"), paras: fp });
+        let c = fnCache.get(id);
+        if (!c) {
+          const ft0 = fnDefs[id] || "";
+          const ft = ft0 && !/^\s/.test(ft0) ? " " + ft0 : ft0;
+          const fp = ft.split("\n").map((x) => mdInline(x));
+          c = { text: fp.map((q2) => q2.text).join("\n"), paras: fp };
+          fnCache.set(id, c);
+        }
+        if ((fnExpanded += c.text.length) > MAX_FN_EXPAND) throw new Error(`\uAC01\uC8FC\uB97C \uCC38\uC870\uB9C8\uB2E4 \uD3BC\uCE5C \uAE00\uC774 ${MAX_FN_EXPAND.toLocaleString()}\uC790\uB97C \uB118\uC5B4 \uC5F4\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uAC19\uC740 \uAE34 \uAC01\uC8FC\uB97C \uC5EC\uB7EC \uBC88 \uCC38\uC870\uD588\uB2E4\uBA74 \uC904\uC5EC \uC8FC\uC138\uC694.`);
+        footnotes.push({ offset: plain.length, text: c.text, paras: c.paras });
         fnTotal++;
       };
       const pushStyled = (t, style) => {
         let k = 0;
-        for (const f of t.matchAll(/\[\^([^\]]+)\]/g)) {
+        for (const f of t.matchAll(/\[\^([^\][\s]{1,64})\]/g)) {
           pushRun(t.slice(k, f.index), style);
           addFn(f[1]);
           k = f.index + f[0].length;
@@ -37168,12 +37367,12 @@ Apache License
 
   // src/hwpx2docx.js
   var import_jszip3 = __toESM(require_jszip_min(), 1);
-  var ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
-  var unesc = (s) => s.replace(/&(#x[0-9a-fA-F]+|#\d+|\w+);/g, (m, e) => e[0] === "#" ? String.fromCodePoint(e[1] === "x" ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENT[e] ?? m);
+  var ENT2 = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+  var unesc = (s) => s.replace(/&(#x[0-9a-fA-F]{1,8}|#\d{1,10}|\w+);/g, (m, e) => e[0] === "#" ? codePointChar(e[1] === "x" ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENT2[e] ?? m);
   function parseXml(src) {
     const root = { name: "#root", attrs: {}, children: [] };
     const stack = [root];
-    const re = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!\[CDATA\[([\s\S]*?)\]\]>|<\/([\w:.-]+)\s*>|<([\w:.-]+)((?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|([^<]+)/g;
+    const re = /<\x21--[\s\S]*?-->|<\?[\s\S]*?\?>|<!\[CDATA\[([\s\S]*?)\]\]>|<\/([\w:.-]+)\s*>|<([\w:.-]+)((?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|([^<]+)/g;
     let m;
     while (m = re.exec(src)) {
       const top = stack[stack.length - 1];
@@ -37205,7 +37404,7 @@ Apache License
     const x = +v;
     return Number.isFinite(x) ? x : d;
   };
-  var esc2 = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  var esc2 = (s) => cleanXmlText(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   var twip = (hu) => Math.round(num2(hu) / 5);
   var emu = (hu) => Math.round(num2(hu) * 127);
   function readHeader(xml) {
@@ -37558,25 +37757,27 @@ Apache License
     const base = Object.values(H.chars).find((c) => c.hangul) || { hangul: "\uBC14\uD0D5", latin: "\uBC14\uD0D5", size: 10 };
     const W_NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
     const z = new import_jszip3.default();
-    z.file("[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${[...new Set(media.map((m) => m.ext))].map((e) => `<Default Extension="${e}" ContentType="image/${e === "jpg" ? "jpeg" : e === "bmp" ? "bmp" : e === "gif" ? "gif" : e === "wmf" ? "x-wmf" : e === "emf" ? "x-emf" : "png"}"/>`).join("")}<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/><Override PartName="/word/fontTable.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.fontTable+xml"/><Override PartName="/word/footnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml"/>${pageNumber ? '<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>' : ""}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>`);
-    z.file("_rels/.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/></Relationships>');
+    const enc = new TextEncoder();
+    const put = (name, data) => z.file(name, typeof data === "string" ? enc.encode(data) : data);
+    put("[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${[...new Set(media.map((m) => m.ext))].map((e) => `<Default Extension="${e}" ContentType="image/${e === "jpg" ? "jpeg" : e === "bmp" ? "bmp" : e === "gif" ? "gif" : e === "wmf" ? "x-wmf" : e === "emf" ? "x-emf" : "png"}"/>`).join("")}<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/><Override PartName="/word/fontTable.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.fontTable+xml"/><Override PartName="/word/footnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml"/>${pageNumber ? '<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>' : ""}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>`);
+    put("_rels/.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/></Relationships>');
     const now = (/* @__PURE__ */ new Date()).toISOString().replace(/\.\d+Z$/, "Z");
-    z.file("docProps/core.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${esc2(opts.title || "")}</dc:title><dc:creator></dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${now}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${now}</dcterms:modified></cp:coreProperties>`);
-    z.file("docProps/app.xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>tugotl</Application></Properties>');
-    z.file("word/_rels/document.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rIdSettings" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/><Relationship Id="rIdFontTable" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/fontTable" Target="fontTable.xml"/><Relationship Id="rIdFootnotes" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes" Target="footnotes.xml"/>${pageNumber ? '<Relationship Id="rIdFooter1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>' : ""}${media.map((m) => `<Relationship Id="${m.rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${m.name}"/>`).join("")}</Relationships>`);
-    for (const m of media) z.file(`word/media/${m.name}`, m.bytes);
+    put("docProps/core.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${esc2(opts.title || "")}</dc:title><dc:creator></dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${now}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${now}</dcterms:modified></cp:coreProperties>`);
+    put("docProps/app.xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>tugotl</Application></Properties>');
+    put("word/_rels/document.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rIdSettings" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/><Relationship Id="rIdFontTable" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/fontTable" Target="fontTable.xml"/><Relationship Id="rIdFootnotes" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes" Target="footnotes.xml"/>${pageNumber ? '<Relationship Id="rIdFooter1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>' : ""}${media.map((m) => `<Relationship Id="${m.rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${m.name}"/>`).join("")}</Relationships>`);
+    for (const m of media) put(`word/media/${m.name}`, m.bytes);
     const fnText = Object.values(H.chars).find((c) => c.size < 10) || base;
-    z.file("word/styles.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${W_NS}><w:docDefaults><w:rPrDefault>${rPr({ ...base, bold: false, italic: false, underline: false, strike: false, sup: false, sub: false, color: null, spacing: 0, ratio: 100 })}</w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="paragraph" w:styleId="FootnoteText"><w:name w:val="footnote text"/><w:basedOn w:val="Normal"/><w:rPr><w:sz w:val="${Math.round(fnText.size * 2)}"/></w:rPr></w:style><w:style w:type="character" w:styleId="FootnoteReference"><w:name w:val="footnote reference"/><w:rPr><w:vertAlign w:val="superscript"/></w:rPr></w:style><w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style></w:styles>`);
-    z.file("word/settings.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings ${W_NS}><w:defaultTabStop w:val="800"/><w:characterSpacingControl w:val="doNotCompress"/><w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>`);
+    put("word/styles.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${W_NS}><w:docDefaults><w:rPrDefault>${rPr({ ...base, bold: false, italic: false, underline: false, strike: false, sup: false, sub: false, color: null, spacing: 0, ratio: 100 })}</w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="paragraph" w:styleId="FootnoteText"><w:name w:val="footnote text"/><w:basedOn w:val="Normal"/><w:rPr><w:sz w:val="${Math.round(fnText.size * 2)}"/></w:rPr></w:style><w:style w:type="character" w:styleId="FootnoteReference"><w:name w:val="footnote reference"/><w:rPr><w:vertAlign w:val="superscript"/></w:rPr></w:style><w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style></w:styles>`);
+    put("word/settings.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings ${W_NS}><w:defaultTabStop w:val="800"/><w:characterSpacingControl w:val="doNotCompress"/><w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>`);
     const textW = W - (twip(mg.left) || 0) - (twip(mg.right) || 0) - (twip(mg.gutter) || 0);
     const L = noteLine.length;
     const lenTw = L === -1 ? 2835 : L === -2 ? 1134 : L === -3 ? Math.round(textW / 3) : L === -4 ? textW : L > 0 ? twip(L) : 2835;
     const sepLine = noteLine.type === "NONE" || L === 0 ? "" : `<w:pBdr><w:top w:val="${/DOUBLE/.test(noteLine.type) ? "double" : /DASH/.test(noteLine.type) ? "dashed" : /DOT/.test(noteLine.type) ? "dotted" : "single"}" w:sz="${Math.max(2, Math.round(noteLine.width * 2.835 * 8))}" w:space="0" w:color="${noteLine.color}"/></w:pBdr>`;
     const sepPara = (before) => `<w:p><w:pPr>${sepLine}<w:spacing w:before="${before}" w:after="${Math.round(noteSp.below * 20)}" w:line="20" w:lineRule="exact"/><w:ind w:left="0" w:right="${Math.max(0, textW - lenTw)}"/></w:pPr></w:p>`;
-    z.file("word/footnotes.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:footnotes ${W_NS}><w:footnote w:type="separator" w:id="-1">${sepPara(Math.round(noteSp.above * 20))}</w:footnote><w:footnote w:type="continuationSeparator" w:id="0">${sepPara(Math.round(noteSp.above * 20))}</w:footnote>${footnotes.join("")}</w:footnotes>`);
-    if (pageNumber) z.file("word/footer1.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ${W_NS}><w:p><w:pPr><w:jc w:val="${/LEFT/.test(pageNumber) ? "left" : /RIGHT/.test(pageNumber) ? "right" : "center"}"/></w:pPr><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`);
-    z.file("word/fontTable.xml", fontTableXml());
-    z.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W_NS}><w:body>${body.join("")}${sect}</w:body></w:document>`);
+    put("word/footnotes.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:footnotes ${W_NS}><w:footnote w:type="separator" w:id="-1">${sepPara(Math.round(noteSp.above * 20))}</w:footnote><w:footnote w:type="continuationSeparator" w:id="0">${sepPara(Math.round(noteSp.above * 20))}</w:footnote>${footnotes.join("")}</w:footnotes>`);
+    if (pageNumber) put("word/footer1.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ${W_NS}><w:p><w:pPr><w:jc w:val="${/LEFT/.test(pageNumber) ? "left" : /RIGHT/.test(pageNumber) ? "right" : "center"}"/></w:pPr><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`);
+    put("word/fontTable.xml", fontTableXml());
+    put("word/document.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W_NS}><w:body>${body.join("")}${sect}</w:body></w:document>`);
     const bytes = await z.generateAsync({ type: "uint8array", compression: "DEFLATE", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
     return { bytes, footnotes: footnotes.length, pictures: media.length, warnings: [...new Set(warn)] };
   }
@@ -38320,6 +38521,20 @@ Apache License
     const rangeLatin = okSym(fr.pageRangeLatin);
     const rangeRefLatin = okSym(fr.pageRangeRefLatin);
     const lcsKeep = (a, b) => {
+      if ((a.length + 1) * (b.length + 1) > 65536) {
+        const keep2 = new Array(b.length).fill(-1);
+        let p = 0;
+        while (p < a.length && p < b.length && a[p] === b[p]) {
+          keep2[p] = p;
+          p++;
+        }
+        let q = 0;
+        while (q < a.length - p && q < b.length - p && a[a.length - 1 - q] === b[b.length - 1 - q]) {
+          keep2[b.length - 1 - q] = a.length - 1 - q;
+          q++;
+        }
+        return keep2;
+      }
       const L = Array.from({ length: a.length + 1 }, () => new Int16Array(b.length + 1));
       for (let i2 = a.length - 1; i2 >= 0; i2--) for (let j2 = b.length - 1; j2 >= 0; j2--) L[i2][j2] = a[i2] === b[j2] ? L[i2 + 1][j2 + 1] + 1 : Math.max(L[i2 + 1][j2], L[i2][j2 + 1]);
       const keep = new Array(b.length).fill(-1);
@@ -39253,7 +39468,14 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
     const s = e.summary;
     const el = h("div", { class: "errata" });
     el.append(h("div", { class: "counts" }, h("span", {}, "\uAC01\uC8FC ", h("b", {}, s.footnotes)), h("span", { class: s.noRef ? "err" : "" }, "\uCC38\uACE0\uBB38\uD5CC\uC5D0 \uC5C6\uB294 \uC778\uC6A9 ", h("b", {}, s.noRef)), h("span", { class: s.formatBad ? "err" : "" }, "\uC591\uC2DD \uC5B4\uAE0B\uB0A8 ", h("b", {}, s.formatBad)), h("span", {}, "\uCC38\uACE0\uBB38\uD5CC ", h("b", {}, s.refs)), h("span", { class: s.uncited ? "err" : "" }, "\uC778\uC6A9\uB418\uC9C0 \uC54A\uC74C ", h("b", {}, s.uncited))));
-    const lk = (t) => h("span", { class: "small" }, h("a", { href: t.links.scholar, target: "_blank", rel: "noopener" }, "Scholar"), " \xB7 ", h("a", { href: t.links.riss, target: "_blank", rel: "noopener" }, "RISS"), " \xB7 ", h("a", { href: t.links.kci, target: "_blank", rel: "noopener" }, "KCI"));
+    const ask = (svc, q) => (e2) => {
+      if (!confirm(`\uC774 \uAC80\uC0C9\uC5B4\uAC00 ${svc}(\uC73C)\uB85C \uAC11\uB2C8\uB2E4:
+
+\u300C${q}\u300D
+
+\uC6D0\uACE0\uC758 \uB2E4\uB978 \uB0B4\uC6A9\uC740 \uBCF4\uB0B4\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uC0C8 \uCC3D\uC5D0\uC11C \uAC80\uC0C9\uD560\uAE4C\uC694?`)) e2.preventDefault();
+    };
+    const lk = (t) => t.links ? h("span", { class: "small" }, h("a", { href: t.links.scholar, target: "_blank", rel: "noopener noreferrer", title: `\uC81C\uBAA9 \u300C${t.links.query}\u300D\uC744 Google Scholar\uC5D0\uC11C \uAC80\uC0C9`, onclick: ask("Google Scholar", t.links.query) }, "Scholar"), " \xB7 ", h("a", { href: t.links.riss, target: "_blank", rel: "noopener noreferrer", title: `\uC81C\uBAA9 \u300C${t.links.query}\u300D\uC744 RISS\uC5D0\uC11C \uAC80\uC0C9`, onclick: ask("RISS", t.links.query) }, "RISS"), " \xB7 ", h("a", { href: t.links.kci, target: "_blank", rel: "noopener noreferrer", title: `\uC81C\uBAA9 \u300C${t.links.query}\u300D\uC744 Google(KCI \uD55C\uC815)\uC5D0\uC11C \uAC80\uC0C9`, onclick: ask("Google(KCI \uC0AC\uC774\uD2B8 \uD55C\uC815 \uAC80\uC0C9)", t.links.query) }, "KCI")) : h("span", { class: "small muted" }, "\uC81C\uBAA9\uC744 \uBABB \uCC3E\uC544 \uAC80\uC0C9 \uC5C6\uC74C");
     const bad = e.notes.filter((x) => x.status !== "ok");
     el.append(h("h4", {}, `\uAC01\uC8FC \u2014 \uD655\uC778\uD560 \uD56D\uBAA9 ${bad.length}\uAC1C`));
     if (bad.length) el.append(h("table", {}, h("thead", {}, h("tr", {}, h("th", { style: "width:44px" }, "\uBC88\uD638"), h("th", {}, "\uAC01\uC8FC"), h("th", { style: "width:220px" }, "\uBB38\uC81C"), h("th", { style: "width:130px" }, "\uAC80\uC0C9"))), h("tbody", {}, ...bad.map((x) => h("tr", {}, h("td", {}, x.no), h("td", { class: "err", style: "font-size:12.5px" }, x.text.slice(0, 140)), h("td", { class: "small" }, x.issues.join(" / ")), h("td", {}, lk(x)))))));
@@ -39262,7 +39484,7 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
     el.append(h("h4", {}, `\uCC38\uACE0\uBB38\uD5CC \u2014 \uD655\uC778\uD560 \uD56D\uBAA9 ${un.length}\uAC1C`));
     if (un.length) el.append(h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "\uD56D\uBAA9"), h("th", { style: "width:220px" }, "\uBB38\uC81C"), h("th", { style: "width:130px" }, "\uAC80\uC0C9"))), h("tbody", {}, ...un.map((x) => h("tr", {}, h("td", { class: "err", style: "font-size:12.5px" }, x.text.slice(0, 140)), h("td", { class: "small" }, [x.uncited ? "\uAC01\uC8FC\uC5D0\uC11C \uC778\uC6A9\uB418\uC9C0 \uC54A\uC74C" : null, ...x.issues].filter(Boolean).join(" / ")), h("td", {}, lk(x)))))));
     else el.append(h("p", { class: "muted small" }, "\uCC38\uACE0\uBB38\uD5CC \uD56D\uBAA9\uC740 \uBAA8\uB450 \uAC01\uC8FC\uC5D0\uC11C \uC778\uC6A9\uB418\uC5C8\uC2B5\uB2C8\uB2E4."));
-    el.append(h("p", { class: "small muted", style: "margin-top:10px" }, "\uB300\uC870\uB294 \uC81C\uBAA9\xB7\uC800\uC790 \uAE00\uC790 \uBE44\uAD50 \uADDC\uCE59\uC73C\uB85C\uB9CC \uD558\uBA70 \uC678\uBD80\uC5D0 \uC544\uBB34\uAC83\uB3C4 \uBCF4\uB0B4\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uAC80\uC0C9 \uB9C1\uD06C\uB294 \uC0C8 \uCC3D\uC5D0\uC11C \uC9C1\uC811 \uD655\uC778\uD558\uB294 \uC6A9\uB3C4\uC785\uB2C8\uB2E4(\uC624\uC790\xB7\uC5F0\uB3C4\xB7\uAD8C\uD638 \uD655\uC778). \u2018\uC704\uC758 \uCC45\u2019\uB958 \uBC18\uBCF5 \uD45C\uAE30\uB294 \uBC14\uB85C \uC55E \uC778\uC6A9\uC744 \uB530\uB985\uB2C8\uB2E4."));
+    el.append(h("p", { class: "small muted", style: "margin-top:10px" }, "\uB300\uC870\uB294 \uC774 \uAE30\uAE30 \uC548\uC5D0\uC11C \uC81C\uBAA9\xB7\uC800\uC790 \uAE00\uC790 \uBE44\uAD50 \uADDC\uCE59\uC73C\uB85C\uB9CC \uD569\uB2C8\uB2E4. \uAC80\uC0C9 \uB9C1\uD06C\uB294 \uC0C8 \uCC3D\uC5D0\uC11C \uC9C1\uC811 \uD655\uC778\uD558\uB294 \uC6A9\uB3C4\uC774\uBA70(\uC624\uC790\xB7\uC5F0\uB3C4\xB7\uAD8C\uD638 \uD655\uC778), \uB204\uB974\uBA74 \uD655\uC778\uC744 \uAC70\uCCD0 \uADF8 \uD56D\uBAA9\uC758 \uC81C\uBAA9\uB9CC \uD574\uB2F9 \uAC80\uC0C9 \uC11C\uBE44\uC2A4(Google Scholar\xB7RISS\xB7Google)\uB85C \uAC11\uB2C8\uB2E4. \u2018\uC704\uC758 \uCC45\u2019\uB958 \uBC18\uBCF5 \uD45C\uAE30\uB294 \uBC14\uB85C \uC55E \uC778\uC6A9\uC744 \uB530\uB985\uB2C8\uB2E4."));
     return el;
   }
   function docbar() {
@@ -39289,19 +39511,26 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
   function saveOpts() {
     lsSet(LS.opts, state.options);
   }
+  var convGen = 0;
+  var openGen = 0;
   async function openFile(file) {
+    const gen = ++openGen;
+    convGen++;
     state.result = null;
     state.blocks = null;
     state.baseBlocks = null;
     state.dirty = false;
+    let manuscript;
     try {
       if (file.size > 64 * 1024 * 1024) throw new Error("\uC6D0\uACE0 \uD30C\uC77C\uC774 64 MB\uB97C \uB118\uC2B5\uB2C8\uB2E4. \uADF8\uB9BC\uC744 \uBE7C\uACE0 \uB2E4\uC2DC \uC800\uC7A5\uD574 \uC8FC\uC138\uC694.");
       const bytes = new Uint8Array(await file.arrayBuffer());
       const parsed = await parseManuscript(file.name, bytes);
-      state.manuscript = { name: file.name, parsed };
+      manuscript = { name: file.name, parsed };
     } catch (e) {
-      state.manuscript = { name: file.name, parsed: { format: "?", paragraphs: [], warnings: [], counts: {} }, error: String(e.message || e) };
+      manuscript = { name: file.name, parsed: { format: "?", paragraphs: [], warnings: [], counts: {} }, error: String(e.message || e) };
     }
+    if (gen !== openGen) return;
+    state.manuscript = manuscript;
     state.view = "convert";
     state.tab = "preview";
     recompute(true);
@@ -39337,10 +39566,10 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
       for (const r of nameRuns) if (r.end > r.start) for (let i = r.start; i < r.end; i++) ambiguous.add(i);
       const isAuthorBlock = (b) => /^(author|affiliation|authorEn)$/.test(b.role) && (!b.auto || /이름 형태|별표 소속|영문 이름/.test(b.reason || "")) && !ambiguous.has(blocks.indexOf(b));
       const kept = blocks.filter((b) => /^(author|affiliation|authorEn)$/.test(b.role) && !isAuthorBlock(b)).length;
-      const removedTexts = blocks.filter(isAuthorBlock).map((b) => (b.text || "").trim().replace(/\s+/g, " ").slice(0, 14));
-      const n = removedTexts.length;
+      const n = blocks.filter(isAuthorBlock).length;
       blocks = blocks.map((b) => isAuthorBlock(b) ? { ...b, role: "skip" } : b);
-      if (n) notes.push(`\uC800\uC790\xB7\uC18C\uC18D ${n}\uAC1C \uBB38\uB2E8 \uC81C\uC678(\uC775\uBA85\uD654): ${removedTexts.map((t) => `\u2018${t}\u2019`).join(", ")} \u2014 \uC81C\uBAA9\uC758 \uC77C\uBD80\uAC00 \uC11E\uC600\uC73C\uBA74 \uAD6C\uC870 \uD45C\uC5D0\uC11C \uC5ED\uD560\uC744 \uACE0\uCE58\uC138\uC694`);
+      if (n) notes.push(`\uC800\uC790\xB7\uC18C\uC18D ${n}\uAC1C \uBB38\uB2E8 \uC81C\uC678(\uC775\uBA85\uD654) \u2014 \uC81C\uBAA9\uC758 \uC77C\uBD80\uAC00 \uC11E\uC600\uC73C\uBA74 \uAD6C\uC870 \uD45C\uC5D0\uC11C \uC5ED\uD560\uC744 \uACE0\uCE58\uC138\uC694`);
+      notes.push("\uC775\uBA85\uD654: \uACB0\uACFC \uD30C\uC77C \uC774\uB984\xB7Word \uBB38\uC11C \uC18D\uC131\xB7\uB85C\uADF8\uC5D0\uB294 \uC6D0\uACE0 \uD30C\uC77C \uC774\uB984\uC744 \uB123\uC9C0 \uC54A\uC74C. \uAC01\uC8FC\xB7\uAC10\uC0AC\uC758 \uAE00\xB7\uADF8\uB9BC \uC18D \uC774\uB984\uACFC \uC18C\uC18D, \uC6D0\uACE0 \uD30C\uC77C \uC790\uCCB4\uC758 \uBB38\uC11C \uC815\uBCF4\uB294 \uC9C1\uC811 \uD655\uC778\uD558\uC138\uC694");
       if (kept) notes.push(`\uC800\uC790\uB85C \uCD94\uC815\uB9CC \uB41C ${kept}\uAC1C \uBB38\uB2E8\uC740 \uC81C\uBAA9\uC77C \uC218 \uC788\uC5B4 \uB0A8\uAE40 \u2014 \uAD6C\uC870 \uD45C\uC5D0\uC11C \uD655\uC778`);
     }
     if (o.toc !== false) {
@@ -39392,17 +39621,33 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
     }
     return { blocks, notes, subst, cite, errata };
   }
+  var convKey = () => JSON.stringify([state.manuscript && state.manuscript.name, state.journalId, state.options, (state.blocks || []).map((b) => b.role)]);
   async function runConvert() {
     const j = journal();
     if (!j || !state.blocks) return;
     if (state.result) {
       state.result.doc?.free?.();
     }
+    const gen = ++convGen;
+    const m0 = state.manuscript;
+    const b0 = state.blocks;
+    const key0 = convKey();
+    const anon = !!state.options.dropAuthor;
     setStatus("\uC801\uC6A9 \uC911\u2026", "");
     try {
       const { blocks, notes, subst, cite, errata } = finalizeBlocks();
       const res = await buildDocument({ journal: j, templateBytes: templateBytes(j), blocks });
-      res.steps.unshift({ t: 0, msg: `\uC6D0\uACE0 \u2018${state.manuscript.name}\u2019 (${state.manuscript.parsed.format}) \u2192 ${j.journal} (${j.society})`, kind: "info" });
+      if (gen !== convGen || state.manuscript !== m0 || state.blocks !== b0 || journal() !== j || convKey() !== key0) {
+        res.doc?.free?.();
+        if (gen === convGen) {
+          state.result = null;
+          setStatus("\uC801\uC6A9 \uC911\uC5D0 \uC6D0\uACE0\xB7\uD559\uD68C\xB7\uC124\uC815\uC774 \uBC14\uB00C\uC5B4 \uADF8 \uACB0\uACFC\uB97C \uBC84\uB838\uC2B5\uB2C8\uB2E4. \uB2E4\uC2DC \uC801\uC6A9\uD558\uC138\uC694.", "");
+          render();
+        }
+        return;
+      }
+      res.meta = { name: m0.name, journalId: j.id, journal: j.journal, anon };
+      res.steps.unshift({ t: 0, msg: `\uC6D0\uACE0 ${anon ? "(\uC775\uBA85\uD654 \u2014 \uD30C\uC77C \uC774\uB984 \uC228\uAE40)" : `\u2018${m0.name}\u2019`} (${m0.parsed.format}) \u2192 ${j.journal} (${j.society})`, kind: "info" });
       res.checklist = checklist(blocks, j);
       res.notes = notes;
       res.subst = subst;
@@ -39420,6 +39665,7 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
       setStatus(`\uC801\uC6A9 \uC644\uB8CC \xB7 ${res.elapsed} ms`, "ready");
       $("#status-note").hidden = false;
     } catch (e) {
+      if (gen !== convGen) return;
       console.error(e);
       state.result = null;
       setStatus("\uC801\uC6A9 \uC2E4\uD328: " + (e.message || e), "err");
@@ -39429,13 +39675,14 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
   }
   async function saveResult(kind, how = {}) {
     const r = state.result;
-    const j = journal();
-    if (!r || !j) return;
-    const base = (state.manuscript?.name || "\uC6D0\uACE0").replace(/\.[^.]+$/, "");
+    if (!r || !journal()) return;
+    const j = { journal: r.meta?.journal || journal().journal };
+    const anon = !!r.meta?.anon;
+    const base = anon ? "\uC2EC\uC0AC\uC6A9\uC6D0\uACE0" : (r.meta?.name || state.manuscript?.name || "\uC6D0\uACE0").replace(/\.[^.]+$/, "");
     if (kind === "docx" && !r.docx) {
       try {
         setStatus("Word \uBB38\uC11C \uB9CC\uB4DC\uB294 \uC911\u2026", "");
-        const d = await hwpxToDocx(r.hwpx, { title: base });
+        const d = await hwpxToDocx(r.hwpx, { title: anon ? "" : base });
         r.docx = d.bytes;
         r.docxWarnings = d.warnings;
         setStatus(d.warnings.length ? `Word \uBB38\uC11C \uC900\uBE44\uB428 \u2014 ${d.warnings.join(" \xB7 ")}` : "Word \uBB38\uC11C \uC900\uBE44\uB428", "ready");
@@ -39991,7 +40238,7 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
         [h("b", {}, "\uBAA9\uCC28 \uC790\uB3D9 \uC0DD\uC131"), " \u2014 \uC6D0\uACE0\uC5D0 \uBAA9\uCC28\uAC00 \uC5C6\uACE0 \uD559\uD68C \uCCB4\uC7AC\uC5D0 \uBAA9\uCC28(\uCC28\uB840)\uAC00 \uC788\uC73C\uBA74 \uC7A5 \uC81C\uBAA9\uC73C\uB85C \uBAA9\uCC28\uB97C \uB9CC\uB4E4\uC5B4 \uB123\uC2B5\uB2C8\uB2E4. \uC778\uC6A9\uBB38 \uC55E\uB4A4\uC5D0\uB294 \uD55C \uC904\uC744 \uB744\uC6B0\uACE0, \uBC14\uD0D5\uD2C0 \uC608\uC2DC\uC5D0 \uCABD \uB098\uB214(\uCC38\uACE0\uBB38\uD5CC\xB7\uC601\uBB38\uCD08\uB85D\uC774 \uC0C8 \uCABD\uC5D0\uC11C \uC2DC\uC791)\uC774 \uC788\uC73C\uBA74 \uADF8\uB300\uB85C \uB530\uB985\uB2C8\uB2E4."],
         [h("b", {}, "\uAC01\uC8FC\xB7\uCC38\uACE0\uBB38\uD5CC \uC11C\uC9C0 \uC591\uC2DD"), " \u2014 ", h("b", {}, "\uD559\uD68C \uADDC\uC815"), "\uC740 \uCABD\uC218 \uB2E8\uC704(\uCABD\xB7\uBA74\xB7p.)\uB9CC \uD559\uD68C \uADDC\uC815\uB300\uB85C \uB9DE\uCDA5\uB2C8\uB2E4. ", h("b", {}, "APA"), "\xB7", h("b", {}, "Chicago"), "\uB294 \u300C\uB17C\uBB38\u300D+\u300E\uD559\uC220\uC9C0\u300F, \u300E\uB2E8\uD589\uBCF8\u300F \uAF34\uC758 \uD55C\uAD6D\uC5B4 \uC11C\uC9C0\uB97C \uADF8 \uC591\uC2DD\uC73C\uB85C \uB2E4\uC2DC \uC501\uB2C8\uB2E4(\uC778\uC2DD\uD558\uC9C0 \uBABB\uD55C \uD56D\uBAA9\uACFC \u2018\uC704\uC758 \uCC45\u2019 \uAC19\uC740 \uBC18\uBCF5 \uD45C\uAE30\uB294 \uADF8\uB300\uB85C \uB461\uB2C8\uB2E4). ", h("b", {}, "\uC6D0\uACE0 \uADF8\uB300\uB85C"), "\uB294 \uC190\uB300\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."],
         [h("b", {}, "\uD559\uD68C \uCCB4\uC7AC \uC21C\uC11C\uB85C \uC7AC\uBC30\uC5F4"), " \u2014 \uC81C\uBAA9\xB7\uCD08\uB85D\xB7\uBAA9\uCC28\xB7\uBCF8\uBB38\xB7\uCC38\uACE0\uBB38\uD5CC\xB7\uC601\uBB38\uCD08\uB85D \uBB36\uC74C\uC744 \uD559\uD68C\uAC00 \uC815\uD55C \uC21C\uC11C\uB85C \uC62E\uAE41\uB2C8\uB2E4."],
-        [h("b", {}, "\uC800\uC790\xB7\uC18C\uC18D \uC81C\uC678"), " \u2014 \uC2EC\uC0AC\uC6A9 \uC775\uBA85 \uC6D0\uACE0\uB97C \uB9CC\uB4E4 \uB54C \uCF2D\uB2C8\uB2E4. \uAC01\uC8FC\uC758 \uC18C\uC18D \uD45C\uAE30\uB294 \uC9C1\uC811 \uC9C0\uC6CC\uC57C \uD569\uB2C8\uB2E4."],
+        [h("b", {}, "\uC800\uC790\xB7\uC18C\uC18D \uC81C\uC678"), " \u2014 \uC2EC\uC0AC\uC6A9 \uC775\uBA85 \uC6D0\uACE0\uB97C \uB9CC\uB4E4 \uB54C \uCF2D\uB2C8\uB2E4. \uACB0\uACFC \uD30C\uC77C \uC774\uB984\xB7Word \uBB38\uC11C \uC18D\uC131\xB7\uBCC0\uD658 \uB85C\uADF8\uC5D0\uB294 \uC6D0\uACE0 \uD30C\uC77C \uC774\uB984\uACFC \uBE80 \uC800\uC790 \uAE00\uC744 \uB123\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uAC01\uC8FC\xB7\uAC10\uC0AC\uC758 \uAE00\xB7\uADF8\uB9BC \uC18D \uC774\uB984\uACFC \uC18C\uC18D\uC740 \uC9C1\uC811 \uC9C0\uC6CC\uC57C \uD558\uACE0, \uC800\uC7A5\uD55C \uD30C\uC77C\uC758 \uBB38\uC11C \uC815\uBCF4(\uC18D\uC131)\uB3C4 \uD55C \uBC88 \uD655\uC778\uD558\uC138\uC694."],
         [h("b", {}, "\uC6D0\uACE0\uC758 \uBE48 \uC904 \uADF8\uB300\uB85C \uB450\uAE30"), " \u2014 \uD3C9\uC18C\uC5D0\uB294 \uC6D0\uACE0\uC758 \uBE48 \uC904\uC744 \uC5C6\uC560\uACE0 \uD559\uD68C \uADDC\uCE59\uB300\uB85C \uB2E4\uC2DC \uB123\uC2B5\uB2C8\uB2E4."]
       )
     ));
@@ -40014,7 +40261,7 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
         "\uAC01\uC8FC\uC5D0\uC11C \uC778\uC6A9\uD55C \uBB38\uD5CC\uC774 \uCC38\uACE0\uBB38\uD5CC \uBAA9\uB85D\uC5D0 \uC788\uB294\uC9C0 \u2014 \uC5C6\uC73C\uBA74 \uADF8 \uAC01\uC8FC\uB97C \uBD89\uAC8C.",
         "\uAC01\uC8FC\xB7\uCC38\uACE0\uBB38\uD5CC \uD45C\uAE30\uAC00 \uD559\uD68C \uADDC\uC815 \uC591\uC2DD(\uCABD\uC218 \uB2E8\uC704, \uB0AB\uD45C, \uC5F0\uB3C4\xB7\uCABD\uC218 \uC720\uBB34, \uC800\uC790\u2013\uC81C\uBAA9\u2013\uAC8C\uC7AC\uC9C0\u2013\uBC1C\uD589\uCC98\u2013\uC5F0\uB3C4\u2013\uCABD \uC21C\uC11C)\uACFC \uC5B4\uAE0B\uB098\uB294\uC9C0 \u2014 \uC5B4\uAE0B\uB098\uBA74 \uBD89\uAC8C.",
         "\uCC38\uACE0\uBB38\uD5CC\uC5D0\uB294 \uC788\uB294\uB370 \uAC01\uC8FC\uC5D0\uC11C \uD55C \uBC88\uB3C4 \uC778\uC6A9\uB418\uC9C0 \uC54A\uC740 \uD56D\uBAA9 \u2014 \uADF8 \uCC38\uACE0\uBB38\uD5CC\uC744 \uBD89\uAC8C.",
-        "\uCD9C\uCC98 \uD45C\uAE30\uC758 \uC624\uC790\xB7\uC5F0\uB3C4\xB7\uAD8C\uD638 \uD655\uC778 \u2014 \uAC01 \uD56D\uBAA9 \uC606\uC758 Google Scholar\xB7RISS\xB7KCI \uAC80\uC0C9 \uB9C1\uD06C\uB85C \uC9C1\uC811 \uB300\uC870\uD569\uB2C8\uB2E4. \uC790\uB3D9 \uB300\uC870\uB294 \uC11C\uC9C0\uB97C \uC678\uBD80\uB85C \uBCF4\uB0B4\uC57C \uD558\uBBC0\uB85C \uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."
+        "\uCD9C\uCC98 \uD45C\uAE30\uC758 \uC624\uC790\xB7\uC5F0\uB3C4\xB7\uAD8C\uD638 \uD655\uC778 \u2014 \uAC01 \uD56D\uBAA9 \uC606\uC758 Google Scholar\xB7RISS\xB7KCI \uAC80\uC0C9 \uB9C1\uD06C\uB85C \uC9C1\uC811 \uB300\uC870\uD569\uB2C8\uB2E4. \uB9C1\uD06C\uB97C \uB204\uB974\uBA74 \uD655\uC778\uC744 \uAC70\uCCD0 \uADF8 \uD56D\uBAA9\uC758 \uC81C\uBAA9\uB9CC \uAC80\uC0C9 \uC11C\uBE44\uC2A4\uB85C \uAC00\uACE0, \uAC01\uC8FC\xB7\uCC38\uACE0\uBB38\uD5CC \uC6D0\uBB38\uC740 \uBCF4\uB0B4\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uC790\uB3D9 \uB300\uC870\uB294 \uC11C\uC9C0\uB97C \uC678\uBD80\uB85C \uBCF4\uB0B4\uC57C \uD558\uBBC0\uB85C \uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."
       ),
       h("p", { class: "small muted", style: "margin:8px 0 0" }, "\uB300\uC870\uB294 \uC81C\uBAA9\xB7\uC800\uC790 \uAE00\uC790 \uBE44\uAD50\uC774\uBA70 \u2018\uC704\uC758 \uCC45\u2019, \u2018\uC55E\uC758 \uB17C\uBB38\u2019 \uAC19\uC740 \uBC18\uBCF5 \uD45C\uAE30\uB294 \uBC14\uB85C \uC55E \uC778\uC6A9\uC744 \uB530\uB985\uB2C8\uB2E4. \uC11C\uC591 \uBB38\uD5CC\uC740 \uD070\uB530\uC634\uD45C \uC81C\uBAA9 \uB610\uB294 \uB450 \uBC88\uC9F8 \uD56D\uBAA9\uC744 \uC81C\uBAA9\uC73C\uB85C \uBD05\uB2C8\uB2E4.")
     ));
