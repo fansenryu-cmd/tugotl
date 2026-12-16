@@ -75,7 +75,9 @@ for (const id of ids.split(',')) {
   const fnOk = inFn.length === outFn.length && inFn.every((t, i) => soft(t) === soft(outFn[i]));
   const fnMis = inFn.map((t, i) => [t, outFn[i]]).filter(([a, b]) => soft(a) !== soft(b || ''));
   const emphIn = new Set(inEmph.map(norm)), emphOut = new Set(outEmph.map(norm));
-  const emphLost = [...emphIn].filter((e) => !emphOut.has(e));
+  // 한글은 같은 모양의 이웃 런을 한 런으로 합쳐 저장한다 — 원고의 강조 런이 같은 강조의 산출 런 안에 들어 있으면 보존으로 친다
+  const outByFlag = {}; for (const e of emphOut) { const [f, ...t] = e.split(':'); (outByFlag[f] ||= []).push(t.join(':')); }
+  const emphLost = [...emphIn].filter((e) => { if (emphOut.has(e)) return false; const [f, ...t] = e.split(':'); const body = t.join(':'); return !(outByFlag[f] || []).some((o) => o.includes(body)); });
   console.log(`  검증: 글자 ${norm(inText).length} → ${norm(outText).length} (${missing.length ? '누락 문단 ' + missing.length : '본문 전부 보존'}); 각주 ${inFn.length} → ${outFn.length} ${fnOk ? '일치' : '불일치 ' + fnMis.length}${posBad ? ` (위치 어긋남 ${posBad})` : ''}; 강조 ${inEmph.length} → ${outEmph.length}${emphLost.length ? ' (유실 ' + emphLost.length + ')' : ''}; 문단 ${parsed.paragraphs.length} → ${out.paragraphs.length}`);
   for (const p of missing.slice(0, 4)) console.log(`    누락: ${p.text.replace(/\s+/g, ' ').slice(0, 70)}`);
   for (const [a, b] of fnMis.slice(0, 3)) console.log(`    각주 불일치: ${a.slice(0, 40)} ≠ ${(b || '(없음)').slice(0, 40)}`);

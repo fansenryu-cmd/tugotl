@@ -56,9 +56,11 @@ export function describeObject(xml, tag) {
   const caption = cap ? [...cap[0].matchAll(/<hp:t\b[^>]*>([\s\S]*?)<\/hp:t>/g)].map((t) => t[1].replace(/<[^>]+>/g, '')).join('').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&').trim() : '';
   const w = num(/<hp:sz width="(\d+)"/), h = num(/<hp:sz width="\d+"[^>]*height="(\d+)"/);
   // 목차를 표 안에 짠 원고(‘<목 차>’ 상자): 첫 글이 목차·차례·Contents이면 목차 표로 본다(목차 자동 생성을 건너뛰게)
-  // 첫 칸 첫 문단 전체가 목차 제목일 때만(‘차례대로 …’·‘Contents of …’로 시작하는 일반 표는 아니다). 캡션 글은 빼고 본다
-  const p1 = tag === 'tbl' ? (/<hp:p\b[\s\S]*?<\/hp:p>/.exec(xml.replace(/<hp:caption\b[\s\S]*?<\/hp:caption>/g, '')) || [''])[0] : '';
-  const first = [...p1.matchAll(/<hp:t\b[^>]*>([\s\S]*?)<\/hp:t>/g)].map((t) => t[1].replace(/<[^>]+>/g, '')).join('').replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
+  // 글이 있는 첫 칸의 첫 문단 전체가 목차 제목일 때만(‘차례대로 …’·‘Contents of …’로 시작하는 일반 표는 아니다). 캡션 글은 빼고 본다
+  // 첫 칸이 빈 상자(3×3 테두리 상자의 가운데 칸에 ‘＜목 차＞’)도 있으므로 빈 문단은 건너뛴다
+  const ptext = (p) => [...p.matchAll(/<hp:t\b[^>]*>([\s\S]*?)<\/hp:t>/g)].map((t) => t[1].replace(/<[^>]+>/g, '')).join('').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').trim();
+  let first = '';
+  if (tag === 'tbl') for (const m of xml.replace(/<hp:caption\b[\s\S]*?<\/hp:caption>/g, '').matchAll(/<hp:p\b[\s\S]*?<\/hp:p>/g)) { const t = ptext(m[0]); if (t) { first = t; break; } }
   const toc = /^[<〈＜《\[【(（]?\s*(목\s*차|차\s*례|contents|table of contents)\s*[>〉＞》\]】)）]?$/i.test(first);
   return { rows: tag === 'tbl' ? num(/rowCnt="(\d+)"/) : 0, cols: tag === 'tbl' ? num(/colCnt="(\d+)"/) : 0, width: w, height: h, caption, ...(toc ? { toc: true } : {}) };
 }

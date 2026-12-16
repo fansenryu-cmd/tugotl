@@ -152,7 +152,7 @@ async function parseHwp(bytes, ext) {
             // rhwp는 묶음 빈칸(nbSpace)을 보통 빈칸으로 주므로, 빈칸 종류만 다른 HWPX 글이 있으면 그쪽을 쓴다
             if (meta) for (let k = 0; k < fnLines.length; k++) { const mp = meta.paras[k]; if (mp && mp.text !== fnLines[k] && mp.text.replace(/[\u00a0\u2007]/g, ' ') === fnLines[k]) fnLines[k] = mp.text; }
             const paras = fnLines.map((t, k) => { const mp = meta && meta.paras[k]; const ok = mp && mp.runs.length && mp.runs.map((r) => r.text).join('') === t; return { text: t, runs: ok ? mp.runs : [] }; });
-            footnotes.push({ offset, ord: kth, text: fnLines.join('\n'), paras, ...(noNumber ? { noNumber: true } : {}), ...(numAt > 0 ? { numAt } : {}), ...(meta && meta.restart ? { restart: meta.restart } : {}) });
+            footnotes.push({ offset, ord: kth, text: fnLines.join('\n'), paras, ...(noNumber ? { noNumber: true } : {}), ...(numAt > 0 ? { numAt } : {}), ...(meta && meta.restart ? { restart: meta.restart } : {}), ...(meta && meta.hidden ? { hidden: true } : {}) });
             fnTotal++;
           }
         }
@@ -190,7 +190,7 @@ function metaFootnote(m, offset) {
     if (k === numAt && q.text.startsWith(' ')) { const runs = q.runs.map((r) => ({ ...r })); if (runs[0]) runs[0].text = runs[0].text.slice(1); return { text: q.text.slice(1), runs: runs.filter((r) => r.text) }; }
     return { text: q.text, runs: q.runs };
   });
-  return { offset, text: paras.map((q) => q.text).join('\n'), paras, ...(noNumber ? { noNumber: true } : {}), ...(numAt > 0 ? { numAt } : {}), ...(m.restart ? { restart: m.restart } : {}) };
+  return { offset, text: paras.map((q) => q.text).join('\n'), paras, ...(noNumber ? { noNumber: true } : {}), ...(numAt > 0 ? { numAt } : {}), ...(m.restart ? { restart: m.restart } : {}), ...(m.hidden ? { hidden: true } : {}) };
 }
 
 // HWPX(내보내기)를 문서 순서대로 읽는다:
@@ -201,6 +201,8 @@ async function hwpxScan(d) {
   const header = zip.file('Contents/header.xml') ? await zip.file('Contents/header.xml').async('string') : '';
   const charPr = {};
   for (const m of header.matchAll(/<hh:charPr id="(\d+)"[^>]*>([\s\S]*?)<\/hh:charPr>/g)) charPr[m[1]] = { bold: /<hh:bold\/>/.test(m[2]), italic: /<hh:italic\/>/.test(m[2]), underline: /<hh:underline type="(?!NONE)/.test(m[2]), superscript: /<hh:supscript\/>/.test(m[2]) };
+  // 각주 컨트롤 자리 글자색: 원고가 본문 자리의 번호(‘1)’)를 흰 글자로 숨기고 ‘*’로 표시하는 저자 각주가 있다 — 그 숨김을 살린다
+  const whiteCs = new Set(); for (const m of header.matchAll(/<hh:charPr id="(\d+)"[^>]*textColor="#FFFFFF"[^>]*>/gi)) whiteCs.add(m[1]);
   const dec = (x) => x.replace(/<hp:lineBreak\/>/g, '\n').replace(/<hp:tab\b[^>]*\/>/g, '\t').replace(/<hp:nbSpace\/>/g, '\u00a0').replace(/<hp:fwSpace\/>/g, '\u2007').replace(/<[^>]+>/g, '');
   const tText = (run) => decodeXml([...run.matchAll(/<hp:t\b[^>]*>([\s\S]*?)<\/hp:t>/g)].map((m) => dec(m[1])).join(''));
   const names = Object.keys(zip.files).filter((k) => /^Contents\/section\d+\.xml$/.test(k)).sort((a, b) => +a.match(/\d+/)[0] - +b.match(/\d+/)[0]);
@@ -217,7 +219,8 @@ async function hwpxScan(d) {
         const runs = [...pm[1].matchAll(/<hp:run charPrIDRef="(\d+)"[^>]*>([\s\S]*?)<\/hp:run>/g)].map((rm) => ({ text: tText(rm[2]), ...(charPr[rm[1]] || {}) })).filter((r) => r.text);
         return { text: runs.map((r) => r.text).join(''), runs, hasAutoNum: /<hp:autoNum\b/.test(pm[1]) };
       });
-      const fm = { paras, hasAutoNum: paras.some((q) => q.hasAutoNum), numAt: paras.findIndex((q) => q.hasAutoNum), restart }; restart = 0;
+      const rs = sec.lastIndexOf('<hp:run', m.index); const ctrlCs = rs >= 0 ? (/^<hp:run\b[^>]*charPrIDRef="(\d+)"/.exec(sec.slice(rs, rs + 80)) || [])[1] : null;
+      const fm = { paras, hasAutoNum: paras.some((q) => q.hasAutoNum), numAt: paras.findIndex((q) => q.hasAutoNum), restart, ...(ctrlCs && whiteCs.has(ctrlCs) ? { hidden: true } : {}) }; restart = 0;
       // 캡션 안 각주: 한글은 캡션 안 각주에 따로 번호(1)부터)를 매기고 쪽 아래 글을 찍지 않는다 — 표시해 두고 엔진이 개체 바로 뒤로 꺼낸다
       if (ti >= 0) { const o = objs[ti]; if (!o.caps) o.caps = [...sec.slice(o.start, o.end).matchAll(/<hp:caption\b[\s\S]*?<\/hp:caption>/g)].map((c) => [o.start + c.index, o.start + c.index + c[0].length]); if (o.caps.some(([a, b]) => m.index > a && m.index < b)) fm.inCaption = true; }
       (ti >= 0 ? objs[ti].footnotes : out).push(fm);
