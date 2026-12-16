@@ -405,6 +405,14 @@ export async function buildDocument({ journal, templateBytes, blocks, onLog }) {
     log(`바탕틀의 나머지 구역 ${removed}개 제거 — 첫 구역의 용지 설정으로 통일`);
   }
   let header = await zip.file('Contents/header.xml').async('string');
+  // 줄 나눔 기준: 바탕틀이 없는 규정형·일반 양식은 빈 문서의 문단 모양을 쓰는데, 그 한글 단위가 ‘어절’이라 참고문헌·초록처럼 긴 어절이 많은 줄의 글자 사이가 크게 벌어진다.
+  // 한글 새 문서 기본(한글 단위 ‘글자’ — OWPML breakNonLatinWord="KEEP_WORD")으로 맞춘다. 영어 단위(단어)는 그대로. 학회 서식이 정하면(format.breakHangul: 'word'|'char') 그 값
+  if (!templateBytes) {
+    const nl = fmt && fmt.breakHangul === 'word' ? 'BREAK_WORD' : 'KEEP_WORD';
+    const n0 = (header.match(/breakNonLatinWord="(?!KEEP_WORD)/g) || []).length;
+    header = header.replace(/breakNonLatinWord="[A-Z_]*"/g, `breakNonLatinWord="${nl}"`);
+    if (n0 && nl === 'KEEP_WORD') log(`줄 나눔 한글 단위를 한글 기본(글자)으로 — 빈 문서 문단 모양 ${n0}개`);
+  }
   let sec = await zip.file('Contents/section0.xml').async('string');
   // 바탕틀 예시 문단에 걸린 ‘쪽 나눔’(pageBreak="1", 예: 참고문헌·영문초록 제목이 새 쪽에서 시작)은 그 역할의 서식으로 따른다
   const pbGroups = new Set();
@@ -434,20 +442,22 @@ export async function buildDocument({ journal, templateBytes, blocks, onLog }) {
 
   // 글자 모양 변형(굵게·기울임·밑줄·위첨자·붉은색)은 바탕 charPr을 복제해 header.xml에 추가한다
   const charPrCache = new Map();
-  const charPrById = (id) => { if (!charPrCache.has(id)) charPrCache.set(id, (new RegExp(`<hh:charPr id="${id}"[^>]*>[\\s\\S]*?<\\/hh:charPr>`).exec(header) || [null])[0]); return charPrCache.get(id); };
+  // 바탕틀 header에 없으면 이 변환이 새로 만든 변형(added)에서 찾는다 — 변형의 변형(검정으로 바꾼 글자를 다시 흰 글자로)도 만들 수 있게
+  const charPrById = (id) => { if (!charPrCache.has(id)) { const re = new RegExp(`<hh:charPr id="${id}"[^>]*>[\\s\\S]*?<\\/hh:charPr>`); charPrCache.set(id, (re.exec(header) || [null])[0] || added.map((x) => (re.exec(x) || [null])[0]).find(Boolean) || null); } return charPrCache.get(id); };
   let nextCs = +((/<hh:charProperties itemCnt="(\d+)"/.exec(header) || [0, 0])[1]);
   const added = []; const variantCache = new Map();
   // 바탕틀의 예시 글자색(안내용 붉은색·파란색 등)은 원고에 옮기지 않는다 — 정오표의 붉은 표시만 색을 쓴다
   const baseColor = (id) => ((/textColor="([^"]*)"/.exec(charPrById(id) || '') || [null, '#000000'])[1]).toUpperCase();
   const variantCs = (base, v) => {
-    const black = !v.red && baseColor(base) !== '#000000';
+    const black = !v.red && !v.white && baseColor(base) !== '#000000';
     const unsup = !v.superscript && /<hh:supscript\/>|<hh:subscript\/>/.test(charPrById(base) || '');   // 바탕틀 예시가 ‘*’ 같은 위첨자 글자면 원고 글에는 물려주지 않는다
-    if (!v.bold && !v.italic && !v.underline && !v.superscript && !v.red && !black && !unsup) return base;
-    const key = `${base}|${v.bold ? 'b' : ''}${v.italic ? 'i' : ''}${v.underline ? 'u' : ''}${v.superscript ? 's' : ''}${v.red ? 'r' : ''}${black ? 'k' : ''}${unsup ? 'n' : ''}`;
+    if (!v.bold && !v.italic && !v.underline && !v.superscript && !v.red && !v.white && !black && !unsup) return base;
+    const key = `${base}|${v.bold ? 'b' : ''}${v.italic ? 'i' : ''}${v.underline ? 'u' : ''}${v.superscript ? 's' : ''}${v.red ? 'r' : ''}${v.white ? 'w' : ''}${black ? 'k' : ''}${unsup ? 'n' : ''}`;
     if (variantCache.has(key)) return variantCache.get(key);
     const src = charPrById(base); if (!src) return base;
     let x = src.replace(/id="\d+"/, `id="${nextCs}"`);
     if (v.red) x = x.replace(/textColor="[^"]*"/, 'textColor="#FF0000"');
+    else if (v.white) x = x.replace(/textColor="[^"]*"/, 'textColor="#FFFFFF"');   // 원고가 흰 글자로 숨긴 각주 번호 자리
     else if (black) x = x.replace(/textColor="[^"]*"/, 'textColor="#000000"');
     if (v.bold && !/<hh:bold\/>/.test(x)) x = x.replace(/<hh:underline/, '<hh:bold/><hh:underline');
     if (v.italic && !/<hh:italic\/>/.test(x)) x = x.replace(/<hh:underline/, '<hh:italic/><hh:underline');
@@ -623,14 +633,17 @@ export async function buildDocument({ journal, templateBytes, blocks, onLog }) {
       const x = it.imp.importObject(it.obj, (k) => (inner[k] ? makeFootnote(inner[k]) : ''), share(it.obj)) + capFns.map(makeFootnote).join('');
       return !text && it.obj.tag !== 'tbl' ? x + '<hp:t> </hp:t>' : x;   // 글 없는 문단에 그림만 있으면 rhwp가 그 줄을 그리지 않는다 — 빈칸 한 글자를 둔다(가운데 정렬에서 끝 빈칸은 자리를 차지하지 않음)
     };
+    // 원고가 본문 자리 각주 번호를 흰 글자로 숨긴 각주(저자 줄의 ‘*’ 소속 각주)는 컨트롤만 흰 글자 런에 담는다 — 한글은 컨트롤이 든 런의 글자색으로 번호를 찍는다
+    const hideWrap = (it, runCs) => (it.f && it.f.hidden ? `</hp:run><hp:run charPrIDRef="${variantCs(runCs, { white: true })}">${place(it)}</hp:run><hp:run charPrIDRef="${runCs}">` : place(it));
     let out = ''; let fi = 0;
     for (const sg of segs) {
-      let x = `<hp:run charPrIDRef="${variantCs(csAt(sg.s), sg.v)}">`; let pos = sg.s;
-      while (fi < fns.length && fns[fi].at <= sg.e && (fns[fi].at < sg.e || sg === segs[segs.length - 1])) { x += `${tx(text.slice(pos, fns[fi].at))}${place(fns[fi])}`; pos = fns[fi].at; fi++; }
+      const runCs = variantCs(csAt(sg.s), sg.v);
+      let x = `<hp:run charPrIDRef="${runCs}">`; let pos = sg.s;
+      while (fi < fns.length && fns[fi].at <= sg.e && (fns[fi].at < sg.e || sg === segs[segs.length - 1])) { x += `${tx(text.slice(pos, fns[fi].at))}${hideWrap(fns[fi], runCs)}`; pos = fns[fi].at; fi++; }
       x += `${tx(text.slice(pos, sg.e))}</hp:run>`;
       out += x;
     }
-    while (fi < fns.length) { out += `<hp:run charPrIDRef="${cs}"><hp:t></hp:t>${place(fns[fi])}<hp:t></hp:t></hp:run>`; fi++; }
+    while (fi < fns.length) { out += `<hp:run charPrIDRef="${cs}"><hp:t></hp:t>${hideWrap(fns[fi], cs)}<hp:t></hp:t></hp:run>`; fi++; }
     if (!text && !fns.length) out = `<hp:run charPrIDRef="${cs}"><hp:t></hp:t></hp:run>`;
     return out;
   };
@@ -772,5 +785,5 @@ export async function buildDocument({ journal, templateBytes, blocks, onLog }) {
   reflow(out);
   const pages = out.pageCount();
   log(`저장 완료 — HWP ${(hwp.length / 1024).toFixed(0)} KB, HWPX ${(hwpx.length / 1024).toFixed(0)} KB, ${pages}쪽, 글자 ${charCount.toLocaleString()}자`, 'ok');
-  return { hwp, hwpx, pages, steps, doc: out, stats: { chars: charCount, footnotes: fnCount, paragraphs: Object.values(roleCount).reduce((a, b) => a + b, 0) }, elapsed: Math.round(performance.now() - t0) };
+  return { hwp, hwpx, pages, steps, doc: out, stats: { chars: charCount, footnotes: fnCount, paragraphs: Object.values(roleCount).reduce((a, b) => a + b, 0), red: { paras: redParas, footnotes: redFns } }, elapsed: Math.round(performance.now() - t0) };
 }

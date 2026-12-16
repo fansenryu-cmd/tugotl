@@ -219,7 +219,7 @@ function renderConvert(main) {
   const saveWrap = h('div', { class: 'rel' });
   const saveBtn = h('button', { class: 'btn', disabled: state.result && !state.dirty ? null : '', onclick: () => saveResult('hwp') }, '저장');
   const canShare = typeof navigator !== 'undefined' && typeof navigator.canShare === 'function' && touch();   // 휴대폰 공유 시트(파일 앱·드라이브·메신저로 보내기)
-  const moreBtn = h('button', { class: 'btn ghost', 'aria-label': '다른 형식으로 저장', disabled: state.result && !state.dirty ? null : '', onclick: () => { const open = saveWrap.querySelector('.menu'); if (open) open.remove(); else saveWrap.append(h('div', { class: 'menu' }, canShare ? h('button', { onclick: () => saveResult('hwp', { share: true }) }, 'HWP 공유하기(파일 앱·드라이브·메신저)') : null, h('button', { onclick: () => saveResult('hwpx') }, 'HWPX로 저장'), h('button', { onclick: () => saveResult('docx') }, 'Word(DOCX)로 저장'), h('button', { onclick: () => saveResult('log') }, '변환 로그(txt) 저장'))); } }, '▾');
+  const moreBtn = h('button', { class: 'btn ghost', 'aria-label': '다른 형식으로 저장', disabled: state.result && !state.dirty ? null : '', onclick: () => { const open = saveWrap.querySelector('.menu'); if (open) open.remove(); else saveWrap.append(h('div', { class: 'menu' }, canShare ? h('button', { onclick: () => saveResult('hwp', { share: true }) }, 'HWP 공유하기(파일 앱·드라이브·메신저)') : null, h('button', { onclick: () => saveResult('hwpx') }, 'HWPX로 저장'), h('button', { onclick: () => saveResult('docx') }, 'Word(DOCX)로 저장'), redCount(state.result) ? h('button', { onclick: () => saveResult('hwp', { plain: true }) }, '붉은 표시 없이 저장(HWP)') : null, redCount(state.result) ? h('button', { onclick: () => saveResult('docx', { plain: true }) }, '붉은 표시 없이 Word(DOCX)로') : null, h('button', { onclick: () => saveResult('log') }, '변환 로그(txt) 저장'))); } }, '▾');
   saveWrap.append(h('div', { class: 'row', style: 'gap:4px' }, saveBtn, moreBtn));
   const setWrap = h('div', { class: 'rel' });
   const setBtn = h('button', { class: 'btn ghost', 'aria-expanded': 'false', onclick: () => { const open = setWrap.querySelector('.pop'); if (open) { open.remove(); setBtn.setAttribute('aria-expanded', 'false'); } else { setWrap.append(settingsPop()); setBtn.setAttribute('aria-expanded', 'true'); } } }, '설정');
@@ -260,6 +260,9 @@ function renderConvert(main) {
   const tabs = [['preview', '미리보기'], ['errata', '정오표'], ['changes', '변경 사항'], ['check', '투고 전 확인'], ['log', '과정']];
   right.append(h('div', { class: 'pane-h' }, h('div', { class: 'tabs', role: 'tablist' }, ...tabs.map(([k, l]) => h('button', { type: 'button', role: 'tab', 'aria-selected': k === state.tab ? 'true' : 'false', class: k === state.tab ? 'on' : '', onclick: () => { state.tab = k; render(); } }, l))), h('span', { class: 'grow' }), state.result ? h('span', { class: 'small muted' }, `${state.result.pages}쪽 · ${state.result.elapsed} ms${state.dirty ? ' · 설정이 바뀜 — 다시 적용' : ''}`) : null));
   const rb = h('div', { class: 'pane-b' });
+  if (state.result && redCount(state.result) && state.tab !== 'log') rb.append(h('div', { class: 'red-note', role: 'note' },
+    h('span', {}, h('b', {}, redText(state.result)), ' — 정오표 표시가 저장 파일에도 남습니다. 투고 전 검정으로'),
+    h('button', { class: 'btn sm', disabled: state.dirty ? '' : null, onclick: () => saveResult('hwp', { plain: true }) }, '붉은 표시 없이 저장')));
   if (!state.result) rb.append(h('div', { class: 'placeholder' }, h('div', {}, h('b', {}, '적용'), '을 누르면 ', j ? `${j.journal} 양식` : '학회 양식', '이 입혀진 쪽을 여기에서 미리 보고, 바뀐 내용을 확인한 뒤 저장합니다.')));
   else if (state.tab === 'preview') {
     // 적용을 마친 직후: 결과 요약과 저장 단추(닫으면 이 결과에서는 다시 보이지 않음)
@@ -290,7 +293,7 @@ function settingsPop() {
     chk('reorder', '학회 체재 순서로 재배열', j ? (j.structure || []).map((g) => SECTION_LABELS[g]).join(' → ') : ''),
     chk('dropAuthor', '저자·소속 제외 (심사용 익명 원고)'),
     chk('keepSourceBlanks', '원고의 빈 줄 그대로 두기'),
-    chk('errata', '각주·참고문헌 정오표', '어긋난 항목을 산출물에 붉게 표시'),
+    chk('errata', '각주·참고문헌 정오표', '어긋난 항목을 산출물에 붉게 표시(저장 파일에도 남음 — ‘붉은 표시 없이 저장’ 가능)'),
     chk('toc', '목차 자동 생성', '원고에 목차가 없고 학회 체재에 목차가 있으면 장 제목으로 만듦'));
 }
 
@@ -503,7 +506,7 @@ async function runConvert() {
     }
     res.meta = { name: m0.name, journalId: j.id, journal: j.journal, anon };   // 저장 이름은 이 결과를 만든 입력으로
     res.steps.unshift({ t: 0, msg: `원고 ${anon ? '(익명화 — 파일 이름 숨김)' : `‘${m0.name}’`} (${m0.parsed.format}) → ${j.journal} (${j.society})`, kind: 'info' });
-    res.checklist = checklist(blocks, j); res.notes = notes; res.subst = subst; res.cite = cite; res.errata = errata;
+    res.blocks = blocks; res.checklist = checklist(blocks, j); res.notes = notes; res.subst = subst; res.cite = cite; res.errata = errata;
     const roles = {}; for (const b of blocks) if (b.role !== 'blank' && b.role !== 'skip') roles[b.role] = (roles[b.role] || 0) + 1; res.stats = { ...(res.stats || {}), roles };
     res.logText = [`투고틀 변환 로그 — ${new Date().toLocaleString('ko-KR')}`, ...notes.map((n) => `· ${n}`), ...res.steps.map((s) => `[${String(s.t).padStart(5)} ms] ${s.kind === 'warn' ? '△ ' : ''}${s.msg}`), '', '투고 전 확인:', ...res.checklist.map((c) => `${c.ok ? '●' : (c.warn ? '▲' : '○')} ${c.text}`)].join('\n');
     state.result = res; state.dirty = false; state.tab = 'preview'; state.mpane = 'result'; if (narrow()) setTimeout(() => window.scrollTo(0, 0), 0);   // 휴대폰: 결과 맨 위(미리보기 탭 줄)부터
@@ -511,33 +514,50 @@ async function runConvert() {
   } catch (e) { if (gen !== convGen) return; console.error(e); state.result = null; setStatus('적용 실패: ' + (e.message || e), 'err'); alert('적용 실패: ' + (e.message || e)); }
   render();
 }
+// 정오표 붉은 표시: 산출물 글자색으로 들어가므로 저장 파일에도 남는다 — 수를 알리고, 붉은 표시를 뺀 사본으로도 저장할 수 있게 한다
+const redCount = (r) => ((r && r.stats && r.stats.red) ? (r.stats.red.paras || 0) + (r.stats.red.footnotes || 0) : 0);
+const redText = (r) => { const x = (r && r.stats && r.stats.red) || {}; return `붉은 글자 ${redCount(r)}곳${x.paras && x.footnotes ? `(참고문헌 ${x.paras} · 각주 ${x.footnotes})` : x.paras ? '(참고문헌)' : '(각주)'}`; };
+const stripRed = (blocks) => blocks.map((b) => { const c = { ...b }; delete c.flag; if (b.footnotes) c.footnotes = b.footnotes.map((f) => { const g = { ...f }; delete g.flag; return g; }); return c; });
 // 저장 — 브라우저가 지원하면 저장 위치를 직접 고른다(파일 시스템 접근 API), 아니면 내려받기
 async function saveResult(kind, how = {}) {
   const r = state.result; if (!r || !journal()) return;
+  const red = kind === 'log' ? 0 : redCount(r);
+  let src = r;
+  if (red && how.plain) {   // 붉은 표시 없이: 같은 입력으로 붉은 표시만 뺀 사본을 한 번 만든다
+    if (!r.plain) {
+      try { setStatus('붉은 표시 없는 사본 만드는 중…', ''); const jj = state.journals.find((x) => x.id === r.meta?.journalId) || journal(); const pr = await buildDocument({ journal: jj, templateBytes: templateBytes(jj), blocks: stripRed(r.blocks || []) }); pr.doc?.free?.(); r.plain = { hwp: pr.hwp, hwpx: pr.hwpx }; }
+      catch (e) { console.error(e); setStatus('붉은 표시 없는 사본을 만들지 못했습니다: ' + String(e && e.message || e).slice(0, 80), 'err'); return; }
+    }
+    src = r.plain;
+  } else if (red && !r.redOk) {   // 저장 직전: 붉은 글자가 파일에 그대로 남는다는 것을 한 번 묻는다
+    if (!confirm(`${redText(r)} — 정오표 표시가 저장 파일에도 붉게 남습니다. 투고 전에 검정으로 바꾸세요.\n\n[확인] 붉은 표시 그대로 저장\n[취소] 돌아가기 — ‘붉은 표시 없이 저장’은 결과 화면 위 단추나 저장 ▾ 메뉴에 있습니다.`)) return;
+    r.redOk = true;
+  }
   const j = { journal: r.meta?.journal || journal().journal };
   const anon = !!r.meta?.anon;
   const base = anon ? '심사용원고' : (r.meta?.name || state.manuscript?.name || '원고').replace(/\.[^.]+$/, '');   // 익명화 결과는 원고 파일 이름을 쓰지 않는다
   // Word(DOCX): 한글 산출물(HWPX)을 같은 서식의 Word 문서로 옮긴다(처음 저장할 때 한 번 만든다)
-  if (kind === 'docx' && !r.docx) {
-    try { setStatus('Word 문서 만드는 중…', ''); const d = await hwpxToDocx(r.hwpx, { title: anon ? '' : base }); r.docx = d.bytes; r.docxWarnings = d.warnings; setStatus(d.warnings.length ? `Word 문서 준비됨 — ${d.warnings.join(' · ')}` : 'Word 문서 준비됨', 'ready'); }
+  if (kind === 'docx' && !src.docx) {
+    try { setStatus('Word 문서 만드는 중…', ''); const d = await hwpxToDocx(src.hwpx, { title: anon ? '' : base }); src.docx = d.bytes; src.docxWarnings = d.warnings; setStatus(d.warnings.length ? `Word 문서 준비됨 — ${d.warnings.join(' · ')}` : 'Word 문서 준비됨', 'ready'); }
     catch (e) { console.error(e); setStatus('Word 문서를 만들지 못했습니다: ' + String(e && e.message || e).slice(0, 80), 'err'); return; }
   }
-  const spec = { hwp: { data: r.hwp, name: `${base}_${j.journal}.hwp`, mime: 'application/x-hwp', desc: '한글 문서 (HWP)' }, hwpx: { data: r.hwpx, name: `${base}_${j.journal}.hwpx`, mime: 'application/hwp+zip', desc: '한글 문서 (HWPX)' }, docx: { data: r.docx, name: `${base}_${j.journal}.docx`, mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', desc: 'Word 문서 (DOCX)' }, log: { data: new TextEncoder().encode(r.logText), name: `${base}_${j.journal}_변환로그.txt`, mime: 'text/plain', desc: '텍스트' } }[kind];
+  const spec = { hwp: { data: src.hwp, name: `${base}_${j.journal}.hwp`, mime: 'application/x-hwp', desc: '한글 문서 (HWP)' }, hwpx: { data: src.hwpx, name: `${base}_${j.journal}.hwpx`, mime: 'application/hwp+zip', desc: '한글 문서 (HWPX)' }, docx: { data: src.docx, name: `${base}_${j.journal}.docx`, mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', desc: 'Word 문서 (DOCX)' }, log: { data: new TextEncoder().encode(r.logText), name: `${base}_${j.journal}_변환로그.txt`, mime: 'text/plain', desc: '텍스트' } }[kind];
   const blob = new Blob([spec.data], { type: spec.mime });
+  const tail = red ? (src === r ? ` — ${redText(r)} 포함(투고 전 검정으로)` : ' — 붉은 표시 없음') : '';
   if (how.share) {   // 휴대폰 공유 시트: 파일 앱 저장·드라이브·메신저로 바로 보낸다
-    try { const file = new File([blob], spec.name, { type: spec.mime }); if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: spec.name }); setStatus(`공유함 · ${spec.name}`, 'ready'); return; } }
+    try { const file = new File([blob], spec.name, { type: spec.mime }); if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: spec.name }); setStatus(`공유함 · ${spec.name}${tail}`, 'ready'); return; } }
     catch (e) { if (e && e.name === 'AbortError') return; console.warn(e); }
   }
   if (window.showSaveFilePicker) {
     try {
       const handle = await window.showSaveFilePicker({ suggestedName: spec.name, types: [{ description: spec.desc, accept: { [spec.mime]: ['.' + spec.name.split('.').pop()] } }] });
       const w = await handle.createWritable(); await w.write(blob); await w.close();
-      setStatus(`저장됨 · ${handle.name}`, 'ready'); return;
+      setStatus(`저장됨 · ${handle.name}${tail}`, 'ready'); return;
     } catch (e) { if (e && e.name === 'AbortError') return; /* 취소 */ console.warn(e); }
   }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = spec.name; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  setStatus(`내려받기 폴더에 저장 · ${spec.name}`, 'ready');
+  setStatus(`내려받기 폴더에 저장 · ${spec.name}${tail}`, 'ready');
 }
 function downloadBytes(bytes, name, mime = 'application/x-hwp') {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type: mime })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
@@ -735,7 +755,7 @@ function renderHelp(main) {
   main.append(sec('하단 문서정보 바',
     h('p', { style: 'margin:0' }, '원고를 열면 작업 화면 맨 아래에 글자 수(공백 제외 포함), 각주 수와 각주 글자 수, 200자 원고지 환산 매수, 선택한 학회의 규정 매수와 초과·여유 매수(초과분의 대략 글자 수), 적용 후 쪽수가 나란히 표시됩니다. 초과분은 알려 줄 뿐 내용을 자동으로 줄이거나 고치라고 요구하지 않습니다. 많은 학회는 매수 초과에 추가 게재료를 받는 정도이므로 판단은 저자가 합니다. 환산은 공백 포함 글자 수와 각주 글자 수를 200자로 나눈 값이라 한글 프로그램의 문서 정보와 약간 다를 수 있습니다.')));
   main.append(sec('각주·참고문헌 정오표',
-    h('p', { style: 'margin:0 0 8px' }, '‘적용’ 뒤 ‘정오표’ 탭에 나오고, 산출 HWP에는 문제 항목이 붉은 글자로 들어갑니다(설정에서 끌 수 있음).'),
+    h('p', { style: 'margin:0 0 8px' }, '‘적용’ 뒤 ‘정오표’ 탭에 나오고, 산출 HWP에는 문제 항목이 붉은 글자로 들어가 저장 파일에도 남습니다 — 결과 화면 위 ‘붉은 표시 없이 저장’이나 저장 ▾ 메뉴로 붉은 표시를 뺀 파일을 저장할 수 있습니다(설정에서 아예 끌 수도 있음).'),
     ol('각주에서 인용한 문헌이 참고문헌 목록에 있는지 — 없으면 그 각주를 붉게.',
       '각주·참고문헌 표기가 학회 규정 양식(쪽수 단위, 낫표, 연도·쪽수 유무, 저자–제목–게재지–발행처–연도–쪽 순서)과 어긋나는지 — 어긋나면 붉게.',
       '참고문헌에는 있는데 각주에서 한 번도 인용되지 않은 항목 — 그 참고문헌을 붉게.',
