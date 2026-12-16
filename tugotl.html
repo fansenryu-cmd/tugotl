@@ -209,6 +209,8 @@ main.over .dropline { display: block; }
 .done-card { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 18px; align-items: center; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 18px; margin: 0 0 12px; }
 .done-card:not(:has(.done-art)) { grid-template-columns: 1fr; }
 .done-art { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-sm); }
+.red-note { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; background: var(--danger-bg); border: 1px solid var(--danger); border-radius: var(--radius); padding: 10px 14px; margin: 0 0 12px; font-size: 13px; }
+.red-note b { color: var(--danger); }
 .done-card h3 { font-size: 16px; margin: 0 0 4px; } .done-card p { margin: 0 0 10px; color: var(--muted-fg); font-size: 13px; }
 .splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 10px; padding: 0 24px calc(56px + env(safe-area-inset-bottom)); background: #2a0c6e center / cover no-repeat; color: #fff; text-align: center; transition: opacity 250ms ease; }
 .splash[hidden] { display: none; } .splash.out { opacity: 0; }
@@ -365,7 +367,7 @@ main.over .dropline { display: block; }
       <div class="mast-status" id="status" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="status-text">엔진 준비 중…</span></div>
       <div class="skins" id="skins" role="radiogroup" aria-label="화면 스킨"><span class="sk-label">스킨</span><button type="button" class="sw sw-default" data-skin="" role="radio" aria-label="다크 스튜디오(기본)" title="다크 스튜디오(기본)"></button><button type="button" class="sw sw-paper" data-skin="paper" role="radio" aria-label="종이·서지" title="종이·서지"></button><button type="button" class="sw sw-mono" data-skin="mono" role="radio" aria-label="모노크롬 미니멀" title="모노크롬 미니멀"></button><button type="button" class="sw sw-navy" data-skin="navy" role="radio" aria-label="네이비·크림" title="네이비·크림"></button><button type="button" class="sw sw-type" data-skin="type" role="radio" aria-label="타이포 편집" title="타이포 편집"></button><button type="button" class="sw sw-slack" data-skin="slack" role="radio" aria-label="보라(슬랙식, 이전 기본)" title="보라(슬랙식, 이전 기본)"></button><button type="button" class="sw sw-violet" data-skin="violet" role="radio" aria-label="바이올렛" title="바이올렛"></button></div>
       <div class="mast-note" id="status-note" hidden>본 투고 양식 편집은 프로그램 규칙에 따른 것으로 완벽한 편집이 아닙니다. 저장한 원고는 투고 전에 반드시 저자가 직접 확인해 주세요.</div>
-      <div class="side-fine">원고는 이 브라우저 안에서만 처리되며 전송되지 않습니다(정오표 검색 링크는 누를 때 확인을 거쳐 제목만 보냄) · <a href="https://github.com/edwardkim/rhwp" target="_blank" rel="noopener">rhwp</a> · v2.7.2 · 빌드 2026-12-14 00:16</div>
+      <div class="side-fine">원고는 이 브라우저 안에서만 처리되며 전송되지 않습니다(정오표 검색 링크는 누를 때 확인을 거쳐 제목만 보냄) · <a href="https://github.com/edwardkim/rhwp" target="_blank" rel="noopener">rhwp</a> · v2.7.3 · 빌드 2026-12-16 12:07</div>
     </div>
   </aside>
   <main id="main" tabindex="-1"></main>
@@ -34192,8 +34194,15 @@ Apache License
     const cap = /<hp:caption\b[\s\S]*?<\/hp:caption>/.exec(xml);
     const caption = cap ? [...cap[0].matchAll(/<hp:t\b[^>]*>([\s\S]*?)<\/hp:t>/g)].map((t) => t[1].replace(/<[^>]+>/g, "")).join("").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&").trim() : "";
     const w = num3(/<hp:sz width="(\d+)"/), h2 = num3(/<hp:sz width="\d+"[^>]*height="(\d+)"/);
-    const p1 = tag === "tbl" ? (/<hp:p\b[\s\S]*?<\/hp:p>/.exec(xml.replace(/<hp:caption\b[\s\S]*?<\/hp:caption>/g, "")) || [""])[0] : "";
-    const first = [...p1.matchAll(/<hp:t\b[^>]*>([\s\S]*?)<\/hp:t>/g)].map((t) => t[1].replace(/<[^>]+>/g, "")).join("").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim();
+    const ptext = (p) => [...p.matchAll(/<hp:t\b[^>]*>([\s\S]*?)<\/hp:t>/g)].map((t) => t[1].replace(/<[^>]+>/g, "")).join("").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim();
+    let first = "";
+    if (tag === "tbl") for (const m of xml.replace(/<hp:caption\b[\s\S]*?<\/hp:caption>/g, "").matchAll(/<hp:p\b[\s\S]*?<\/hp:p>/g)) {
+      const t = ptext(m[0]);
+      if (t) {
+        first = t;
+        break;
+      }
+    }
     const toc = /^[<〈＜《\[【(（]?\s*(목\s*차|차\s*례|contents|table of contents)\s*[>〉＞》\]】)）]?$/i.test(first);
     return { rows: tag === "tbl" ? num3(/rowCnt="(\d+)"/) : 0, cols: tag === "tbl" ? num3(/colCnt="(\d+)"/) : 0, width: w, height: h2, caption, ...toc ? { toc: true } : {} };
   }
@@ -35155,6 +35164,12 @@ Apache License
       log(`\uBC14\uD0D5\uD2C0\uC758 \uB098\uBA38\uC9C0 \uAD6C\uC5ED ${removed}\uAC1C \uC81C\uAC70 \u2014 \uCCAB \uAD6C\uC5ED\uC758 \uC6A9\uC9C0 \uC124\uC815\uC73C\uB85C \uD1B5\uC77C`);
     }
     let header = await zip.file("Contents/header.xml").async("string");
+    if (!templateBytes2) {
+      const nl = fmt && fmt.breakHangul === "word" ? "BREAK_WORD" : "KEEP_WORD";
+      const n0 = (header.match(/breakNonLatinWord="(?!KEEP_WORD)/g) || []).length;
+      header = header.replace(/breakNonLatinWord="[A-Z_]*"/g, `breakNonLatinWord="${nl}"`);
+      if (n0 && nl === "KEEP_WORD") log(`\uC904 \uB098\uB214 \uD55C\uAE00 \uB2E8\uC704\uB97C \uD55C\uAE00 \uAE30\uBCF8(\uAE00\uC790)\uC73C\uB85C \u2014 \uBE48 \uBB38\uC11C \uBB38\uB2E8 \uBAA8\uC591 ${n0}\uAC1C`);
+    }
     let sec = await zip.file("Contents/section0.xml").async("string");
     const pbGroups = /* @__PURE__ */ new Set();
     let tplCols = [];
@@ -35184,7 +35199,10 @@ Apache License
     const tx = (t) => t.split("\n").map((p) => `<hp:t>${esc3(p).replace(/\u00a0/g, "<hp:nbSpace/>").replace(/\u2007/g, "<hp:fwSpace/>")}</hp:t>`).join("<hp:lineBreak/>");
     const charPrCache = /* @__PURE__ */ new Map();
     const charPrById = (id) => {
-      if (!charPrCache.has(id)) charPrCache.set(id, (new RegExp(`<hh:charPr id="${id}"[^>]*>[\\s\\S]*?<\\/hh:charPr>`).exec(header) || [null])[0]);
+      if (!charPrCache.has(id)) {
+        const re = new RegExp(`<hh:charPr id="${id}"[^>]*>[\\s\\S]*?<\\/hh:charPr>`);
+        charPrCache.set(id, (re.exec(header) || [null])[0] || added.map((x) => (re.exec(x) || [null])[0]).find(Boolean) || null);
+      }
       return charPrCache.get(id);
     };
     let nextCs = +(/<hh:charProperties itemCnt="(\d+)"/.exec(header) || [0, 0])[1];
@@ -35192,15 +35210,16 @@ Apache License
     const variantCache = /* @__PURE__ */ new Map();
     const baseColor = (id) => (/textColor="([^"]*)"/.exec(charPrById(id) || "") || [null, "#000000"])[1].toUpperCase();
     const variantCs = (base, v) => {
-      const black = !v.red && baseColor(base) !== "#000000";
+      const black = !v.red && !v.white && baseColor(base) !== "#000000";
       const unsup = !v.superscript && /<hh:supscript\/>|<hh:subscript\/>/.test(charPrById(base) || "");
-      if (!v.bold && !v.italic && !v.underline && !v.superscript && !v.red && !black && !unsup) return base;
-      const key = `${base}|${v.bold ? "b" : ""}${v.italic ? "i" : ""}${v.underline ? "u" : ""}${v.superscript ? "s" : ""}${v.red ? "r" : ""}${black ? "k" : ""}${unsup ? "n" : ""}`;
+      if (!v.bold && !v.italic && !v.underline && !v.superscript && !v.red && !v.white && !black && !unsup) return base;
+      const key = `${base}|${v.bold ? "b" : ""}${v.italic ? "i" : ""}${v.underline ? "u" : ""}${v.superscript ? "s" : ""}${v.red ? "r" : ""}${v.white ? "w" : ""}${black ? "k" : ""}${unsup ? "n" : ""}`;
       if (variantCache.has(key)) return variantCache.get(key);
       const src = charPrById(base);
       if (!src) return base;
       let x = src.replace(/id="\d+"/, `id="${nextCs}"`);
       if (v.red) x = x.replace(/textColor="[^"]*"/, 'textColor="#FF0000"');
+      else if (v.white) x = x.replace(/textColor="[^"]*"/, 'textColor="#FFFFFF"');
       else if (black) x = x.replace(/textColor="[^"]*"/, 'textColor="#000000"');
       if (v.bold && !/<hh:bold\/>/.test(x)) x = x.replace(/<hh:underline/, "<hh:bold/><hh:underline");
       if (v.italic && !/<hh:italic\/>/.test(x)) x = x.replace(/<hh:underline/, "<hh:italic/><hh:underline");
@@ -35516,13 +35535,15 @@ Apache License
         const x = it.imp.importObject(it.obj, (k) => inner[k] ? makeFootnote(inner[k]) : "", share(it.obj)) + capFns.map(makeFootnote).join("");
         return !text && it.obj.tag !== "tbl" ? x + "<hp:t> </hp:t>" : x;
       };
+      const hideWrap = (it, runCs) => it.f && it.f.hidden ? `</hp:run><hp:run charPrIDRef="${variantCs(runCs, { white: true })}">${place(it)}</hp:run><hp:run charPrIDRef="${runCs}">` : place(it);
       let out2 = "";
       let fi = 0;
       for (const sg of segs) {
-        let x = `<hp:run charPrIDRef="${variantCs(csAt(sg.s), sg.v)}">`;
+        const runCs = variantCs(csAt(sg.s), sg.v);
+        let x = `<hp:run charPrIDRef="${runCs}">`;
         let pos = sg.s;
         while (fi < fns.length && fns[fi].at <= sg.e && (fns[fi].at < sg.e || sg === segs[segs.length - 1])) {
-          x += `${tx(text.slice(pos, fns[fi].at))}${place(fns[fi])}`;
+          x += `${tx(text.slice(pos, fns[fi].at))}${hideWrap(fns[fi], runCs)}`;
           pos = fns[fi].at;
           fi++;
         }
@@ -35530,7 +35551,7 @@ Apache License
         out2 += x;
       }
       while (fi < fns.length) {
-        out2 += `<hp:run charPrIDRef="${cs}"><hp:t></hp:t>${place(fns[fi])}<hp:t></hp:t></hp:run>`;
+        out2 += `<hp:run charPrIDRef="${cs}"><hp:t></hp:t>${hideWrap(fns[fi], cs)}<hp:t></hp:t></hp:run>`;
         fi++;
       }
       if (!text && !fns.length) out2 = `<hp:run charPrIDRef="${cs}"><hp:t></hp:t></hp:run>`;
@@ -35742,7 +35763,7 @@ Apache License
     reflow(out);
     const pages = out.pageCount();
     log(`\uC800\uC7A5 \uC644\uB8CC \u2014 HWP ${(hwp.length / 1024).toFixed(0)} KB, HWPX ${(hwpx.length / 1024).toFixed(0)} KB, ${pages}\uCABD, \uAE00\uC790 ${charCount.toLocaleString()}\uC790`, "ok");
-    return { hwp, hwpx, pages, steps, doc: out, stats: { chars: charCount, footnotes: fnCount, paragraphs: Object.values(roleCount).reduce((a, b) => a + b, 0) }, elapsed: Math.round(performance.now() - t0) };
+    return { hwp, hwpx, pages, steps, doc: out, stats: { chars: charCount, footnotes: fnCount, paragraphs: Object.values(roleCount).reduce((a, b) => a + b, 0), red: { paras: redParas, footnotes: redFns } }, elapsed: Math.round(performance.now() - t0) };
   }
 
   // src/parse.js
@@ -36481,7 +36502,7 @@ Apache License
                 const ok = mp && mp.runs.length && mp.runs.map((r) => r.text).join("") === t;
                 return { text: t, runs: ok ? mp.runs : [] };
               });
-              footnotes.push({ offset, ord: kth, text: fnLines.join("\n"), paras, ...noNumber ? { noNumber: true } : {}, ...numAt > 0 ? { numAt } : {}, ...meta && meta.restart ? { restart: meta.restart } : {} });
+              footnotes.push({ offset, ord: kth, text: fnLines.join("\n"), paras, ...noNumber ? { noNumber: true } : {}, ...numAt > 0 ? { numAt } : {}, ...meta && meta.restart ? { restart: meta.restart } : {}, ...meta && meta.hidden ? { hidden: true } : {} });
               fnTotal++;
             }
           }
@@ -36546,13 +36567,15 @@ Apache License
       }
       return { text: q.text, runs: q.runs };
     });
-    return { offset, text: paras.map((q) => q.text).join("\n"), paras, ...noNumber ? { noNumber: true } : {}, ...numAt > 0 ? { numAt } : {}, ...m.restart ? { restart: m.restart } : {} };
+    return { offset, text: paras.map((q) => q.text).join("\n"), paras, ...noNumber ? { noNumber: true } : {}, ...numAt > 0 ? { numAt } : {}, ...m.restart ? { restart: m.restart } : {}, ...m.hidden ? { hidden: true } : {} };
   }
   async function hwpxScan(d) {
     const zip = await import_jszip2.default.loadAsync(d.exportHwpx());
     const header = zip.file("Contents/header.xml") ? await zip.file("Contents/header.xml").async("string") : "";
     const charPr = {};
     for (const m of header.matchAll(/<hh:charPr id="(\d+)"[^>]*>([\s\S]*?)<\/hh:charPr>/g)) charPr[m[1]] = { bold: /<hh:bold\/>/.test(m[2]), italic: /<hh:italic\/>/.test(m[2]), underline: /<hh:underline type="(?!NONE)/.test(m[2]), superscript: /<hh:supscript\/>/.test(m[2]) };
+    const whiteCs = /* @__PURE__ */ new Set();
+    for (const m of header.matchAll(/<hh:charPr id="(\d+)"[^>]*textColor="#FFFFFF"[^>]*>/gi)) whiteCs.add(m[1]);
     const dec = (x) => x.replace(/<hp:lineBreak\/>/g, "\n").replace(/<hp:tab\b[^>]*\/>/g, "	").replace(/<hp:nbSpace\/>/g, "\xA0").replace(/<hp:fwSpace\/>/g, "\u2007").replace(/<[^>]+>/g, "");
     const tText = (run) => decodeXml([...run.matchAll(/<hp:t\b[^>]*>([\s\S]*?)<\/hp:t>/g)].map((m) => dec(m[1])).join(""));
     const names = Object.keys(zip.files).filter((k) => /^Contents\/section\d+\.xml$/.test(k)).sort((a, b) => +a.match(/\d+/)[0] - +b.match(/\d+/)[0]);
@@ -36588,7 +36611,9 @@ Apache License
           const runs = [...pm[1].matchAll(/<hp:run charPrIDRef="(\d+)"[^>]*>([\s\S]*?)<\/hp:run>/g)].map((rm) => ({ text: tText(rm[2]), ...charPr[rm[1]] || {} })).filter((r) => r.text);
           return { text: runs.map((r) => r.text).join(""), runs, hasAutoNum: /<hp:autoNum\b/.test(pm[1]) };
         });
-        const fm = { paras: paras2, hasAutoNum: paras2.some((q) => q.hasAutoNum), numAt: paras2.findIndex((q) => q.hasAutoNum), restart };
+        const rs = sec.lastIndexOf("<hp:run", m.index);
+        const ctrlCs = rs >= 0 ? (/^<hp:run\b[^>]*charPrIDRef="(\d+)"/.exec(sec.slice(rs, rs + 80)) || [])[1] : null;
+        const fm = { paras: paras2, hasAutoNum: paras2.some((q) => q.hasAutoNum), numAt: paras2.findIndex((q) => q.hasAutoNum), restart, ...ctrlCs && whiteCs.has(ctrlCs) ? { hidden: true } : {} };
         restart = 0;
         if (ti >= 0) {
           const o = objs[ti];
@@ -39162,7 +39187,7 @@ Apache License
     const moreBtn = h("button", { class: "btn ghost", "aria-label": "\uB2E4\uB978 \uD615\uC2DD\uC73C\uB85C \uC800\uC7A5", disabled: state.result && !state.dirty ? null : "", onclick: () => {
       const open = saveWrap.querySelector(".menu");
       if (open) open.remove();
-      else saveWrap.append(h("div", { class: "menu" }, canShare ? h("button", { onclick: () => saveResult("hwp", { share: true }) }, "HWP \uACF5\uC720\uD558\uAE30(\uD30C\uC77C \uC571\xB7\uB4DC\uB77C\uC774\uBE0C\xB7\uBA54\uC2E0\uC800)") : null, h("button", { onclick: () => saveResult("hwpx") }, "HWPX\uB85C \uC800\uC7A5"), h("button", { onclick: () => saveResult("docx") }, "Word(DOCX)\uB85C \uC800\uC7A5"), h("button", { onclick: () => saveResult("log") }, "\uBCC0\uD658 \uB85C\uADF8(txt) \uC800\uC7A5")));
+      else saveWrap.append(h("div", { class: "menu" }, canShare ? h("button", { onclick: () => saveResult("hwp", { share: true }) }, "HWP \uACF5\uC720\uD558\uAE30(\uD30C\uC77C \uC571\xB7\uB4DC\uB77C\uC774\uBE0C\xB7\uBA54\uC2E0\uC800)") : null, h("button", { onclick: () => saveResult("hwpx") }, "HWPX\uB85C \uC800\uC7A5"), h("button", { onclick: () => saveResult("docx") }, "Word(DOCX)\uB85C \uC800\uC7A5"), redCount(state.result) ? h("button", { onclick: () => saveResult("hwp", { plain: true }) }, "\uBD89\uC740 \uD45C\uC2DC \uC5C6\uC774 \uC800\uC7A5(HWP)") : null, redCount(state.result) ? h("button", { onclick: () => saveResult("docx", { plain: true }) }, "\uBD89\uC740 \uD45C\uC2DC \uC5C6\uC774 Word(DOCX)\uB85C") : null, h("button", { onclick: () => saveResult("log") }, "\uBCC0\uD658 \uB85C\uADF8(txt) \uC800\uC7A5")));
     } }, "\u25BE");
     saveWrap.append(h("div", { class: "row", style: "gap:4px" }, saveBtn, moreBtn));
     const setWrap = h("div", { class: "rel" });
@@ -39249,6 +39274,12 @@ Apache License
       render();
     } }, l))), h("span", { class: "grow" }), state.result ? h("span", { class: "small muted" }, `${state.result.pages}\uCABD \xB7 ${state.result.elapsed} ms${state.dirty ? " \xB7 \uC124\uC815\uC774 \uBC14\uB01C \u2014 \uB2E4\uC2DC \uC801\uC6A9" : ""}`) : null));
     const rb = h("div", { class: "pane-b" });
+    if (state.result && redCount(state.result) && state.tab !== "log") rb.append(h(
+      "div",
+      { class: "red-note", role: "note" },
+      h("span", {}, h("b", {}, redText(state.result)), " \u2014 \uC815\uC624\uD45C \uD45C\uC2DC\uAC00 \uC800\uC7A5 \uD30C\uC77C\uC5D0\uB3C4 \uB0A8\uC2B5\uB2C8\uB2E4. \uD22C\uACE0 \uC804 \uAC80\uC815\uC73C\uB85C"),
+      h("button", { class: "btn sm", disabled: state.dirty ? "" : null, onclick: () => saveResult("hwp", { plain: true }) }, "\uBD89\uC740 \uD45C\uC2DC \uC5C6\uC774 \uC800\uC7A5")
+    ));
     if (!state.result) rb.append(h("div", { class: "placeholder" }, h("div", {}, h("b", {}, "\uC801\uC6A9"), "\uC744 \uB204\uB974\uBA74 ", j ? `${j.journal} \uC591\uC2DD` : "\uD559\uD68C \uC591\uC2DD", "\uC774 \uC785\uD600\uC9C4 \uCABD\uC744 \uC5EC\uAE30\uC5D0\uC11C \uBBF8\uB9AC \uBCF4\uACE0, \uBC14\uB010 \uB0B4\uC6A9\uC744 \uD655\uC778\uD55C \uB4A4 \uC800\uC7A5\uD569\uB2C8\uB2E4.")));
     else if (state.tab === "preview") {
       const r = state.result;
@@ -39308,7 +39339,7 @@ Apache License
       chk("reorder", "\uD559\uD68C \uCCB4\uC7AC \uC21C\uC11C\uB85C \uC7AC\uBC30\uC5F4", j ? (j.structure || []).map((g) => SECTION_LABELS[g]).join(" \u2192 ") : ""),
       chk("dropAuthor", "\uC800\uC790\xB7\uC18C\uC18D \uC81C\uC678 (\uC2EC\uC0AC\uC6A9 \uC775\uBA85 \uC6D0\uACE0)"),
       chk("keepSourceBlanks", "\uC6D0\uACE0\uC758 \uBE48 \uC904 \uADF8\uB300\uB85C \uB450\uAE30"),
-      chk("errata", "\uAC01\uC8FC\xB7\uCC38\uACE0\uBB38\uD5CC \uC815\uC624\uD45C", "\uC5B4\uAE0B\uB09C \uD56D\uBAA9\uC744 \uC0B0\uCD9C\uBB3C\uC5D0 \uBD89\uAC8C \uD45C\uC2DC"),
+      chk("errata", "\uAC01\uC8FC\xB7\uCC38\uACE0\uBB38\uD5CC \uC815\uC624\uD45C", "\uC5B4\uAE0B\uB09C \uD56D\uBAA9\uC744 \uC0B0\uCD9C\uBB3C\uC5D0 \uBD89\uAC8C \uD45C\uC2DC(\uC800\uC7A5 \uD30C\uC77C\uC5D0\uB3C4 \uB0A8\uC74C \u2014 \u2018\uBD89\uC740 \uD45C\uC2DC \uC5C6\uC774 \uC800\uC7A5\u2019 \uAC00\uB2A5)"),
       chk("toc", "\uBAA9\uCC28 \uC790\uB3D9 \uC0DD\uC131", "\uC6D0\uACE0\uC5D0 \uBAA9\uCC28\uAC00 \uC5C6\uACE0 \uD559\uD68C \uCCB4\uC7AC\uC5D0 \uBAA9\uCC28\uAC00 \uC788\uC73C\uBA74 \uC7A5 \uC81C\uBAA9\uC73C\uB85C \uB9CC\uB4E6")
     );
   }
@@ -39648,6 +39679,7 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
       }
       res.meta = { name: m0.name, journalId: j.id, journal: j.journal, anon };
       res.steps.unshift({ t: 0, msg: `\uC6D0\uACE0 ${anon ? "(\uC775\uBA85\uD654 \u2014 \uD30C\uC77C \uC774\uB984 \uC228\uAE40)" : `\u2018${m0.name}\u2019`} (${m0.parsed.format}) \u2192 ${j.journal} (${j.society})`, kind: "info" });
+      res.blocks = blocks;
       res.checklist = checklist(blocks, j);
       res.notes = notes;
       res.subst = subst;
@@ -39673,18 +39705,57 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
     }
     render();
   }
+  var redCount = (r) => r && r.stats && r.stats.red ? (r.stats.red.paras || 0) + (r.stats.red.footnotes || 0) : 0;
+  var redText = (r) => {
+    const x = r && r.stats && r.stats.red || {};
+    return `\uBD89\uC740 \uAE00\uC790 ${redCount(r)}\uACF3${x.paras && x.footnotes ? `(\uCC38\uACE0\uBB38\uD5CC ${x.paras} \xB7 \uAC01\uC8FC ${x.footnotes})` : x.paras ? "(\uCC38\uACE0\uBB38\uD5CC)" : "(\uAC01\uC8FC)"}`;
+  };
+  var stripRed = (blocks) => blocks.map((b) => {
+    const c = { ...b };
+    delete c.flag;
+    if (b.footnotes) c.footnotes = b.footnotes.map((f) => {
+      const g = { ...f };
+      delete g.flag;
+      return g;
+    });
+    return c;
+  });
   async function saveResult(kind, how = {}) {
     const r = state.result;
     if (!r || !journal()) return;
+    const red = kind === "log" ? 0 : redCount(r);
+    let src = r;
+    if (red && how.plain) {
+      if (!r.plain) {
+        try {
+          setStatus("\uBD89\uC740 \uD45C\uC2DC \uC5C6\uB294 \uC0AC\uBCF8 \uB9CC\uB4DC\uB294 \uC911\u2026", "");
+          const jj = state.journals.find((x) => x.id === r.meta?.journalId) || journal();
+          const pr = await buildDocument({ journal: jj, templateBytes: templateBytes(jj), blocks: stripRed(r.blocks || []) });
+          pr.doc?.free?.();
+          r.plain = { hwp: pr.hwp, hwpx: pr.hwpx };
+        } catch (e) {
+          console.error(e);
+          setStatus("\uBD89\uC740 \uD45C\uC2DC \uC5C6\uB294 \uC0AC\uBCF8\uC744 \uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + String(e && e.message || e).slice(0, 80), "err");
+          return;
+        }
+      }
+      src = r.plain;
+    } else if (red && !r.redOk) {
+      if (!confirm(`${redText(r)} \u2014 \uC815\uC624\uD45C \uD45C\uC2DC\uAC00 \uC800\uC7A5 \uD30C\uC77C\uC5D0\uB3C4 \uBD89\uAC8C \uB0A8\uC2B5\uB2C8\uB2E4. \uD22C\uACE0 \uC804\uC5D0 \uAC80\uC815\uC73C\uB85C \uBC14\uAFB8\uC138\uC694.
+
+[\uD655\uC778] \uBD89\uC740 \uD45C\uC2DC \uADF8\uB300\uB85C \uC800\uC7A5
+[\uCDE8\uC18C] \uB3CC\uC544\uAC00\uAE30 \u2014 \u2018\uBD89\uC740 \uD45C\uC2DC \uC5C6\uC774 \uC800\uC7A5\u2019\uC740 \uACB0\uACFC \uD654\uBA74 \uC704 \uB2E8\uCD94\uB098 \uC800\uC7A5 \u25BE \uBA54\uB274\uC5D0 \uC788\uC2B5\uB2C8\uB2E4.`)) return;
+      r.redOk = true;
+    }
     const j = { journal: r.meta?.journal || journal().journal };
     const anon = !!r.meta?.anon;
     const base = anon ? "\uC2EC\uC0AC\uC6A9\uC6D0\uACE0" : (r.meta?.name || state.manuscript?.name || "\uC6D0\uACE0").replace(/\.[^.]+$/, "");
-    if (kind === "docx" && !r.docx) {
+    if (kind === "docx" && !src.docx) {
       try {
         setStatus("Word \uBB38\uC11C \uB9CC\uB4DC\uB294 \uC911\u2026", "");
-        const d = await hwpxToDocx(r.hwpx, { title: anon ? "" : base });
-        r.docx = d.bytes;
-        r.docxWarnings = d.warnings;
+        const d = await hwpxToDocx(src.hwpx, { title: anon ? "" : base });
+        src.docx = d.bytes;
+        src.docxWarnings = d.warnings;
         setStatus(d.warnings.length ? `Word \uBB38\uC11C \uC900\uBE44\uB428 \u2014 ${d.warnings.join(" \xB7 ")}` : "Word \uBB38\uC11C \uC900\uBE44\uB428", "ready");
       } catch (e) {
         console.error(e);
@@ -39692,14 +39763,15 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
         return;
       }
     }
-    const spec = { hwp: { data: r.hwp, name: `${base}_${j.journal}.hwp`, mime: "application/x-hwp", desc: "\uD55C\uAE00 \uBB38\uC11C (HWP)" }, hwpx: { data: r.hwpx, name: `${base}_${j.journal}.hwpx`, mime: "application/hwp+zip", desc: "\uD55C\uAE00 \uBB38\uC11C (HWPX)" }, docx: { data: r.docx, name: `${base}_${j.journal}.docx`, mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", desc: "Word \uBB38\uC11C (DOCX)" }, log: { data: new TextEncoder().encode(r.logText), name: `${base}_${j.journal}_\uBCC0\uD658\uB85C\uADF8.txt`, mime: "text/plain", desc: "\uD14D\uC2A4\uD2B8" } }[kind];
+    const spec = { hwp: { data: src.hwp, name: `${base}_${j.journal}.hwp`, mime: "application/x-hwp", desc: "\uD55C\uAE00 \uBB38\uC11C (HWP)" }, hwpx: { data: src.hwpx, name: `${base}_${j.journal}.hwpx`, mime: "application/hwp+zip", desc: "\uD55C\uAE00 \uBB38\uC11C (HWPX)" }, docx: { data: src.docx, name: `${base}_${j.journal}.docx`, mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", desc: "Word \uBB38\uC11C (DOCX)" }, log: { data: new TextEncoder().encode(r.logText), name: `${base}_${j.journal}_\uBCC0\uD658\uB85C\uADF8.txt`, mime: "text/plain", desc: "\uD14D\uC2A4\uD2B8" } }[kind];
     const blob = new Blob([spec.data], { type: spec.mime });
+    const tail = red ? src === r ? ` \u2014 ${redText(r)} \uD3EC\uD568(\uD22C\uACE0 \uC804 \uAC80\uC815\uC73C\uB85C)` : " \u2014 \uBD89\uC740 \uD45C\uC2DC \uC5C6\uC74C" : "";
     if (how.share) {
       try {
         const file = new File([blob], spec.name, { type: spec.mime });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           await navigator.share({ files: [file], title: spec.name });
-          setStatus(`\uACF5\uC720\uD568 \xB7 ${spec.name}`, "ready");
+          setStatus(`\uACF5\uC720\uD568 \xB7 ${spec.name}${tail}`, "ready");
           return;
         }
       } catch (e) {
@@ -39713,7 +39785,7 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
         const w = await handle.createWritable();
         await w.write(blob);
         await w.close();
-        setStatus(`\uC800\uC7A5\uB428 \xB7 ${handle.name}`, "ready");
+        setStatus(`\uC800\uC7A5\uB428 \xB7 ${handle.name}${tail}`, "ready");
         return;
       } catch (e) {
         if (e && e.name === "AbortError") return;
@@ -39727,7 +39799,7 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4e3);
-    setStatus(`\uB0B4\uB824\uBC1B\uAE30 \uD3F4\uB354\uC5D0 \uC800\uC7A5 \xB7 ${spec.name}`, "ready");
+    setStatus(`\uB0B4\uB824\uBC1B\uAE30 \uD3F4\uB354\uC5D0 \uC800\uC7A5 \xB7 ${spec.name}${tail}`, "ready");
   }
   function downloadBytes(bytes, name, mime = "application/x-hwp") {
     const a = document.createElement("a");
@@ -40256,7 +40328,7 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
     ));
     main.append(sec(
       "\uAC01\uC8FC\xB7\uCC38\uACE0\uBB38\uD5CC \uC815\uC624\uD45C",
-      h("p", { style: "margin:0 0 8px" }, "\u2018\uC801\uC6A9\u2019 \uB4A4 \u2018\uC815\uC624\uD45C\u2019 \uD0ED\uC5D0 \uB098\uC624\uACE0, \uC0B0\uCD9C HWP\uC5D0\uB294 \uBB38\uC81C \uD56D\uBAA9\uC774 \uBD89\uC740 \uAE00\uC790\uB85C \uB4E4\uC5B4\uAC11\uB2C8\uB2E4(\uC124\uC815\uC5D0\uC11C \uB04C \uC218 \uC788\uC74C)."),
+      h("p", { style: "margin:0 0 8px" }, "\u2018\uC801\uC6A9\u2019 \uB4A4 \u2018\uC815\uC624\uD45C\u2019 \uD0ED\uC5D0 \uB098\uC624\uACE0, \uC0B0\uCD9C HWP\uC5D0\uB294 \uBB38\uC81C \uD56D\uBAA9\uC774 \uBD89\uC740 \uAE00\uC790\uB85C \uB4E4\uC5B4\uAC00 \uC800\uC7A5 \uD30C\uC77C\uC5D0\uB3C4 \uB0A8\uC2B5\uB2C8\uB2E4 \u2014 \uACB0\uACFC \uD654\uBA74 \uC704 \u2018\uBD89\uC740 \uD45C\uC2DC \uC5C6\uC774 \uC800\uC7A5\u2019\uC774\uB098 \uC800\uC7A5 \u25BE \uBA54\uB274\uB85C \uBD89\uC740 \uD45C\uC2DC\uB97C \uBE80 \uD30C\uC77C\uC744 \uC800\uC7A5\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4(\uC124\uC815\uC5D0\uC11C \uC544\uC608 \uB04C \uC218\uB3C4 \uC788\uC74C)."),
       ol(
         "\uAC01\uC8FC\uC5D0\uC11C \uC778\uC6A9\uD55C \uBB38\uD5CC\uC774 \uCC38\uACE0\uBB38\uD5CC \uBAA9\uB85D\uC5D0 \uC788\uB294\uC9C0 \u2014 \uC5C6\uC73C\uBA74 \uADF8 \uAC01\uC8FC\uB97C \uBD89\uAC8C.",
         "\uAC01\uC8FC\xB7\uCC38\uACE0\uBB38\uD5CC \uD45C\uAE30\uAC00 \uD559\uD68C \uADDC\uC815 \uC591\uC2DD(\uCABD\uC218 \uB2E8\uC704, \uB0AB\uD45C, \uC5F0\uB3C4\xB7\uCABD\uC218 \uC720\uBB34, \uC800\uC790\u2013\uC81C\uBAA9\u2013\uAC8C\uC7AC\uC9C0\u2013\uBC1C\uD589\uCC98\u2013\uC5F0\uB3C4\u2013\uCABD \uC21C\uC11C)\uACFC \uC5B4\uAE0B\uB098\uB294\uC9C0 \u2014 \uC5B4\uAE0B\uB098\uBA74 \uBD89\uAC8C.",
