@@ -85,8 +85,29 @@ const inTextStyle = (journal) => { const f = journal?.footnote || {}; return /�
 const RE_INTEXT2 = /([가-힣]{2,5}|[A-Z][A-Za-z\-']+)\s*[(（]\s*((?:1[89]|20)\d{2})[a-z]?\s*[:：,，)）]/g;
 const RE_INTEXT = /[(（]\s*([가-힣]{2,5}|[A-Z][A-Za-z\-']+(?:\s+(?:and|&|et al\.?)\s+[A-Z][A-Za-z\-']+)?)(?:\s*(?:외|et al\.?))?\s*,?\s*((?:1[89]|20)\d{2})[a-z]?\s*[:：,，)）]/g;
 
-export function buildErrata(blocks, journal) {
+// 서재(연구 카드 앱)가 내보낸 문헌 목록 — {"format":"seojae-references","version":1,"items":[{"text":"홍길동, 「…」, 『…』 3, 2026."} …]}
+// 또는 글 배열·{text} 배열. 이 기기 안에서만 읽고(전송 없음) 정오표 대조의 기준 목록으로 쓴다
+export const LIB_MAX_BYTES = 5 * 1024 * 1024, LIB_MAX_ITEMS = 5000;
+export function parseLibrary(jsonText) {
+  if (typeof jsonText !== 'string' || jsonText.length > LIB_MAX_BYTES) throw new Error('서재 문헌 목록은 5 MB 이하 JSON이어야 합니다.');
+  let d; try { d = JSON.parse(jsonText); } catch { throw new Error('JSON 형식이 아닙니다.'); }
+  const arr = Array.isArray(d) ? d : (d && Array.isArray(d.items) ? d.items : null);
+  if (!arr) throw new Error('items 배열이 없습니다(서재의 ‘투고틀로 문헌 목록 내보내기’ 파일인지 확인하세요).');
+  if (d && !Array.isArray(d) && d.format && d.format !== 'seojae-references') throw new Error(`알 수 없는 형식: ${String(d.format).slice(0, 40)}`);
+  const items = [];
+  for (const it of arr.slice(0, LIB_MAX_ITEMS)) {
+    const t = typeof it === 'string' ? it : (it && typeof it.text === 'string' ? it.text : '');
+    const text = t.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 1000);
+    if (text.length >= 8) items.push({ text });
+  }
+  if (!items.length) throw new Error('읽을 문헌이 없습니다.');
+  return { items, dropped: Math.max(0, arr.length - LIB_MAX_ITEMS) };
+}
+
+export function buildErrata(blocks, journal, opts = {}) {
   const refs = []; const notes = [];
+  // 서재 문헌 목록(있으면): 원고 참고문헌에 없는 인용이 서재 기록에 있는지, 참고문헌 항목이 서재 기록과 연도·저자·제목 글자가 어긋나는지 본다
+  const lib = (opts.library || []).map((x) => ({ text: x.text, key: keyOf(x.text) })).filter((x) => x.key && x.key.kind !== 'mention' && x.key.title);
   for (const b of blocks) { if (b.flag === 'red') delete b.flag; for (const f of b.footnotes || []) if (f.flag === 'red') delete f.flag; }   // 지난 검사의 표시는 지우고 다시 센다
   blocks.forEach((b, bi) => {
     if (b.role !== 'ref') return;
@@ -114,6 +135,16 @@ export function buildErrata(blocks, journal) {
     }
     return bestScore >= 0.8 ? best : null;
   };
+  const findLib = (key, strict) => { let best = null, bs = 0; for (const x of lib) { if (key.kind === 'case' || x.key.kind === 'case') continue; if (strict && conflict(key, x.key)) continue; const v = similar(key.title, x.key.title); if (v > bs) { bs = v; best = x; } } return bs >= 0.8 ? { x: best, score: bs } : null; };
+  let libHints = 0;
+  if (lib.length) for (const r of refs) {
+    if (!r.key || !r.key.title || r.key.kind === 'case') continue;
+    const m = findLib(r.key, false); if (!m) continue;
+    r.lib = m.x.text;
+    if (conflict(r.key, m.x.key)) { r.issues.push(`서재 기록과 ${r.key.year && m.x.key.year && r.key.year !== m.x.key.year ? `연도 다름(서재 ${m.x.key.year})` : '저자 다름'}: ${m.x.text.slice(0, 60)}`); libHints++; }
+    else if (m.score < 1 && !r.key.title.includes(m.x.key.title) && !m.x.key.title.includes(r.key.title)) {   // 부제를 뺀 꼴은 오자가 아니다
+      r.issues.push(`제목 글자가 서재 기록과 다름: ${m.x.text.slice(0, 60)}`); libHints++; }
+  }
   // last: 직전 인용의 해결 상태 — 참고문헌 항목(ref) 또는 '참고문헌 없음'(null). '위의 책'은 그 상태를 그대로 잇는다.
   let n = 0; let last = null; let lastResolved = false; const noRefAuthors = new Set();
   for (const b of blocks) {
@@ -163,7 +194,7 @@ export function buildErrata(blocks, journal) {
         // 편저 속 한 장(「장 제목」, 『책』(엮은이))은 참고문헌에 책으로만 올리기도 한다 — 책 제목으로 한 번 더 찾는다
         if (!hit && key.kind !== 'case') { const bt = RE_TITLE_B.exec(p); if (bt && normKey(bt[1]) !== key.title) { const r2 = findRef({ title: normKey(bt[1]), author: '', parsed: null, kind: 'book', year: key.year }); if (r2 && (r2.key.kind === 'book' || r2.key.parsed?.kind === 'book')) hit = r2; } }
         if (hit) { hit.cited++; hit.lastNo = n; item.matches.push(hit); last = hit; lastResolved = true; }
-        else { item.noRef = true; item.issues.push(`참고문헌에 없음: ${p.replace(/\s+/g, ' ').slice(0, 50)}`); if (key.author) noRefAuthors.add(key.author); last = null; lastResolved = true; }
+        else { item.noRef = true; const lm = lib.length && key.kind !== 'case' ? findLib(key, true) : null; item.issues.push(lm ? `참고문헌에 없음 — 서재 기록에 있음(참고문헌에 넣을 항목): ${lm.x.text.slice(0, 80)}` : `참고문헌에 없음: ${p.replace(/\s+/g, ' ').slice(0, 50)}`); if (lm) { item.lib = lm.x.text; libHints++; } if (key.author) noRefAuthors.add(key.author); last = null; lastResolved = true; }
         item.issues.push(...formatIssues(p, key, journal, '각주', cites.length === 1));
       }
       if (item.noRef) item.status = 'noref'; else if (item.issues.length) item.status = 'format';
@@ -195,6 +226,6 @@ export function buildErrata(blocks, journal) {
   };
   for (const r of refs) r.links = links(r.key?.parsed?.title || rawTitle(r.text));
   for (const t of notes) t.links = links(t.searchTitle);
-  const summary = { footnotes: notes.length, citing: notes.filter((x) => x.kind === 'cite').length, noRef: notes.filter((x) => x.status === 'noref').length, formatBad: notes.filter((x) => x.status === 'format').length, refs: refs.length, uncited: refs.filter((r) => r.uncited).length, refFormatBad: refs.filter((r) => r.issues.length).length };
+  const summary = { library: lib.length, libHints, footnotes: notes.length, citing: notes.filter((x) => x.kind === 'cite').length, noRef: notes.filter((x) => x.status === 'noref').length, formatBad: notes.filter((x) => x.status === 'format').length, refs: refs.length, uncited: refs.filter((r) => r.uncited).length, refFormatBad: refs.filter((r) => r.issues.length).length };
   return { notes, refs, summary };
 }

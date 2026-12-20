@@ -53,6 +53,8 @@ const { createHash } = await import('node:crypto');
 const sha = createHash('sha256').update(prod).digest('hex');
 fs.writeFileSync(path.join(dist, '투고틀.sha256'), `${sha}  투고틀.html\n${sha}  tugotl.html\n`);   // 같은 파일 두 이름(Release 첨부는 tugotl.html)
 console.log(`sha256 ${sha}`);
+// 각주 규칙 내보내기(서재 등 다른 앱이 읽는 기계용 칸 — tools/footnote_rules.mjs)
+{ const { footnoteRules } = await import('./footnote_rules.mjs'); const ver = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version; fs.writeFileSync(path.join(dist, 'tugotl_footnote_rules.json'), JSON.stringify(footnoteRules(ver), null, 1)); }
 // dev.html은 외부 파일을 참조하는 개발용이라 CSP를 뺀다(배포본 투고틀.html에는 CSP가 들어간다)
 fs.writeFileSync(path.join(dist, 'dev.html'), assemble({ inlineWasm: false }).replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\n?/, ''));
 console.log(`built in ${Date.now() - t0}ms — dist/투고틀.html ${(prod.length / 1048576).toFixed(1)} MB, dev.html ${(fs.statSync(path.join(dist, 'dev.html')).size / 1024).toFixed(0)} KB`);

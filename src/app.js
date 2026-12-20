@@ -3,7 +3,7 @@ import { JOURNALS, ROLE_DEFS, SECTION_LABELS, GENERIC_FORMAT, AREAS, AREA_OF } f
 import { FORMS } from './forms.js';
 import { MAIL_SCHEDULE } from './schedule_mail.js';
 import { CITE_STYLES, restyleCitations } from './cite.js';
-import { buildErrata } from './errata.js';
+import { buildErrata, parseLibrary } from './errata.js';
 import { THIRD_PARTY_LICENSES } from './licenses.js';
 import { initEngine, analyzeTemplate, renderTemplatePage, buildDocument } from './engine.js';
 import { renderPreviewSvg } from './preview.js';
@@ -94,6 +94,7 @@ const sanitizeTemplates = (t) => { const out = {}; if (!t || typeof t !== 'objec
 const state = {
   view: 'convert', tab: 'preview', jtab: 'docs', ready: false, journals: [], templates: {}, templateInfo: {}, forms: {},
   manuscript: null, baseBlocks: null, blocks: null, journalId: lsGet(LS.journal, null), area: (AREAS.some((a) => a.id === lsGet(LS.area, '')) ? lsGet(LS.area, '') : ''), result: null, dirty: false,
+  library: null,   // 서재 문헌 목록(불러온 것만, 저장하지 않음)
   options: Object.assign({ cite: 'journal', reorder: true, keepSourceBlanks: false, dropAuthor: false, errata: true, toc: true }, lsGet(LS.opts, {})),
 };
 
@@ -389,11 +390,32 @@ function changesView(r) {
 }
 
 // 정오표 — 각주 ↔ 참고문헌 대조 결과 (붉은 항목은 산출물에도 붉게 들어간다)
+// 서재 문헌 목록 불러오기 — 이 기기 안에서만 읽고 저장하지 않는다(새로 고치면 다시 불러야 함). 다시 적용하면 정오표 대조에 쓴다
+function libraryPanel() {
+  const L = state.library;
+  const pick = h('input', { type: 'file', accept: '.json,application/json', hidden: '', onchange: async (ev) => {
+    const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+    try {
+      if (f.size > 5 * 1024 * 1024) throw new Error('5 MB를 넘습니다.');
+      const lib = parseLibrary(await f.text());
+      state.library = { items: lib.items, name: f.name }; state.dirty = !!state.result;
+      setStatus(`서재 문헌 ${lib.items.length}건 불러옴${lib.dropped ? ` (뒤 ${lib.dropped}건은 버림)` : ''} — ‘다시 적용’하면 정오표 대조에 씁니다`, 'ready');
+    } catch (e) { setStatus('서재 문헌 목록을 읽지 못했습니다: ' + String(e && e.message || e).slice(0, 80), 'err'); }
+    render();
+  } });
+  return h('div', { class: 'row small', style: 'gap:8px;align-items:center;margin:0 0 8px' }, pick,
+    h('span', { class: 'muted' }, '서재 문헌 목록: '), L ? h('b', {}, `${L.items.length}건`) : h('span', { class: 'muted' }, '없음'),
+    h('button', { class: 'btn sm ghost', onclick: () => pick.click() }, L ? '다시 불러오기' : '불러오기'),
+    L ? h('button', { class: 'btn sm ghost', onclick: () => { state.library = null; state.dirty = !!state.result; setStatus('서재 문헌 목록을 지웠습니다 — 다시 적용하면 원고 참고문헌만으로 대조합니다', ''); render(); } }, '지우기') : null,
+    h('span', { class: 'muted' }, '(서재 앱의 ‘투고틀로 내보내기’ JSON — 원고 참고문헌에 없는 인용과 서재 기록과 어긋난 항목을 찾습니다. 이 기기 안에서만 씀)'));
+}
 function errataView(r) {
   const e = r.errata;
   if (!e) return h('p', { class: 'muted', style: 'padding:12px' }, '설정에서 ‘각주·참고문헌 정오표’를 켜고 다시 적용하면 여기에 나옵니다.');
   const s = e.summary;
   const el = h('div', { class: 'errata' });
+  el.append(libraryPanel());
+  if (s.library) el.append(h('p', { class: 'small muted', style: 'margin:0 0 8px' }, `서재 기록 ${s.library}건과 대조 — 서재로 찾은 항목 ${s.libHints}개`));
   el.append(h('div', { class: 'counts' }, h('span', {}, '각주 ', h('b', {}, s.footnotes)), h('span', { class: s.noRef ? 'err' : '' }, '참고문헌에 없는 인용 ', h('b', {}, s.noRef)), h('span', { class: s.formatBad ? 'err' : '' }, '양식 어긋남 ', h('b', {}, s.formatBad)), h('span', {}, '참고문헌 ', h('b', {}, s.refs)), h('span', { class: s.uncited ? 'err' : '' }, '인용되지 않음 ', h('b', {}, s.uncited))));
   // 검색 링크: 제목만 보내고, 누르기 전에 무엇이 어디로 가는지 묻는다(제목을 못 뽑은 항목은 링크 없음)
   const ask = (svc, q) => (e) => { if (!confirm(`이 검색어가 ${svc}(으)로 갑니다:\n\n「${q}」\n\n원고의 다른 내용은 보내지 않습니다. 새 창에서 검색할까요?`)) e.preventDefault(); };
@@ -479,18 +501,18 @@ function finalizeBlocks() {
     const unit = j.footnote?.pageUnit || 'keep';
     const sub = applySubstitutions(blocks, j, { pageUnit: unit === 'pp.' ? 'p.' : unit, marks: 'keep' });
     blocks = sub.blocks; subst = sub.changes; if (subst.length) notes.push(`쪽수 표기 치환 ${subst.reduce((a, c) => a + (c.n || 1), 0)}곳 (${[...new Set(subst.map((c) => c.where))].join(', ')})`);
-    if (o.errata) errata = buildErrata(blocks, j);   // 서지 변환 앞에서 대조한다(APA는 낫표가 없어 변환 뒤에는 키를 못 뽑는다). 붉은 표시(flag)는 변환 뒤에도 남는다
+    if (o.errata) errata = buildErrata(blocks, j, { library: state.library ? state.library.items : null });   // 서지 변환 앞에서 대조한다(APA는 낫표가 없어 변환 뒤에는 키를 못 뽑는다). 붉은 표시(flag)는 변환 뒤에도 남는다
     if (o.cite === 'apa' || o.cite === 'chicago') { cite = restyleCitations(blocks, o.cite); blocks = cite.blocks;
       if (errata) { errata.refs.forEach((r) => { r.text = (blocks[r.bi].text || '').trim(); }); let k = 0; for (const b of blocks) for (const f of [...(b.footnotes || [])].sort((a, c) => (a.offset ?? 0) - (c.offset ?? 0))) errata.notes[k++].text = f.text || ''; } /* 미리보기 말풍선이 변환된 글과 맞도록 */ notes.push(`서지 표기 ${CITE_STYLES.find((s) => s.id === o.cite).label} 양식으로 ${cite.converted}곳 변환${cite.unrecognized ? `, 인식 못 한 ${cite.unrecognized}곳은 원고대로` : ''}`); }
   } else notes.push('서지·쪽수 표기는 원고 그대로 둠');
-  if (o.errata && !errata) errata = buildErrata(blocks, j);
+  if (o.errata && !errata) errata = buildErrata(blocks, j, { library: state.library ? state.library.items : null });
   if (errata) { const s = errata.summary; notes.push(`정오표: 각주 ${s.footnotes}개 중 참고문헌에 없는 인용 ${s.noRef}, 양식 어긋남 ${s.formatBad} · 참고문헌 ${s.refs}개 중 인용되지 않음 ${s.uncited}, 양식 어긋남 ${s.refFormatBad}`); }
   const bl = applyBlanks(blocks, j, { keepSourceBlanks: o.keepSourceBlanks });
   blocks = bl.blocks; if (bl.dropped) notes.push(`원고의 빈 줄 ${bl.dropped}개 제거`); if (bl.inserted) notes.push(`학회 규칙에 따른 빈 줄 ${bl.inserted}개 삽입`);
   if (j.pageBreakBefore) for (const b of blocks) if (j.pageBreakBefore.includes(b.role)) b.pageBreakBefore = true;
   return { blocks, notes, subst, cite, errata };
 }
-const convKey = () => JSON.stringify([state.manuscript && state.manuscript.name, state.journalId, state.options, (state.blocks || []).map((b) => b.role)]);
+const convKey = () => JSON.stringify([state.manuscript && state.manuscript.name, state.journalId, state.options, (state.blocks || []).map((b) => b.role), state.library ? state.library.items.length : 0]);
 async function runConvert() {
   const j = journal(); if (!j || !state.blocks) return;
   if (state.result) { state.result.doc?.free?.(); }
