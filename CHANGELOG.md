@@ -2,6 +2,11 @@
 
 판마다 무엇이 바뀌었는지 적습니다. 배포본은 [Releases](https://github.com/fansenryu-cmd/tugotl/releases)에 있습니다. *English summaries follow the Korean.*
 
+**v2.8.1 (2026-12-21)** — 정오표 연도 읽기 결함.
+- **제목 뒤 연도(errata.js keyOf)**: `yearAfter` 정규식의 `\b` 두 개가 백스페이스 글자(U+0008)로 들어가 있어 v1.2부터 한 번도 맞지 않았다. 구조로 읽히는 국문 서지(parseCitation)는 연도를 따로 읽어 괜찮았지만, 서양 서지와 구조가 안 잡힌 낫표 서지는 연도가 비어 동명 문헌 구분·서재 기록 연도 대조가 꺼져 있었다.
+- **같은 제목·다른 연도 알림**: 각주가 참고문헌의 같은 제목(유사도 0.9 이상) 항목과 연도·저자만 어긋나 짝을 못 찾으면 “참고문헌의 같은 제목 항목과 연도 다름(참고문헌 YYYY)” 또는 “저자 다름”.
+- 서재가 12-21부터 서양 제목을 낫표 없이 내보내는 꼴(`Raymond Williams, Marxism and Literature, …, 1977.`·논문은 “ ”) 확인. seojae_link_test 31개. 실제 원고 10편×5곳 비교에서 판정이 바뀐 곳 1곳(각주 2023 ↔ 참고문헌 2022).
+
 **v2.8.0 (2026-12-20)** — 서재(연구 카드·각주 문장 앱)와 연계.
 - **서재 문헌 목록으로 정오표 대조(errata.js·app.js)**: `parseLibrary`가 서재의 `{"format":"seojae-references","version":1,"items":[{"text":"…"}]}`(또는 글·{text} 배열)를 읽는다 — 5 MB·5,000건 상한, 8자 미만·제어 문자 정리, 다른 형식은 거부. `buildErrata(blocks, journal, { library })`: 원고 참고문헌에 없는 인용이 서재 기록에 있으면 “참고문헌에 없음 — 서재 기록에 있음(참고문헌에 넣을 항목): …”, 참고문헌 항목이 서재 기록과 연도·저자가 어긋나면 “서재 기록과 연도 다름(서재 2021)”, 제목 글자만 다르면(부제를 뺀 꼴은 빼고) “제목 글자가 서재 기록과 다름”. 정오표 탭에 ‘서재 문헌 목록 — 불러오기·지우기’(이 기기 안에서만, 저장하지 않음), 목록을 바꾸면 다시 적용 표시, 적용 경쟁 키에 목록 포함.
 - **각주 규칙 내보내기(tools/footnote_rules.mjs·build.mjs)**: 빌드 때 `dist/tugotl_footnote_rules.json` — 학회마다 pageUnit(학회 데이터 그대로)·pageUnitResolved(keep이면 각주 예시에서 읽은 단위, 못 읽으면 null)·쪽수 범위 기호 세 가지·marks.paper/book(설명 글의 맨 앞이나 예시에서 찾은 실제 낫표 쌍, 한양 반각 겹낫표는 hangulPua)·원래 설명 글·예시·규칙. journals.js의 marks는 사람이 읽는 설명 글이라 첫 글자가 낫표가 아닌 학회가 많다(300곳 중 실제 낫표로 시작하는 곳 약 130곳).
