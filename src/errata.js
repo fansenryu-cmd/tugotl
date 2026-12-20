@@ -42,7 +42,7 @@ function keyOf(text) {
   const cs = RE_CASE.exec(t); if (cs) return { title: cs[3], author: '', parsed: null, kind: 'case' };
   const c = parseCitation(t);
   // 연도는 제목 뒤에서만 찾는다(『2024 …실태조사』처럼 제목 속 숫자나 설명 각주의 ‘1976년에 쓴’이 연도로 잡히지 않도록)
-  const yearAfter = (title) => { const i = title ? t.indexOf(title) : -1; const rest = i >= 0 ? t.slice(i + title.length) : ''; const m = /(?:1[89]|20)\d{2}/.exec(rest); return m ? m[0] : ''; };
+  const yearAfter = (title) => { const i = title ? t.indexOf(title) : -1; const rest = i >= 0 ? t.slice(i + title.length) : ''; const m = /\b(?:1[89]|20)\d{2}\b/.exec(rest); return m ? m[0] : ''; };
   if (c) return { title: normKey(c.title), author: normKey((c.author || '').split(/[·,]/)[0]), year: c.year || yearAfter(c.title), parsed: c, kind: c.kind };
   const q = RE_TITLE_Q.exec(t); const b = RE_TITLE_B.exec(t);
   if ((q || b) && (RE_YEAR.test(t) || /\d\s*(쪽|면)|pp?\.\s*\d/.test(t) || t.length < 120)) {
@@ -194,7 +194,8 @@ export function buildErrata(blocks, journal, opts = {}) {
         // 편저 속 한 장(「장 제목」, 『책』(엮은이))은 참고문헌에 책으로만 올리기도 한다 — 책 제목으로 한 번 더 찾는다
         if (!hit && key.kind !== 'case') { const bt = RE_TITLE_B.exec(p); if (bt && normKey(bt[1]) !== key.title) { const r2 = findRef({ title: normKey(bt[1]), author: '', parsed: null, kind: 'book', year: key.year }); if (r2 && (r2.key.kind === 'book' || r2.key.parsed?.kind === 'book')) hit = r2; } }
         if (hit) { hit.cited++; hit.lastNo = n; item.matches.push(hit); last = hit; lastResolved = true; }
-        else { item.noRef = true; const lm = lib.length && key.kind !== 'case' ? findLib(key, true) : null; item.issues.push(lm ? `참고문헌에 없음 — 서재 기록에 있음(참고문헌에 넣을 항목): ${lm.x.text.slice(0, 80)}` : `참고문헌에 없음: ${p.replace(/\s+/g, ' ').slice(0, 50)}`); if (lm) { item.lib = lm.x.text; libHints++; } if (key.author) noRefAuthors.add(key.author); last = null; lastResolved = true; }
+        else { item.noRef = true; const lm = lib.length && key.kind !== 'case' ? findLib(key, true) : null; const near = !lm && key.kind !== 'case' ? refs.find((r) => r.key && r.key.kind !== 'case' && similar(key.title, r.key.title) >= 0.9) : null;   // 제목은 같은데 연도·저자가 어긋나 다른 문헌으로 본 경우는 그 차이를 알린다
+          item.issues.push(lm ? `참고문헌에 없음 — 서재 기록에 있음(참고문헌에 넣을 항목): ${lm.x.text.slice(0, 80)}` : near ? `참고문헌의 같은 제목 항목과 ${key.year && near.key.year && key.year !== near.key.year ? `연도 다름(참고문헌 ${near.key.year})` : '저자 다름'}: ${near.text.replace(/\s+/g, ' ').slice(0, 50)}` : `참고문헌에 없음: ${p.replace(/\s+/g, ' ').slice(0, 50)}`); if (lm) { item.lib = lm.x.text; libHints++; } if (key.author) noRefAuthors.add(key.author); last = null; lastResolved = true; }
         item.issues.push(...formatIssues(p, key, journal, '각주', cites.length === 1));
       }
       if (item.noRef) item.status = 'noref'; else if (item.issues.length) item.status = 'format';

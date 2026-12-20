@@ -54,5 +54,17 @@ ok(/제목 글자가 서재 기록과 다름/.test(e2.refs[0].issues.join(' ')),
 const sub = [{ role: 'body', text: '본문', footnotes: [{ offset: 0, text: '김철수, 「웹소설 장르의 형성 연구」, 『대중서사연구』 20, 대중서사학회, 2021, 12쪽.' }] }, { role: 'ref', text: '김철수, 「웹소설 장르의 형성 연구 : 2010년대를 중심으로」, 『대중서사연구』 20, 대중서사학회, 2021.' }];
 ok(!/서재/.test(buildErrata(sub, j, { library: L.items }).refs[0].issues.join(' ')), '부제만 다른 것은 오자로 보지 않음');
 
+// ── 4) 낫표 없는 서양 서지(서재 12-21 내보내기 꼴)와 제목 뒤 연도 ──
+const W = parseLibrary(JSON.stringify({ format: 'seojae-references', version: 1, items: [{ text: 'Raymond Williams, Marxism and Literature, Oxford University Press, 1977.' }, { text: 'Stuart Hall, “Encoding/Decoding”, Culture, Media, Language, 1980, pp.128-138.' }] })).items;
+const kj = JOURNALS.find((x) => x.id === 'klnc');
+const one = (fn, ref) => buildErrata([{ role: 'body', text: '본문', footnotes: fn ? [{ offset: 0, text: fn }] : [] }, { role: 'refHead', text: '참고문헌' }, { role: 'ref', text: ref || '홍길동, 「무관한 글」, 『학보』 1, 2020.' }], kj, { library: W });
+for (const fn of ['Raymond Williams, Marxism and Literature, Oxford University Press, 1977, p.45.', 'Raymond Williams, 『Marxism and Literature』, Oxford University Press, 1977, p.45.', 'Stuart Hall, “Encoding/Decoding”, Culture, Media, Language, 1980, p.130.', 'Stuart Hall, 「Encoding/Decoding」, 『Culture, Media, Language』, 1980, p.130.'])
+  ok(/서재 기록에 있음/.test(one(fn).notes[0].issues.join(' ')), `서양 각주를 서재 기록으로 찾음: ${fn.slice(0, 40)}`);
+ok(/연도 다름\(서재 1977\)/.test(one(null, 'Raymond Williams, Marxism and Literature, Oxford University Press, 1978.').refs[0].issues.join(' ')), '서양 책 참고문헌 연도 다름(제목 뒤 연도)');
+ok(/연도 다름\(서재 1980\)/.test(one(null, 'Stuart Hall, “Encoding/Decoding”, Culture, Media, Language, 1981, pp.128-138.').refs[0].issues.join(' ')), '서양 논문 참고문헌 연도 다름');
+ok(!one(null, 'Stuart Hall, “Encoding/Decoding”, Culture, Media, Language, 1980, pp.128-138.').refs[0].issues.length, '서양 논문이 서재와 같으면 알림 없음');
+const yr = buildErrata([{ role: 'body', text: '본문', footnotes: [{ offset: 0, text: '김철수, 「가상 장르의 형성 연구」, 『가상학보』 29(2), 가상학회, 2023, 81쪽.' }] }, { role: 'refHead', text: '참고문헌' }, { role: 'ref', text: '김철수, 「가상 장르의 형성 연구 : 부제를 중심으로」, 『다른학보』 70, 다른학회, 2022.' }], kj);
+ok(/같은 제목 항목과 연도 다름\(참고문헌 2022\)/.test(yr.notes[0].issues.join(' ')), `각주와 참고문헌의 연도 차이를 알림(${yr.notes[0].issues.join(' | ')})`);
+
 console.log(`seojae_link_test: ${pass} 통과, ${fail} 실패`);
 process.exit(fail ? 1 : 0);
