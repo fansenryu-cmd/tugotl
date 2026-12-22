@@ -214,6 +214,23 @@ main.over .dropline { display: block; }
 .read-note { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; margin: 0 0 12px; font-size: 13px; }
 .read-note ul { margin: 4px 0 0; padding-left: 18px; }
 .read-note.lost { background: var(--warn-bg); border-color: var(--warn); } .read-note.lost b { color: var(--warn); }
+.tag.bad { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, transparent); background: var(--danger-bg); }
+/* 일괄 변환 결과표 */
+.batch-status { margin: 0 0 12px; font-size: 13px; color: var(--muted-fg); } .batch-status.err { color: var(--danger); } .batch-status:empty { display: none; }
+table.batch { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
+.batch th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted-fg); padding: 4px 10px 8px; border-bottom: 1px solid var(--border); }
+.batch td { padding: 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.batch tbody tr:last-child td { border-bottom: 0; }
+.batch th.f { width: 32%; } .batch .f .tag { margin-top: 6px; } .batch .n { width: 44px; color: var(--muted-fg); font-variant-numeric: tabular-nums; } .batch .p { width: 84px; white-space: nowrap; } .batch .a { width: 132px; white-space: nowrap; text-align: right; }
+.batch .a .btn + .btn { margin-left: 6px; } .batch .f { font-weight: 500; overflow-wrap: anywhere; }
+.batch .why ul { margin: 0; padding-left: 16px; color: var(--muted-fg); } .batch .why ul.must { color: var(--fg); } .batch .why ul.must li::marker { color: var(--warn); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 760px) {
+  .batch thead { display: none; } .batch, .batch tbody { display: block; }
+  .batch tr { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 6px 8px; padding: 12px 0; border-bottom: 1px solid var(--border); } .batch tbody tr:last-child { border-bottom: 0; }
+  .batch td { display: block; padding: 0; border: 0; } .batch .n, .batch .p, .batch .a { width: auto; }
+  .batch .p { grid-column: 2 / -1; display: flex; gap: 8px; } .batch .p:empty, .batch .why:empty { display: none; } .batch .why, .batch .a { grid-column: 2 / -1; } .batch .a { text-align: left; }
+}
 .done-card h3 { font-size: 16px; margin: 0 0 4px; } .done-card p { margin: 0 0 10px; color: var(--muted-fg); font-size: 13px; }
 .splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 10px; padding: 0 24px calc(56px + env(safe-area-inset-bottom)); background: #2a0c6e center / cover no-repeat; color: #fff; text-align: center; transition: opacity 250ms ease; }
 .splash[hidden] { display: none; } .splash.out { opacity: 0; }
@@ -370,7 +387,7 @@ main.over .dropline { display: block; }
       <div class="mast-status" id="status" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="status-text">엔진 준비 중…</span></div>
       <div class="skins" id="skins" role="radiogroup" aria-label="화면 스킨"><span class="sk-label">스킨</span><button type="button" class="sw sw-default" data-skin="" role="radio" aria-label="다크 스튜디오(기본)" title="다크 스튜디오(기본)"></button><button type="button" class="sw sw-paper" data-skin="paper" role="radio" aria-label="종이·서지" title="종이·서지"></button><button type="button" class="sw sw-mono" data-skin="mono" role="radio" aria-label="모노크롬 미니멀" title="모노크롬 미니멀"></button><button type="button" class="sw sw-navy" data-skin="navy" role="radio" aria-label="네이비·크림" title="네이비·크림"></button><button type="button" class="sw sw-type" data-skin="type" role="radio" aria-label="타이포 편집" title="타이포 편집"></button><button type="button" class="sw sw-slack" data-skin="slack" role="radio" aria-label="보라(슬랙식, 이전 기본)" title="보라(슬랙식, 이전 기본)"></button><button type="button" class="sw sw-violet" data-skin="violet" role="radio" aria-label="바이올렛" title="바이올렛"></button></div>
       <div class="mast-note" id="status-note" hidden>본 투고 양식 편집은 프로그램 규칙에 따른 것으로 완벽한 편집이 아닙니다. 저장한 원고는 투고 전에 반드시 저자가 직접 확인해 주세요.</div>
-      <div class="side-fine">원고는 이 브라우저 안에서만 처리되며 전송되지 않습니다(정오표 검색 링크는 누를 때 확인을 거쳐 제목만 보냄) · <a href="https://github.com/edwardkim/rhwp" target="_blank" rel="noopener">rhwp</a> · v2.8.3 · 빌드 2026-12-22 03:47</div>
+      <div class="side-fine">원고는 이 브라우저 안에서만 처리되며 전송되지 않습니다(정오표 검색 링크는 누를 때 확인을 거쳐 제목만 보냄) · <a href="https://github.com/edwardkim/rhwp" target="_blank" rel="noopener">rhwp</a> · v2.9.0 · 빌드 2026-12-22 12:24</div>
     </div>
   </aside>
   <main id="main" tabindex="-1"></main>
@@ -34246,13 +34263,13 @@ Apache License
     return [...x.matchAll(/<hp:t\b[^>]*>([\s\S]*?)<\/hp:t>/g)].map((t) => decode(t[1])).join("").length;
   }
   function describeObject(xml, tag) {
-    const num3 = (re) => {
+    const num4 = (re) => {
       const m = re.exec(xml);
       return m ? +m[1] : 0;
     };
     const cap = /<hp:caption\b[\s\S]*?<\/hp:caption>/.exec(xml);
     const caption = cap ? [...cap[0].matchAll(/<hp:t\b[^>]*>([\s\S]*?)<\/hp:t>/g)].map((t) => t[1].replace(/<[^>]+>/g, "")).join("").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&").trim() : "";
-    const w = num3(/<hp:sz width="(\d+)"/), h2 = num3(/<hp:sz width="\d+"[^>]*height="(\d+)"/);
+    const w = num4(/<hp:sz width="(\d+)"/), h2 = num4(/<hp:sz width="\d+"[^>]*height="(\d+)"/);
     const ptext = (p) => [...p.matchAll(/<hp:t\b[^>]*>([\s\S]*?)<\/hp:t>/g)].map((t) => t[1].replace(/<[^>]+>/g, "")).join("").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim();
     let first = "";
     if (tag === "tbl") for (const m of xml.replace(/<hp:caption\b[\s\S]*?<\/hp:caption>/g, "").matchAll(/<hp:p\b[\s\S]*?<\/hp:p>/g)) {
@@ -34263,7 +34280,7 @@ Apache License
       }
     }
     const toc = /^[<〈＜《\[【(（]?\s*(목\s*차|차\s*례|contents|table of contents)\s*[>〉＞》\]】)）]?$/i.test(first);
-    return { rows: tag === "tbl" ? num3(/rowCnt="(\d+)"/) : 0, cols: tag === "tbl" ? num3(/colCnt="(\d+)"/) : 0, width: w, height: h2, caption, ...toc ? { toc: true } : {} };
+    return { rows: tag === "tbl" ? num4(/rowCnt="(\d+)"/) : 0, cols: tag === "tbl" ? num4(/colCnt="(\d+)"/) : 0, width: w, height: h2, caption, ...toc ? { toc: true } : {} };
   }
   var LIST = { charPr: "charProperties", paraPr: "paraProperties", borderFill: "borderFills", tabPr: "tabProperties", numbering: "numberings", bullet: "bullets" };
   var ORDER = ["fontfaces", "borderFills", "charProperties", "tabProperties", "numberings", "bullets", "paraProperties", "styles"];
@@ -35547,8 +35564,8 @@ Apache License
           else runCount += segs.filter((g) => g.v.bold || g.v.italic || g.v.underline || g.v.superscript).length;
         }
         if (!segs.length) segs = [{ s: 0, e: q.text.length, v: { red } }];
-        const num3 = i === (f.numAt ?? 0) && !f.noNumber ? `<hp:ctrl><hp:autoNum num="${fnNum}" numType="FOOTNOTE">${fnFmt}</hp:autoNum></hp:ctrl>` : "";
-        const runs = segs.map((g, k) => `<hp:run charPrIDRef="${variantCs(fnShape.cs, g.v)}">${k === 0 ? num3 : ""}${tx(q.text.slice(g.s, g.e))}</hp:run>`).join("");
+        const num4 = i === (f.numAt ?? 0) && !f.noNumber ? `<hp:ctrl><hp:autoNum num="${fnNum}" numType="FOOTNOTE">${fnFmt}</hp:autoNum></hp:ctrl>` : "";
+        const runs = segs.map((g, k) => `<hp:run charPrIDRef="${variantCs(fnShape.cs, g.v)}">${k === 0 ? num4 : ""}${tx(q.text.slice(g.s, g.e))}</hp:run>`).join("");
         return `<hp:p id="${pid++}" paraPrIDRef="${fnShape.ps}" styleIDRef="${fnShape.styleId ?? 0}" pageBreak="0" columnBreak="0" merged="0">${runs}</hp:p>`;
       }).join("");
       return `${prefix}<hp:ctrl><hp:footNote number="${f.noNumber ? fnNum + 1 : fnNum}" suffixChar="${suffixCode}" instId="${fnCount}"><hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="TOP" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">${xml}</hp:subList></hp:footNote></hp:ctrl>`;
@@ -35968,7 +35985,6 @@ Apache License
     const rows = elements(tbl, "w:tr").filter((tr) => elements(tr.body, "w:tc").length);
     if (!rows.length || rows.length > MAX_ROWS) return null;
     const cells = [];
-    const occupied = [];
     const rowMin = [];
     let tooBig = false;
     const open = /* @__PURE__ */ new Map();
@@ -35999,12 +36015,11 @@ Apache License
             continue;
           }
         }
-        const cell = { r, c, cs: span, rs: 1, tc, tcPr, tcW, minH };
-        cells.push(cell);
-        open.set(c, cell);
+        const cell2 = { r, c, cs: span, rs: 1, tc, tcPr, tcW, minH };
+        cells.push(cell2);
+        open.set(c, cell2);
         c += span;
       }
-      occupied.push(c);
     });
     if (tooBig) return null;
     const starts = new Set(cells.map((x) => x.r));
@@ -36031,7 +36046,20 @@ Apache License
       rows.length = 0;
       rows.push(...kept);
     }
-    const nCols = Math.max(cols.length, ...occupied, 1);
+    const nCols = Math.max(...cells.map((x) => x.c + x.cs), 1);
+    {
+      const used = rows.map(() => new Uint8Array(nCols));
+      for (const x of cells) for (let r = x.r; r < x.r + x.rs && r < rows.length; r++) used[r].fill(1, x.c, x.c + x.cs);
+      used.forEach((u, r) => {
+        for (let c = 0; c < nCols; c++) {
+          if (u[c]) continue;
+          let e = c;
+          while (e < nCols && !u[e]) e++;
+          cells.push({ r, c, cs: e - c, rs: 1, tc: null, tcPr: "", tcW: 0, minH: 0, gap: true });
+          c = e;
+        }
+      });
+    }
     const total = cols.reduce((a, v) => a + v, 0);
     const colW = (c, span, tcW) => {
       if (cols.length >= c + span) return cols.slice(c, c + span).reduce((a, v) => a + v, 0) || tcW || 8e3;
@@ -36041,10 +36069,14 @@ Apache License
     for (let c = 0; c < nCols; c++) tw += colW(c, 1, 0);
     const byRow = rows.map(() => []);
     for (const x of cells) byRow[x.r].push(x);
+    for (const l of byRow) l.sort((a, b) => a.c - b.c);
     const rowH = rows.map((_, r) => Math.max(1700, ...byRow[r].map((x) => x.minH || 0)) + (extraH[r] || 0));
     const footnotes = [];
     const trs = rows.map((_, r) => {
-      const tcs = byRow[r].map((x) => {
+      const tcs = byRow[r].map((x, k, row) => {
+        if (x.gap) return `<hp:tc name="" header="0" hasMargin="1" protect="0" editable="0" dirty="0" borderFillIDRef="${R.borderFill({ left: false, right: false, top: false, bottom: false }, null)}">${SUBLIST("TOP")}<hp:p id="0" paraPrIDRef="${R.paraShape("left")}" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="${R.charShape({})}"><hp:t></hp:t></hp:run></hp:p></hp:subList><hp:cellAddr colAddr="${x.c}" rowAddr="${x.r}"/><hp:cellSpan colSpan="${x.cs}" rowSpan="1"/><hp:cellSz width="${colW(x.c, x.cs, 0)}" height="${rowH[r]}"/><hp:cellMargin left="0" right="0" top="0" bottom="0"/></hp:tc>`;
+        const first = x.c === 0 || row[k - 1]?.gap && row[k - 1].c === 0;
+        const last = x.c + x.cs >= nCols || row[k + 1]?.gap && row[k + 1].c + row[k + 1].cs >= nCols;
         const shd = /<w:shd\b[^>]*\/>/.exec(x.tcPr);
         const fill = shd ? attr2(shd[0], "w:fill") || "" : "";
         const color = /^[0-9A-Fa-f]{6}$/.test(fill) && fill.toUpperCase() !== "FFFFFF" ? `#${fill.toUpperCase()}` : null;
@@ -36053,7 +36085,7 @@ Apache License
           const v = sideOn(tcb, s);
           return v === void 0 ? def : v;
         };
-        const lines = { left: side("left", x.c === 0 ? tbOn("left") : tbOn("insideV")), right: side("right", x.c + x.cs >= nCols ? tbOn("right") : tbOn("insideV")), top: side("top", x.r === 0 ? tbOn("top") : tbOn("insideH")), bottom: side("bottom", x.r + x.rs >= rows.length ? tbOn("bottom") : tbOn("insideH")) };
+        const lines = { left: side("left", first ? tbOn("left") : tbOn("insideV")), right: side("right", last ? tbOn("right") : tbOn("insideV")), top: side("top", x.r === 0 ? tbOn("top") : tbOn("insideH")), bottom: side("bottom", x.r + x.rs >= rows.length ? tbOn("bottom") : tbOn("insideH")) };
         const bfId = R.borderFill(lines, color);
         const va = { center: "CENTER", bottom: "BOTTOM" }[(attr2((/<w:vAlign\b[^>]*\/>/.exec(x.tcPr) || [""])[0], "w:val") || "").toLowerCase()] || "TOP";
         const parts = [];
@@ -37890,46 +37922,265 @@ Apache License
     return { bytes, footnotes: footnotes.length, pictures: media.length, warnings: [...new Set(warn)] };
   }
 
-  // src/links.js
-  var safeUrl = (u) => {
-    if (typeof u !== "string" || u.length > 2048 || /[\s\\"'<>\u0000-\u001f]/.test(u)) return "";
-    try {
-      const x = new URL(u);
-      if (!/^https?:$/.test(x.protocol) || x.username || x.password || !/^[a-z0-9.-]+$/i.test(x.hostname) || !x.hostname.includes(".")) return "";
-      const labels = x.hostname.replace(/\.$/, "").split(".");
-      if (labels.length < 2 || !labels.every((l) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(l))) return "";
-      return x.href;
-    } catch {
-      return "";
-    }
+  // src/hwpxlint.js
+  var import_jszip4 = __toESM(require_jszip_min(), 1);
+  var MM = 7200 / 25.4;
+  var NARROW = Math.round(6 * MM);
+  var num3 = (a, k) => {
+    const m = new RegExp(`\\b${k}="(-?\\d+)"`).exec(a || "");
+    return m ? +m[1] : null;
   };
-  var URL_RUN = /https?:\/\/[A-Za-z0-9\-._~:/?#[\]@!$&()*+,;=%]+/g;
-  var count = (s, ch) => s.split(ch).length - 1;
-  var trimUrl = (u) => {
-    for (; ; ) {
-      const c = u.at(-1);
-      if (".,;:!?([*".includes(c) || c === ")" && count(u, ")") > count(u, "(") || c === "]" && count(u, "]") > count(u, "[")) u = u.slice(0, -1);
-      else if (count(u, "(") > count(u, ")")) u = u.slice(0, u.lastIndexOf("("));
-      else if (count(u, "[") > count(u, "]")) u = u.slice(0, u.lastIndexOf("["));
-      else return u;
+  function lintSectionXml(xml, opts = {}) {
+    const errors = [];
+    const warnings = [];
+    let textWidth = opts.textWidth || null;
+    if (!textWidth) {
+      const pp = /<hp:pagePr\b([^>]*)>[\s\S]*?<hp:margin\b([^>]*)\/?>/.exec(xml);
+      if (pp) textWidth = (num3(pp[1], "width") || 0) - (num3(pp[2], "left") || 0) - (num3(pp[2], "right") || 0) - (num3(pp[2], "gutter") || 0);
     }
-  };
-  var sourceParts = (s) => {
-    if (typeof s !== "string") return [];
-    const out = [];
-    let last = 0;
-    for (const m of s.matchAll(URL_RUN)) {
-      const raw = trimUrl(m[0]);
-      const href = safeUrl(raw);
-      if (!href) continue;
-      if (m.index > last) out.push(s.slice(last, m.index));
-      out.push({ url: href, text: raw });
-      last = m.index + raw.length;
+    const tbls = [];
+    const tcs = [];
+    let nTbl = 0;
+    const later = [];
+    const label = (t) => `\uD45C ${t.no}(${t.rowCnt}\xD7${t.colCnt}${t.depth ? `, \uD45C \uC18D \uD45C` : ""})`;
+    for (const m of xml.matchAll(/<(\/?)hp:(tbl|tr|tc|cellAddr|cellSpan|cellSz|sz)\b([^>]*?)(\/?)>/g)) {
+      const [, close, tag, attrs, selfClose] = m;
+      const t = tbls[tbls.length - 1];
+      if (tag === "tbl") {
+        if (!close) tbls.push({ no: ++nTbl, depth: tbls.length, rowCnt: num3(attrs, "rowCnt"), colCnt: num3(attrs, "colCnt"), width: null, rows: [], cell: tcs[tcs.length - 1] || null });
+        else if (t) {
+          check(t);
+          tbls.pop();
+        }
+        continue;
+      }
+      if (!t) continue;
+      if (tag === "sz" && t.width === null && !close) {
+        t.width = num3(attrs, "width");
+        continue;
+      }
+      if (tag === "tr") {
+        if (!close && !selfClose) t.rows.push([]);
+        else if (selfClose) t.rows.push([]);
+        continue;
+      }
+      if (tag === "tc") {
+        if (!close) {
+          const c2 = { tbl: t, row: t.rows.length - 1 };
+          if (t.rows.length) t.rows[t.rows.length - 1].push(c2);
+          tcs.push(c2);
+        } else tcs.pop();
+        continue;
+      }
+      const c = tcs[tcs.length - 1];
+      if (!c || c.tbl !== t) continue;
+      if (tag === "cellAddr") {
+        c.col = num3(attrs, "colAddr");
+        c.r = num3(attrs, "rowAddr");
+      } else if (tag === "cellSpan") {
+        c.cs = num3(attrs, "colSpan") || 1;
+        c.rs = num3(attrs, "rowSpan") || 1;
+      } else if (tag === "cellSz") c.w = num3(attrs, "width");
     }
-    if (last < s.length) out.push(s.slice(last));
+    function check(t) {
+      const L = label(t);
+      const empty = t.rows.map((r, i) => r.length ? -1 : i).filter((i) => i >= 0);
+      if (empty.length) errors.push(`${L}: \uCE78 \uC5C6\uB294 \uC904 ${empty.length}\uAC1C(${empty.map((i) => i + 1).join(", ")}\uBC88\uC9F8) \u2014 \uD55C\uAE00\uC774 \uD30C\uC77C\uC744 \uBABB \uC5F6`);
+      if (t.rowCnt !== null && t.rowCnt !== t.rows.length) errors.push(`${L}: rowCnt ${t.rowCnt} \u2260 \uC2E4\uC81C \uC904 ${t.rows.length}`);
+      const R = t.rowCnt ?? t.rows.length;
+      const C = t.colCnt ?? 0;
+      if (R > 0 && C > 0 && R * C <= 2e5) {
+        const grid = new Uint8Array(R * C);
+        let outside = 0;
+        let overlap = 0;
+        for (const row of t.rows) for (const c of row) {
+          if (c.col == null || c.r == null) continue;
+          for (let r = c.r; r < c.r + (c.rs || 1); r++) for (let k = c.col; k < c.col + (c.cs || 1); k++) {
+            if (r < 0 || r >= R || k < 0 || k >= C) {
+              outside++;
+              continue;
+            }
+            if (grid[r * C + k]) overlap++;
+            grid[r * C + k] = 1;
+          }
+        }
+        const holes = grid.reduce((a, v) => a + (v ? 0 : 1), 0);
+        if (outside) errors.push(`${L}: \uCE78 \uC8FC\uC18C\xB7\uD569\uCE58\uAE30\uAC00 \uD45C \uBC16\uC73C\uB85C \uB098\uAC10(${outside}\uC790\uB9AC)`);
+        if (overlap) errors.push(`${L}: \uCE78\uB07C\uB9AC \uACB9\uCE68(${overlap}\uC790\uB9AC)`);
+        if (holes) errors.push(`${L}: \uCE78\uC774 \uBE44\uB294 \uC790\uB9AC ${holes}\uACF3(colCnt\xB7rowCnt\uC640 \uC2E4\uC81C \uCE78 \uD569 \uBD88\uC77C\uCE58)`);
+      }
+      const narrow2 = t.rows.flat().filter((c) => c.w != null && c.w > 0 && c.w < NARROW);
+      if (narrow2.length) warnings.push(`${L}: 6 mm \uBBF8\uB9CC \uCE78 ${narrow2.length}\uAC1C(\uAC00\uC7A5 \uC881\uC740 ${(Math.min(...narrow2.map((c) => c.w)) / MM).toFixed(1)} mm)`);
+      if (!t.depth && textWidth > 0 && t.width > textWidth * 1.01 + 300) warnings.push(`${L}: \uD45C \uB108\uBE44 ${(t.width / MM).toFixed(0)} mm > \uD310\uBA74 ${(textWidth / MM).toFixed(0)} mm`);
+      if (t.depth && t.cell) later.push(() => t.cell.w > 0 && t.width > t.cell.w * 1.01 + 300 && warnings.push(`${L}: \uD45C \uC18D \uD45C \uB108\uBE44 ${(t.width / MM).toFixed(0)} mm > \uCE78 ${(t.cell.w / MM).toFixed(0)} mm`));
+    }
+    for (const f of later) f();
+    return { errors, warnings, tables: nTbl };
+  }
+  async function lintHwpx(hwpx, opts = {}) {
+    const zip = hwpx instanceof import_jszip4.default ? hwpx : await import_jszip4.default.loadAsync(hwpx);
+    const out = { errors: [], warnings: [], tables: 0 };
+    const names = Object.keys(zip.files).filter((n) => /^Contents\/section\d+\.xml$/.test(n)).sort();
+    for (const n of names) {
+      const r = lintSectionXml(await zip.file(n).async("string"), opts);
+      const sec = names.length > 1 ? `${n.replace(/^Contents\/|\.xml$/g, "")} ` : "";
+      out.errors.push(...r.errors.map((e) => sec + e));
+      out.warnings.push(...r.warnings.map((e) => sec + e));
+      out.tables += r.tables;
+    }
     return out;
+  }
+
+  // src/anon.js
+  var AUTHOR = /^(author|affiliation|authorEn)$/;
+  var EN_TAIL = /영문 제목부/;
+  var clean = (s) => (s || "").replace(/\s+/g, " ").trim();
+  var ORG = "(?:\uB300\uD559\uAD50|\uB300\uD559\uC6D0|\uB300\uD559|\uC5F0\uAD6C\uC18C|\uC5F0\uAD6C\uC6D0|\uC5F0\uAD6C\uD68C|\uD559\uACFC|\uD559\uBD80|\uAD50\uC721\uC6D0|\uC0AC\uBC94\uB300|\uCD08\uB4F1\uD559\uAD50|\uC911\uD559\uAD50|\uACE0\uB4F1\uD559\uAD50|University|Univ\\.|Institute|Department|Dept\\.|College|School of)";
+  var POST = "(?:\uAD50\uC218|\uAC15\uC0AC|\uC5F0\uAD6C\uC6D0|\uBC15\uC0AC\\s*\uACFC\uC815|\uC11D\uC0AC\\s*\uACFC\uC815|\uACFC\uC815\\s*\uC218\uB8CC|\uBC15\uC0AC|\uBC15\uC0AC\uD6C4\\s*\uACFC\uC815|\uB300\uD559\uC6D0\uC0DD|\uC7AC\uD559|\uAD50\uC0AC|Professor|Lecturer|Researcher|Instructor|Fellow|Ph\\.?\\s?D\\.?|Candidate|Student)";
+  var AFFIL = new RegExp(`${ORG}[^.\u3002!?]{0,50}${POST}\\s*[)\uFF09\\].,*\uFF0A]*$|${POST},?\\s[^.\u3002!?]{0,50}(?:University|Institute|College)\\b[^.]{0,20}[)\uFF09.]*$|^[*\uFF0A\u2020\u2021(\uFF08\\s]*\\S{2,12}\uB300\uD559\uAD50(?:\\s*\\S{1,15}(?:\uD559\uACFC|\uD559\uBD80|\uB300\uD559\uC6D0|\uB300\uD559|\uACFC))?\\s*[)\uFF09.*\uFF0A]*$|^[*\uFF0A\u2020\u2021(\uFF08\\s]*(?:[A-Z][A-Za-z]+\\s){1,3}University\\s*[)\uFF09.*\uFF0A]*$`, "i");
+  var ROLE_WORD = /(?:교신|제\s*[1-9일이삼]|주|공동|책임)\s*저자|\b(?:corresponding|first|lead|co-?)\s*-?\s*author\b/i;
+  var MAIL = /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63})+/;
+  var SENTENCE = /(?:다|까|요|죠)\s*[.．。?!]?\s*$/;
+  var ORGLINE = new RegExp(ORG, "i");
+  var CAP = "[A-Z][A-Za-z'\u2019.&-]*";
+  var UNI = `(?:(?:${CAP}\\s){1,4}(?:University|Univ\\.?|Institute|College)(?:\\s(?:of|for)(?:\\s(?:and\\s)?${CAP}){1,4})?|(?:University|College) of ${CAP}(?:\\s(?:and\\s)?${CAP}){0,3})`;
+  var UNI_ONLY = new RegExp(`^${UNI}\\s*(?:[,(\uFF08].{0,80})?[)\uFF09.]*$`);
+  var NAME_UNI = new RegExp(`^${CAP},?(?:\\s${CAP}){1,2}\\s*[,(\uFF08]\\s*.{0,60}?${UNI}\\s*(?:,.{0,40})?[)\uFF09.]*$`);
+  var POST_EN = new RegExp(`^(?:(?:Assistant|Associate|Adjunct|Visiting|Full|Senior|Emeritus|Research)\\s+)*(?:Professor|Lecturer|Researcher|Instructor|Fellow|Ph\\.?\\s?D\\.?|Doctoral|Graduate Student|Department of|Dept\\.|School of|College of|Faculty of|Institute (?:of|for))[^.!?]{0,20}.{0,60}?[,(\uFF08\\s]${UNI}\\s*(?:,.{0,40})?[)\uFF09.]*$`);
+  var affilEn = (s) => {
+    const t = s.replace(/^[*＊†‡(\s\d]+/, "");
+    return UNI_ONLY.test(t) || NAME_UNI.test(t) || POST_EN.test(t);
   };
-  var hasLink = (parts) => parts.some((p) => typeof p === "object");
+  var ORG_HEAD = /^[가-힣A-Za-z0-9·&]{1,16}(?:대학교|대학원|대학|연구소|연구원|연구회|교육원|문화원|박물관|도서관|고등학교|중학교|초등학교|학회|재단)$|^(?![가-힣]*(?:시대|세대|근대|현대|당대|후대|전대|고대|연대|군대|무대|확대|최대|상대|절대|기대|반대|초대|일대)$)[가-힣]{2,8}대$/;
+  var ORG_REST = /^(?:[가-힣A-Za-z0-9·&+]{0,20}(?:대학교|대학원|대학|학과|학부|전공|(?:교육|국문|영문|독문|불문|중문|일문|노문|사|철)과|연구소|연구원|연구단|사업단|센터|교육원|교수|강사|교사|박사|석사|과정|수료|재학|졸업|학예사|원장|소장|대학원생|연구자)|겸임|초빙|명예|전임|시간|객원|책임|선임|및|현|전|[A-Za-z0-9+]{1,8}|\S+@\S+)$/;
+  var sureAffil = (t) => {
+    if (affilEn(t)) return true;
+    const w = t.replace(/^[*＊†‡\d)\s]+/, "").split(/[\s,，·/()（）;:]+/).filter(Boolean);
+    return w.length > 0 && w.length <= 12 && ORG_HEAD.test(w[0]) && w.slice(1).every((x) => ORG_REST.test(x));
+  };
+  var orgOnly = (t) => ORGLINE.test(t) && !/[(（]/.test(t) && (!/^[A-Z][A-Za-z'’-]+,\s*[A-Z]/.test(t) || new RegExp(`^${POST}`, "i").test(t));
+  var EN_NAMES = /^[A-Z][A-Za-z'’-]+,?(?:\s[A-Z][A-Za-z'’.-]*){1,2}(?:(?:\s*[,·&]\s*|\s+and\s+)[A-Z][A-Za-z'’-]+,?(?:\s[A-Z][A-Za-z'’.-]*){1,2})*\s*[*＊]*$/;
+  var sureEn = (t) => /^[A-Z][A-Za-z'’-]+,\s*[A-Z]/.test(t) || /[(（]/.test(t) || /[a-z]-[a-z]/i.test(t) || new RegExp(`${ORG}|${POST}`, "i").test(t);
+  function namesOf(b) {
+    const t = clean(b.text);
+    const out = [];
+    if (b.role === "author") {
+      const bare = t.replace(/[(（][^)）]*[)）]/g, " ").replace(/[*＊†‡\d]/g, " ");
+      if (/^\s*[가-힣](?:\s[가-힣]){2,4}\s*$/.test(bare)) out.push(bare.replace(/\s/g, ""));
+      else for (const m of bare.matchAll(/[가-힣]{3,5}/g)) out.push(m[0]);
+    }
+    if (b.role === "author") {
+      const bare = t.replace(/[(（][^)）]*[)）]/g, " ").replace(/[^가-힣\s]/g, " ").trim();
+      for (const w of /^[가-힣]\s[가-힣]$/.test(bare) ? [bare.replace(/\s/g, "")] : bare.split(/\s+/)) if (/^[가-힣]{2}$/.test(w) && !/^(?:저자|공저|교수|강사|박사|석사)$/.test(w)) out.push(w);
+    }
+    if (b.role === "authorEn") {
+      const bare = clean(t.replace(/[(（].*$/, "").replace(/[*＊†‡\d]/g, " "));
+      if (!new RegExp(`${ORG}|${POST}`, "i").test(bare) && /^[A-Z][A-Za-z'’-]+,?\s+[A-Z][A-Za-z'’ -]+$/.test(bare)) out.push(bare);
+    }
+    return out;
+  }
+  var objectText = (b) => (b.objects || []).map((o) => clean((o.xml || "").replace(/<\/hp:p>/g, " ").replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"))).filter(Boolean);
+  function dropAuthors(source) {
+    const blocks = source.map((b) => ({ ...b }));
+    const doubt = /* @__PURE__ */ new Set();
+    let prev = null;
+    for (const b of blocks) {
+      const nameLike = b.auto && (b.role === "author" && /이름 형태/.test(b.reason || "") || b.role === "authorEn" && EN_TAIL.test(b.reason || ""));
+      if (nameLike && prev && prev.role === b.role && !orgOnly(clean(b.text)) && !(b.role === "authorEn" && sureEn(clean(prev.text)))) doubt.add(prev);
+      prev = nameLike ? b : b.role === "blank" && prev && prev.role === "authorEn" ? prev : null;
+    }
+    const sure = (b) => {
+      if (!AUTHOR.test(b.role)) return false;
+      if (!b.auto) return true;
+      if (doubt.has(b)) return false;
+      if (b.role === "affiliation") return !/이름 뒤/.test(b.reason || "") || sureAffil(clean(b.text));
+      return /이름 형태|영문 이름|영문 제목부/.test(b.reason || "");
+    };
+    const names = /* @__PURE__ */ new Set();
+    let dropped = 0;
+    const gone = [];
+    const out = blocks.map((b) => {
+      if (!sure(b)) return b;
+      dropped++;
+      gone.push(clean(b.text));
+      for (const n of namesOf(b)) names.add(n);
+      return { ...b, role: "skip" };
+    });
+    return { blocks: out, dropped, out: gone, left: findAuthorLeft(out, [...names]) };
+  }
+  function findAuthorLeft(blocks, names = []) {
+    const esc3 = (l) => l.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+    const long = names.filter((n) => !/^[가-힣]{2}$/.test(n)), two = names.filter((n) => /^[가-힣]{2}$/.test(n));
+    const left = [];
+    const nameRe = long.length ? new RegExp(`(?<![\uAC00-\uD7A3A-Za-z])(?:${esc3(long)})(?![A-Za-z])`) : null;
+    const twoShort = two.length ? new RegExp(`(?<![\uAC00-\uD7A3])(?:${esc3(two)})(?![\uAC00-\uD7A3])`) : null;
+    const twoCite = two.length ? new RegExp(`(?:^|[\\s\xB7,(\uFF08])(?:${esc3(two)})\\s*[,\uFF0C\xB7(\uFF08]\\s*(?:[^,\uFF0C]{1,12}[,\uFF0C]\\s*)?[\u300C\u300E\uFF62\u201C"\u3008\u300A]`) : null;
+    const place = /* @__PURE__ */ new Map();
+    {
+      for (const b of blocks) {
+        if (b.role === "skip" || b.role === "blank") continue;
+        const n = clean(b.text).length;
+        if (/^(h[1-4]|abstractHead|abstract|toc|tocHead|abstractEnHead|abstractEn)$/.test(b.role) || n > 120) break;
+        place.set(b, "\uC55E\uBD80\uBD84");
+      }
+      let en = false;
+      for (const b of blocks) {
+        if (b.role === "abstractEnHead") {
+          en = true;
+          continue;
+        }
+        if (!en || b.role === "skip" || b.role === "blank") continue;
+        if (clean(b.text).length >= 100 || /^(keywordsEn|h[1-4])$/.test(b.role)) {
+          en = false;
+          continue;
+        }
+        place.set(b, "\uC601\uBB38\uCD08\uB85D \uC55E");
+      }
+    }
+    const nearName = (b, t) => {
+      if (!place.has(b) || t.length > 80 || SENTENCE.test(t)) return false;
+      if (/^(title|subtitle|titleEn|subtitleEn|titleEn2|subtitleEn2)$/.test(b.role)) return EN_NAMES.test(t) && /^[A-Z]{2,}[\s,]|^[A-Z][A-Za-z'’-]+,/.test(t);
+      return EN_NAMES.test(t) || sureAffil(t) || ORGLINE.test(t);
+    };
+    const why = (t, max) => {
+      const line = t.length <= max && !SENTENCE.test(t) && !/[『「《〈]/.test(t);
+      return MAIL.test(t) ? "\uC804\uC790\uC6B0\uD3B8 \uC8FC\uC18C" : line && ROLE_WORD.test(t) ? "\uC800\uC790 \uD45C\uC2DC" : line && AFFIL.test(t) ? "\uC18C\uC18D\xB7\uC9C1\uC704 \uAF34" : nameRe && nameRe.test(t) || twoCite && twoCite.test(t) || twoShort && max && t.length <= 40 && twoShort.test(t) ? "\uBE80 \uC800\uC790\uC640 \uAC19\uC740 \uC774\uB984" : null;
+    };
+    for (let i = 0; i < blocks.length; i++) {
+      const b = blocks[i];
+      if (b.role === "skip" || b.role === "blank") continue;
+      const t = clean(b.text);
+      if (/^(titleEn2|subtitleEn2)$/.test(b.role) && EN_TAIL.test(b.reason || "") && EN_NAMES.test(t)) {
+        const next = blocks.slice(i + 1).find((x) => x.role !== "blank");
+        if (b.role === "subtitleEn2" || next && EN_TAIL.test(next.reason || "") && ORGLINE.test(clean(next.text))) {
+          left.push({ where: "\uC601\uBB38 \uC81C\uBAA9\uBD80", text: t, why: "\uC774\uB984\uC77C \uC218 \uC788\uC74C" });
+          continue;
+        }
+      }
+      if (AUTHOR.test(b.role)) left.push({ where: "\uC800\uC790\xB7\uC18C\uC18D \uC904", text: t, why: "\uC81C\uBAA9\uC77C \uC218\uB3C4 \uC788\uC5B4 \uB0A8\uAE40" });
+      else if (t && nearName(b, t)) left.push({ where: place.get(b), text: t, why: "\uC774\uB984\xB7\uC18C\uC18D\uC77C \uC218 \uC788\uC74C" });
+      else if (t) {
+        const w = why(t, /^(ref|title|subtitle|h[1-4]|toc|caption)$/.test(b.role) ? 0 : 120);
+        if (w) left.push({ where: b.role === "ref" ? "\uCC38\uACE0\uBB38\uD5CC" : "\uBCF8\uBB38", text: t, why: w });
+      }
+      for (const f of b.footnotes || []) {
+        const x = clean(f.text);
+        const w = x && why(x, 200);
+        if (w) left.push({ where: "\uAC01\uC8FC", text: x, why: w });
+      }
+      for (const x of objectText(b)) {
+        const w = why(x, 200);
+        if (w) left.push({ where: "\uD45C", text: x, why: w });
+      }
+    }
+    return left;
+  }
+  function leftSummary(left) {
+    const cite = left.filter((x) => x.why === "\uBE80 \uC800\uC790\uC640 \uAC19\uC740 \uC774\uB984" && /각주|참고문헌/.test(x.where));
+    const lines = left.filter((x) => !cite.includes(x)).map((x) => `${x.where}: ${x.text.length > 60 ? x.text.slice(0, 60) + "\u2026" : x.text} (${x.why})`);
+    if (cite.length) lines.push(`\uAC01\uC8FC\xB7\uCC38\uACE0\uBB38\uD5CC ${cite.length}\uACF3\uC5D0 \uBE80 \uC800\uC790\uC640 \uAC19\uC740 \uC774\uB984(\uC790\uAE30 \uC778\uC6A9\uC774\uBA74 \uD22C\uACE0 \uADDC\uC815\uC5D0 \uB530\uB77C \uAC00\uB9AC\uC138\uC694)`);
+    return lines;
+  }
 
   // src/structure.js
   var ROLE_GROUP2 = Object.fromEntries(ROLE_DEFS.map((r) => [r.id, r.group]));
@@ -38919,6 +39170,217 @@ Apache License
     return { blocks: [...blocks.slice(0, at), ...items2, ...blocks.slice(at)], added: items2.length - 1, label };
   }
 
+  // src/convert.js
+  function finalizeBlocks(source, j, o, library = null) {
+    const notes = [];
+    let authorLeft = [], authorOut = [];
+    let blocks = source.map((b) => ({ ...b }));
+    if (o.dropAuthor) {
+      const d = dropAuthors(blocks);
+      blocks = d.blocks;
+      authorLeft = d.left;
+      authorOut = d.out;
+      if (d.dropped) notes.push(`\uC800\uC790\xB7\uC18C\uC18D ${d.dropped}\uAC1C \uBB38\uB2E8 \uC81C\uC678(\uC775\uBA85\uD654) \u2014 \uC81C\uBAA9\uC758 \uC77C\uBD80\uAC00 \uC11E\uC600\uC73C\uBA74 \uAD6C\uC870 \uD45C\uC5D0\uC11C \uC5ED\uD560\uC744 \uACE0\uCE58\uC138\uC694`);
+      notes.push("\uC775\uBA85\uD654: \uACB0\uACFC \uD30C\uC77C \uC774\uB984\xB7Word \uBB38\uC11C \uC18D\uC131\xB7\uB85C\uADF8\uC5D0\uB294 \uC6D0\uACE0 \uD30C\uC77C \uC774\uB984\uC744 \uB123\uC9C0 \uC54A\uC74C. \uAC01\uC8FC\xB7\uAC10\uC0AC\uC758 \uAE00\xB7\uADF8\uB9BC \uC18D \uC774\uB984\uACFC \uC18C\uC18D, \uC6D0\uACE0 \uD30C\uC77C \uC790\uCCB4\uC758 \uBB38\uC11C \uC815\uBCF4\uB294 \uC9C1\uC811 \uD655\uC778\uD558\uC138\uC694");
+      if (authorLeft.length) notes.push(`\uC774\uB984\xB7\uC18C\uC18D\uC73C\uB85C \uBCF4\uC774\uB294 \uACF3 ${authorLeft.length}\uACF3\uC774 \uB0A8\uC544 \uC788\uC74C \u2014 \uBBF8\uB9AC\uBCF4\uAE30 \uC704\uC758 \uBAA9\uB85D\uC744 \uBCF4\uACE0 \uAD6C\uC870 \uD45C\uC5D0\uC11C \uC5ED\uD560\uC744 \uACE0\uCE58\uAC70\uB098 \uC6D0\uACE0\uC5D0\uC11C \uC9C0\uC6B0\uC138\uC694`);
+    }
+    if (o.dropAuthor) blocks = blocks.map((b) => b.objects?.length ? { ...b, objects: b.objects.map((x) => x.xml ? { ...x, xml: x.xml.replace(/<hp:shapeComment\b[^>]*\/>|<hp:shapeComment\b[^>]*>[\s\S]*?<\/hp:shapeComment>/g, "") } : x) } : b);
+    if (o.toc !== false) {
+      const t = buildToc(blocks, j);
+      if (t.added) {
+        blocks = t.blocks;
+        notes.push(`\uBAA9\uCC28(\u2018${t.label}\u2019) ${t.added}\uD56D\uBAA9\uC744 \uC7A5 \uC81C\uBAA9\uC5D0\uC11C \uC0DD\uC131 \u2014 \uC6D0\uACE0\uC5D0 \uBAA9\uCC28\uAC00 \uC5C6\uACE0 \uD559\uD68C \uCCB4\uC7AC\uC5D0 \uBAA9\uCC28\uAC00 \uC788\uC74C`);
+      }
+    }
+    if (o.reorder) {
+      const r = reorderSections(blocks, j);
+      blocks = r.blocks;
+      if (r.changed) notes.push(`\uCCB4\uC7AC \uC21C\uC11C \uC7AC\uBC30\uC5F4: ${r.from.join(" \u2192 ")} \u21D2 ${r.to.join(" \u2192 ")}`);
+    }
+    let subst = [];
+    let cite = null;
+    let errata = null;
+    if (o.cite !== "keep") {
+      const unit = j.footnote?.pageUnit || "keep";
+      const sub = applySubstitutions(blocks, j, { pageUnit: unit === "pp." ? "p." : unit, marks: "keep" });
+      blocks = sub.blocks;
+      subst = sub.changes;
+      if (subst.length) notes.push(`\uCABD\uC218 \uD45C\uAE30 \uCE58\uD658 ${subst.reduce((a, c) => a + (c.n || 1), 0)}\uACF3 (${[...new Set(subst.map((c) => c.where))].join(", ")})`);
+      if (o.errata) errata = buildErrata(blocks, j, { library });
+      if (o.cite === "apa" || o.cite === "chicago") {
+        cite = restyleCitations(blocks, o.cite);
+        blocks = cite.blocks;
+        if (errata) {
+          errata.refs.forEach((r) => {
+            r.text = (blocks[r.bi].text || "").trim();
+          });
+          let k = 0;
+          for (const b of blocks) for (const f of [...b.footnotes || []].sort((a, c) => (a.offset ?? 0) - (c.offset ?? 0))) errata.notes[k++].text = f.text || "";
+        }
+        notes.push(`\uC11C\uC9C0 \uD45C\uAE30 ${CITE_STYLES.find((s) => s.id === o.cite).label} \uC591\uC2DD\uC73C\uB85C ${cite.converted}\uACF3 \uBCC0\uD658${cite.unrecognized ? `, \uC778\uC2DD \uBABB \uD55C ${cite.unrecognized}\uACF3\uC740 \uC6D0\uACE0\uB300\uB85C` : ""}`);
+      }
+    } else notes.push("\uC11C\uC9C0\xB7\uCABD\uC218 \uD45C\uAE30\uB294 \uC6D0\uACE0 \uADF8\uB300\uB85C \uB460");
+    if (o.errata && !errata) errata = buildErrata(blocks, j, { library });
+    if (errata) {
+      const s = errata.summary;
+      notes.push(`\uC815\uC624\uD45C: \uAC01\uC8FC ${s.footnotes}\uAC1C \uC911 \uCC38\uACE0\uBB38\uD5CC\uC5D0 \uC5C6\uB294 \uC778\uC6A9 ${s.noRef}, \uC591\uC2DD \uC5B4\uAE0B\uB0A8 ${s.formatBad} \xB7 \uCC38\uACE0\uBB38\uD5CC ${s.refs}\uAC1C \uC911 \uC778\uC6A9\uB418\uC9C0 \uC54A\uC74C ${s.uncited}, \uC591\uC2DD \uC5B4\uAE0B\uB0A8 ${s.refFormatBad}`);
+    }
+    const bl = applyBlanks(blocks, j, { keepSourceBlanks: o.keepSourceBlanks });
+    blocks = bl.blocks;
+    if (bl.dropped) notes.push(`\uC6D0\uACE0\uC758 \uBE48 \uC904 ${bl.dropped}\uAC1C \uC81C\uAC70`);
+    if (bl.inserted) notes.push(`\uD559\uD68C \uADDC\uCE59\uC5D0 \uB530\uB978 \uBE48 \uC904 ${bl.inserted}\uAC1C \uC0BD\uC785`);
+    if (j.pageBreakBefore) {
+      for (const b of blocks) if (j.pageBreakBefore.includes(b.role)) b.pageBreakBefore = true;
+    }
+    return { blocks, notes, subst, cite, errata, authorLeft, authorOut };
+  }
+  async function convertManuscript({ m, blocks: source, journal: j, templateBytes: templateBytes2, options, library = null }) {
+    const anon = !!options.dropAuthor;
+    const { blocks, notes, subst, cite, errata, authorLeft, authorOut } = finalizeBlocks(source, j, options, library);
+    const res = await buildDocument({ journal: j, templateBytes: templateBytes2, blocks });
+    let lint = [];
+    try {
+      lint = (await lintHwpx(res.hwpx)).errors;
+    } catch (e) {
+      console.warn(e);
+      lint = ["\uC800\uC7A5 \uD30C\uC77C\uC758 \uAD6C\uC870\uB97C \uC810\uAC80\uD558\uC9C0 \uBABB\uD568"];
+    }
+    res.steps.unshift(...(m.parsed.warnings || []).map((w) => ({ t: 0, msg: `\uC6D0\uACE0 \uC77D\uAE30: ${w}`, kind: "warn" })));
+    res.meta = { name: m.name, journalId: j.id, journal: j.journal, anon };
+    res.steps.unshift({ t: 0, msg: `\uC6D0\uACE0 ${anon ? "(\uC775\uBA85\uD654 \u2014 \uD30C\uC77C \uC774\uB984 \uC228\uAE40)" : `\u2018${m.name}\u2019`} (${m.parsed.format}) \u2192 ${j.journal} (${j.society})`, kind: "info" });
+    res.steps.push(...lint.map((x) => ({ t: res.elapsed, msg: `\uC800\uC7A5 \uD30C\uC77C \uAD6C\uC870 \uC810\uAC80: ${x}`, kind: "warn" })));
+    res.lint = lint;
+    res.authorLeft = leftSummary(authorLeft);
+    res.authorOut = authorOut;
+    res.blocks = blocks;
+    res.checklist = checklist(blocks, j).map((c) => anon && c.warn && /^익명화 확인/.test(c.text) ? { ...c, text: "\uC775\uBA85\uD654 \uD655\uC778: \uC800\uC790\uB85C \uBCF4\uC774\uB294 \uC904\uC774 \uB0A8\uC544 \uC788\uC74C \u2014 \uACB0\uACFC \uC704\uC758 \uBAA9\uB85D\uC744 \uBCF4\uC138\uC694" } : c);
+    res.notes = notes;
+    res.subst = subst;
+    res.cite = cite;
+    res.errata = errata;
+    const roles = {};
+    for (const b of blocks) if (b.role !== "blank" && b.role !== "skip") roles[b.role] = (roles[b.role] || 0) + 1;
+    res.stats = { ...res.stats || {}, roles };
+    res.logText = [`\uD22C\uACE0\uD2C0 \uBCC0\uD658 \uB85C\uADF8 \u2014 ${(/* @__PURE__ */ new Date()).toLocaleString("ko-KR")}`, ...notes.map((n) => `\xB7 ${n}`), ...res.steps.map((s) => `[${String(s.t).padStart(5)} ms] ${s.kind === "warn" ? "\u25B3 " : ""}${s.msg}`), "", "\uD22C\uACE0 \uC804 \uD655\uC778:", ...res.checklist.map((c) => `${c.ok ? "\u25CF" : c.warn ? "\u25B2" : "\u25CB"} ${c.text}`)].join("\n");
+    return res;
+  }
+  var redCount = (r) => r && r.stats && r.stats.red ? (r.stats.red.paras || 0) + (r.stats.red.footnotes || 0) : 0;
+  var redText = (r) => {
+    const x = r && r.stats && r.stats.red || {};
+    return `\uBD89\uC740 \uAE00\uC790 ${redCount(r)}\uACF3${x.paras && x.footnotes ? `(\uCC38\uACE0\uBB38\uD5CC ${x.paras} \xB7 \uAC01\uC8FC ${x.footnotes})` : x.paras ? "(\uCC38\uACE0\uBB38\uD5CC)" : "(\uAC01\uC8FC)"}`;
+  };
+  var stripRed = (blocks) => blocks.map((b) => {
+    const c = { ...b };
+    delete c.flag;
+    if (b.footnotes) c.footnotes = b.footnotes.map((f) => {
+      const g = { ...f };
+      delete g.flag;
+      return g;
+    });
+    return c;
+  });
+
+  // src/batch.js
+  var import_jszip5 = __toESM(require_jszip_min(), 1);
+  var MAX_BATCH = 50;
+  var MAX_BATCH_BYTES = 400 * 1024 * 1024;
+  var LEVELS = { fail: "\uBCC0\uD658 \uBABB \uD568", must: "\uC190\uBCFC \uACF3 \uC788\uC74C", note: "\uD655\uC778\uD560 \uACF3 \uC788\uC74C", ok: "\uAC78\uB9B0 \uAC83 \uC5C6\uC74C" };
+  var clean2 = (s) => String(s || "").replace(/[\u0000-\u001f\u007f\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().normalize("NFC");
+  function batchName({ name, no, journal: journal2, anon }) {
+    const base = anon ? "\uC2EC\uC0AC\uC6A9\uC6D0\uACE0" : clean2(String(name || "").replace(/\.[^.]+$/, "")) || "\uC6D0\uACE0";
+    return `${base}_${clean2(journal2) || "\uD559\uD68C"}${anon ? `_${String(no).padStart(2, "0")}` : ""}`;
+  }
+  function uniqueName(base, used) {
+    const key = (s) => s.normalize("NFC").toLowerCase();
+    let n = base;
+    for (let k = 2; used.has(key(n)); k++) n = `${base} (${k})`;
+    used.add(key(n));
+    return n;
+  }
+  function reviewResult(res, m, j) {
+    const must = [], note = [];
+    const c = m.parsed.counts || {};
+    if (c.objectsLost) must.push(`\uC62E\uAE30\uC9C0 \uBABB\uD55C \uD45C\xB7\uADF8\uB9BC\xB7\uC218\uC2DD ${c.objectsLost}\uAC1C \u2014 \uD55C\uAE00\uC5D0\uC11C \uC9C1\uC811 \uB123\uAE30`);
+    if (res.lint?.length) must.push(`\uC800\uC7A5 \uD30C\uC77C \uAD6C\uC870 \uBB38\uC81C ${res.lint.length}\uAC74 \u2014 \uD55C\uAE00\uC5D0\uC11C \uC5F4\uB9AC\uB294\uC9C0 \uD655\uC778`);
+    if (res.authorLeft?.length) must.push(`\uC774\uB984\xB7\uC18C\uC18D\uC73C\uB85C \uBCF4\uC774\uB294 \uACF3\uC774 \uB0A8\uC74C ${res.authorLeft.length}\uAC74`);
+    const lostNow = (res.steps || []).filter((x) => x.kind === "warn" && !/^원고 읽기:/.test(x.msg) && /옮기지 못함|손실 보고/.test(x.msg)).length;
+    if (lostNow) must.push(`\uACB0\uACFC\uC5D0 \uC62E\uAE30\uC9C0 \uBABB\uD55C \uB0B4\uC6A9\uC774 \uC788\uC74C \u2014 \uC6D0\uACE0\uB97C \uC5F4\uC5B4 \u2018\uACFC\uC815\u2019 \uD0ED\uC5D0\uC11C \uBCF4\uAE30`);
+    const missing = (res.checklist || []).filter((x) => !x.ok && !x.warn && !/^분량/.test(x.text)).map((x) => x.text.replace(/\s*\(.*$/s, ""));
+    if (missing.length) must.push(`\uCC3E\uC9C0 \uBABB\uD568: ${missing.join(", ")}`);
+    if (!res.meta?.anon && (res.checklist || []).some((x) => x.warn)) note.push("\uC800\uC790\xB7\uC18C\uC18D\uC774 \uB4E4\uC5B4 \uC788\uC74C(\uC2EC\uC0AC\uC6A9\uC774\uBA74 \uC124\uC815\uC5D0\uC11C \uC81C\uC678)");
+    const est = estimateLength(res.blocks || []);
+    const lc = lengthCheck(j, est, res.pages);
+    if (lc && lc.over > 0) must.push(`\uBD84\uB7C9 ${lc.over.toLocaleString()}${lc.unit} \uCD08\uACFC(\uADDC\uC815 ${lc.max.toLocaleString()}${lc.unit})`);
+    else if (lc && lc.unit === "\uCABD" && lc.cur > lc.max * 0.85) note.push(`\uCABD\uC218\uAC00 \uADDC\uC815(${lc.max}\uCABD)\uC5D0 \uAC00\uAE4C\uC6C0 \u2014 \uD55C\uAE00\uC5D0\uC11C \uCABD\uC218 \uD655\uC778`);
+    if (res.authorOut?.length) note.push(`\uC800\uC790\xB7\uC18C\uC18D ${res.authorOut.length}\uC904 \uBE8C \u2014 \u2018\uC5F4\uAE30\u2019\uB85C \uD655\uC778`);
+    const s = res.errata?.summary;
+    if (s) {
+      if (s.noRef) note.push(`\uCC38\uACE0\uBB38\uD5CC\uC5D0 \uC5C6\uB294 \uC778\uC6A9 ${s.noRef}`);
+      if (s.uncited) note.push(`\uC778\uC6A9\uB418\uC9C0 \uC54A\uC740 \uCC38\uACE0\uBB38\uD5CC ${s.uncited}`);
+      if (s.formatBad || s.refFormatBad) note.push(`\uC11C\uC9C0 \uC591\uC2DD \uC5B4\uAE0B\uB0A8 ${(s.formatBad || 0) + (s.refFormatBad || 0)}`);
+    }
+    if (c.tables || c.pictures) note.push(`${[c.tables ? `\uD45C ${c.tables}` : null, c.pictures ? `\uADF8\uB9BC ${c.pictures}` : null].filter(Boolean).join("\xB7")} \uC62E\uAE40 \u2014 \uC790\uB9AC \uD655\uC778`);
+    const warns = (res.steps || []).filter((x) => x.kind === "warn" && !/^저장 파일 구조 점검|표 \d+개·그림 \d+개를 옮깁니다/.test(x.msg)).length;
+    if (warns) note.push(`\uADF8 \uBC16\uC758 \uC8FC\uC758 ${warns}\uAC74 \u2014 \u2018\uC5F4\uAE30\u2019 \uB4A4 \u2018\uACFC\uC815\u2019 \uD0ED`);
+    return { level: must.length ? "must" : note.length ? "note" : "ok", must, note, pages: res.pages, sheets: est.sheets, limit: lc ? `${lc.max.toLocaleString()}${lc.unit}` : "" };
+  }
+  var cell = (v) => {
+    let s = String(v ?? "");
+    if (/^\s*[=+\-@]/.test(s)) s = `'${s}`;
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  function resultCsv(rows) {
+    const head = ["\uBC88\uD638", "\uC6D0\uACE0", "\uC0C1\uD0DC", "\uC800\uC7A5 \uD30C\uC77C", "\uCABD(\uBBF8\uB9AC\uBCF4\uAE30)", "200\uC790 \uC6D0\uACE0\uC9C0(\uB9E4)", "\uADDC\uC815 \uBD84\uB7C9", "\uC190\uBCFC \uACF3", "\uD655\uC778\uD560 \uACF3"];
+    const lines = rows.map((r) => [r.no, r.name, LEVELS[r.level] || r.status || "", r.file || "", r.pages ?? "", r.sheets ?? "", r.limit || "", (r.must || []).join(" / "), (r.note || []).join(" / ")]);
+    return new TextEncoder().encode("\uFEFF" + [head, ...lines].map((l) => l.map(cell).join(",")).join("\r\n") + "\r\n");
+  }
+  async function zipFiles(entries) {
+    const z = new import_jszip5.default();
+    for (const e of entries) z.file(e.name, e.data, { createFolders: false });
+    return z.generateAsync({ type: "uint8array", compression: "DEFLATE", compressionOptions: { level: 1 } });
+  }
+
+  // src/links.js
+  var safeUrl = (u) => {
+    if (typeof u !== "string" || u.length > 2048 || /[\s\\"'<>\u0000-\u001f]/.test(u)) return "";
+    try {
+      const x = new URL(u);
+      if (!/^https?:$/.test(x.protocol) || x.username || x.password || !/^[a-z0-9.-]+$/i.test(x.hostname) || !x.hostname.includes(".")) return "";
+      const labels = x.hostname.replace(/\.$/, "").split(".");
+      if (labels.length < 2 || !labels.every((l) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(l))) return "";
+      return x.href;
+    } catch {
+      return "";
+    }
+  };
+  var URL_RUN = /https?:\/\/[A-Za-z0-9\-._~:/?#[\]@!$&()*+,;=%]+/g;
+  var count = (s, ch) => s.split(ch).length - 1;
+  var trimUrl = (u) => {
+    for (; ; ) {
+      const c = u.at(-1);
+      if (".,;:!?([*".includes(c) || c === ")" && count(u, ")") > count(u, "(") || c === "]" && count(u, "]") > count(u, "[")) u = u.slice(0, -1);
+      else if (count(u, "(") > count(u, ")")) u = u.slice(0, u.lastIndexOf("("));
+      else if (count(u, "[") > count(u, "]")) u = u.slice(0, u.lastIndexOf("["));
+      else return u;
+    }
+  };
+  var sourceParts = (s) => {
+    if (typeof s !== "string") return [];
+    const out = [];
+    let last = 0;
+    for (const m of s.matchAll(URL_RUN)) {
+      const raw = trimUrl(m[0]);
+      const href = safeUrl(raw);
+      if (!href) continue;
+      if (m.index > last) out.push(s.slice(last, m.index));
+      out.push({ url: href, text: raw });
+      last = m.index + raw.length;
+    }
+    if (last < s.length) out.push(s.slice(last));
+    return out;
+  };
+  var hasLink = (parts) => parts.some((p) => typeof p === "object");
+
   // src/app.js
   var $ = (sel, el = document) => el.querySelector(sel);
   var h = (tag, attrs = {}, ...kids2) => {
@@ -39074,6 +39536,8 @@ Apache License
     area: AREAS.some((a) => a.id === lsGet(LS.area, "")) ? lsGet(LS.area, "") : "",
     result: null,
     dirty: false,
+    batch: null,
+    // 일괄 변환 목록 { items, seq, open, running, stop } — 없으면 한 편 작업
     library: null,
     // 서재 문헌 목록(불러온 것만, 저장하지 않음)
     options: Object.assign({ cite: "journal", reorder: true, keepSourceBlanks: false, dropAuthor: false, errata: true, toc: true }, lsGet(LS.opts, {}))
@@ -39137,6 +39601,8 @@ Apache License
     }
   }
   function loadJournals() {
+    state.rev = (state.rev || 0) + 1;
+    if (state.result) state.dirty = true;
     const raw = lsGet(LS.journals, []);
     const custom = (Array.isArray(raw) ? raw : []).map(sanitizeJournal).filter(Boolean);
     const builtin = JOURNALS.filter((j) => !custom.some((c) => c.id === j.id));
@@ -39201,6 +39667,12 @@ Apache License
   var cleanLayout = (x) => typeof x === "string" ? x.replace(/\s*[—–-]\s*일반 양식[^,;·]*?(적용|$)/g, "").replace(/\s*\((바탕틀|예시 hwp|샘플)\)/g, "").replace(/^바탕틀 스타일$/, "\uD559\uD68C \uC591\uC2DD\uC758 \uC2A4\uD0C0\uC77C") : x;
   var cleanSource = (x) => typeof x === "string" ? x.replace(/\(견본화\)/g, "") : x;
   function setStatus(text, cls) {
+    state.said = { text, cls };
+    const bs = $("#batch-status");
+    if (bs) {
+      bs.textContent = text;
+      bs.className = `batch-status ${cls || ""}`;
+    }
     $("#status-text").textContent = text;
     $("#status").className = "mast-status " + (cls || "");
     const d = $("#mdot");
@@ -39265,6 +39737,7 @@ Apache License
     ({ convert: renderConvert, journal: renderJournal, schedule: renderSchedule, manage: renderManage, help: renderHelp })[state.view](main);
   }
   function renderConvert(main) {
+    if (state.batch && state.batch.open === null) return renderBatch(main);
     const j = journal();
     const m = state.manuscript;
     const o = state.options;
@@ -39294,16 +39767,14 @@ Apache License
     main.append(h(
       "div",
       { class: "topbar" },
+      state.batch ? h("button", { class: "btn ghost back", onclick: closeItem }, "\u2190 \uBAA9\uB85D\uC73C\uB85C") : null,
       h("h1", {}, m ? m.name : "\uC6D0\uACE0 \uBCC0\uD658"),
       h("span", { class: "sub" }, j ? `\u2192 ${j.journal}` : "\uD22C\uACE0\uCC98\uB97C \uBA3C\uC800 \uACE0\uB974\uC138\uC694"),
       h("span", { class: "grow" }),
       h("div", { class: "acts" }, setWrap, applyBtn, saveWrap)
     ));
     if (!m) {
-      const input = h("input", { type: "file", accept: touch() ? null : ".hwp,.hwpx,.hml,.docx,.txt,.md", "aria-label": "\uC6D0\uACE0 \uD30C\uC77C", onchange: (e) => {
-        const f = e.target.files[0];
-        if (f) openFile(f);
-      } });
+      const input = h("input", { type: "file", accept: touch() ? null : ".hwp,.hwpx,.hml,.docx,.txt,.md", multiple: "", "aria-label": "\uC6D0\uACE0 \uD30C\uC77C", onchange: (e) => takeFiles(e.target.files) });
       if (!j && !lsGet(LS.welcomed, false)) main.append(h(
         "section",
         { class: "welcome", "aria-label": "\uCC98\uC74C \uC0AC\uC6A9 \uC548\uB0B4" },
@@ -39328,7 +39799,7 @@ Apache License
             input.click();
           }
         } },
-        h("div", {}, art("empty", "dz-art"), h("strong", {}, touch() ? "\uC6D0\uACE0 \uD30C\uC77C\uC744 \uACE0\uB974\uC138\uC694" : "\uC6D0\uACE0 \uD30C\uC77C\uC744 \uC774 \uD654\uBA74\uC5D0 \uB04C\uC5B4\uB2E4 \uB193\uC73C\uC138\uC694"), h("p", {}, touch() ? "HWP \xB7 HWPX \xB7 DOCX \xB7 TXT \xB7 MD \u2014 \uD30C\uC77C \uC571\xB7\uB4DC\uB77C\uC774\uBE0C\uC5D0\uC11C \uACE0\uB974\uBA74 \uBC14\uB85C \uC5F4\uB9AC\uACE0, \u2018\uC801\uC6A9\u2019\uC744 \uB204\uB974\uBA74 \uD559\uD68C \uC591\uC2DD\uC774 \uC785\uD600\uC9C4 \uACB0\uACFC\uB97C \uC800\uC7A5 \uC804\uC5D0 \uBBF8\uB9AC \uBD05\uB2C8\uB2E4." : "HWP \xB7 HWPX \xB7 DOCX \xB7 TXT \xB7 MD \u2014 \uB193\uB294 \uC989\uC2DC \uC5F4\uB9AC\uACE0, \u2018\uC801\uC6A9\u2019\uC744 \uB204\uB974\uBA74 \uD559\uD68C \uC591\uC2DD\uC774 \uC785\uD600\uC9C4 \uACB0\uACFC\uB97C \uC800\uC7A5 \uC804\uC5D0 \uBBF8\uB9AC \uBD05\uB2C8\uB2E4."), h("span", { class: touch() ? "btn" : "btn ghost" }, "\uD30C\uC77C \uC120\uD0DD"), input)
+        h("div", {}, art("empty", "dz-art"), h("strong", {}, touch() ? "\uC6D0\uACE0 \uD30C\uC77C\uC744 \uACE0\uB974\uC138\uC694" : "\uC6D0\uACE0 \uD30C\uC77C\uC744 \uC774 \uD654\uBA74\uC5D0 \uB04C\uC5B4\uB2E4 \uB193\uC73C\uC138\uC694"), h("p", {}, touch() ? "HWP \xB7 HWPX \xB7 DOCX \xB7 TXT \xB7 MD \u2014 \uD30C\uC77C \uC571\xB7\uB4DC\uB77C\uC774\uBE0C\uC5D0\uC11C \uACE0\uB974\uBA74 \uBC14\uB85C \uC5F4\uB9AC\uACE0, \u2018\uC801\uC6A9\u2019\uC744 \uB204\uB974\uBA74 \uD559\uD68C \uC591\uC2DD\uC774 \uC785\uD600\uC9C4 \uACB0\uACFC\uB97C \uC800\uC7A5 \uC804\uC5D0 \uBBF8\uB9AC \uBD05\uB2C8\uB2E4." : "HWP \xB7 HWPX \xB7 DOCX \xB7 TXT \xB7 MD \u2014 \uB193\uB294 \uC989\uC2DC \uC5F4\uB9AC\uACE0, \u2018\uC801\uC6A9\u2019\uC744 \uB204\uB974\uBA74 \uD559\uD68C \uC591\uC2DD\uC774 \uC785\uD600\uC9C4 \uACB0\uACFC\uB97C \uC800\uC7A5 \uC804\uC5D0 \uBBF8\uB9AC \uBD05\uB2C8\uB2E4."), h("p", {}, h("b", {}, "\uC5EC\uB7EC \uD3B8\uC744 \uD55C\uAEBC\uBC88\uC5D0 \uB123\uC73C\uBA74 \uC77C\uAD04 \uBCC0\uD658"), " \u2014 \uAC19\uC740 \uD559\uD68C \uC591\uC2DD\uC73C\uB85C \uBAA8\uB450 \uBC14\uAFB8\uACE0, \uC190\uBCFC \uC6D0\uACE0\uC640 \uAE4C\uB2ED\uC744 \uD45C\uB85C \uBCF4\uC5EC \uC90D\uB2C8\uB2E4."), h("span", { class: touch() ? "btn" : "btn ghost" }, "\uD30C\uC77C \uC120\uD0DD"), input)
       );
       main.append(dz);
       main.append(h("p", { class: "hero", style: "margin-top:18px" }, h("b", {}, "\uC6D0\uACE0 \uB0B4\uC6A9\uC740 \uBC14\uAFB8\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."), " \uD559\uD68C \uBC14\uD0D5\uD2C0\uC758 \uAE00\uAF34\xB7\uD06C\uAE30\xB7\uC904\uAC04\uACA9\xB7\uC5EC\uBC31\xB7\uAC01\uC8FC \uC124\uC815\uC744 \uBB3C\uB824\uBC1B\uACE0, \uCCB4\uC7AC \uC21C\uC11C\uC640 \uCABD\uC218\xB7\uCABD\uC218 \uBC94\uC704 \uAE30\uD638\xB7\uB0AB\uD45C\xB7\uC11C\uC9C0 \uD45C\uAE30\uB9CC \uAC01\uC8FC\uC640 \uCC38\uACE0\uBB38\uD5CC\uC5D0\uC11C \uADDC\uCE59\uB300\uB85C \uB9DE\uCDA5\uB2C8\uB2E4. \uD45C\xB7\uADF8\uB9BC\uC740 \uCE78 \uC548\xB7\uCEA1\uC158\uC758 \uAC01\uC8FC\uAE4C\uC9C0 \uADF8\uB300\uB85C \uC62E\uAE41\uB2C8\uB2E4. AI\uB294 \uC4F0\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."));
@@ -39345,7 +39816,7 @@ Apache License
       m.parsed.counts.pictures ? h("span", { class: "tag" }, `\uADF8\uB9BC ${m.parsed.counts.pictures}`) : null,
       m.parsed.counts.objectsLost ? h("span", { class: "tag warn" }, `\uC62E\uAE30\uC9C0 \uBABB\uD55C \uD45C\xB7\uADF8\uB9BC\xB7\uC218\uC2DD ${m.parsed.counts.objectsLost}`) : null
     );
-    left.append(h("div", { class: "pane-h" }, "\uC6D0\uACE0 \uAD6C\uC870", h("span", { class: "grow" }), info, h("button", { class: "btn ghost sm", onclick: () => {
+    left.append(h("div", { class: "pane-h" }, "\uC6D0\uACE0 \uAD6C\uC870", h("span", { class: "grow" }), info, state.batch ? null : h("button", { class: "btn ghost sm", onclick: () => {
       state.manuscript = null;
       state.blocks = null;
       state.result = null;
@@ -39371,6 +39842,9 @@ Apache License
       h("button", { class: "btn sm", disabled: state.dirty ? "" : null, onclick: () => saveResult("hwp", { plain: true }) }, "\uBD89\uC740 \uD45C\uC2DC \uC5C6\uC774 \uC800\uC7A5")
     ));
     if (state.result && m.parsed.counts.objectsLost && state.tab !== "log") rb.append(h("div", { class: "read-note lost", role: "note" }, h("b", {}, `\uC6D0\uACE0\uC5D0\uC11C \uC62E\uAE30\uC9C0 \uBABB\uD55C \uAC83 ${m.parsed.counts.objectsLost}\uAC1C`), " \u2014 \uD55C\uAE00\uC5D0\uC11C \uC9C1\uC811 \uB123\uC5B4\uC57C \uD569\uB2C8\uB2E4. \uB0B4\uC6A9\uC740 \u2018\uC6D0\uACE0 \uAD6C\uC870\u2019 \uB9E8 \uC704\uC5D0 \uC788\uC2B5\uB2C8\uB2E4."));
+    if (state.result?.authorLeft?.length && state.tab !== "log") rb.append(h("div", { class: "read-note lost", role: "note" }, h("b", {}, "\uC774\uB984\xB7\uC18C\uC18D\uC73C\uB85C \uBCF4\uC774\uB294 \uACF3\uC774 \uB0A8\uC544 \uC788\uC2B5\uB2C8\uB2E4"), " \u2014 \u2018\uC6D0\uACE0 \uAD6C\uC870\u2019\uC5D0\uC11C \uC5ED\uD560\uC744 \uC800\uC790\xB7\uC18C\uC18D\uC774\uB098 \uC81C\uC678\uB85C \uBC14\uAFBC \uB4A4 \uB2E4\uC2DC \uC801\uC6A9\uD558\uAC70\uB098, \uC6D0\uACE0\uC5D0\uC11C \uC9C0\uC6B0\uC138\uC694.", h("ul", {}, ...state.result.authorLeft.map((x) => h("li", {}, x)))));
+    if (state.result?.meta?.anon && state.tab !== "log") rb.append(h("div", { class: "read-note", role: "note" }, h("b", {}, state.result.authorOut?.length ? `\uC800\uC790\xB7\uC18C\uC18D\uC73C\uB85C \uBCF4\uACE0 \uBE80 \uC904 ${state.result.authorOut.length}\uAC1C` : "\uC800\uC790\xB7\uC18C\uC18D\uC73C\uB85C \uBE80 \uC904\uC774 \uC5C6\uC2B5\uB2C8\uB2E4"), " \u2014 \uC81C\uBAA9\uC774\uB098 \uBCF8\uBB38\uC774 \uC11E\uC600\uC73C\uBA74 \u2018\uC6D0\uACE0 \uAD6C\uC870\u2019\uC5D0\uC11C \uC5ED\uD560\uC744 \uACE0\uCE58\uACE0 \uB2E4\uC2DC \uC801\uC6A9\uD558\uC138\uC694. \uADDC\uCE59\uC73C\uB85C \uCC3E\uC9C0 \uBABB\uD55C \uC774\uB984\uC774 \uC788\uC744 \uC218 \uC788\uC73C\uB2C8 \uC800\uC7A5\uD55C \uB4A4 \uB208\uC73C\uB85C \uD55C \uBC88 \uB354 \uBCF4\uC138\uC694.", state.result.authorOut?.length ? h("ul", {}, ...state.result.authorOut.map((x) => h("li", {}, x.length > 120 ? `${x.slice(0, 120)}\u2026` : x))) : null));
+    if (state.result?.lint?.length && state.tab !== "log") rb.append(h("div", { class: "read-note lost", role: "note" }, h("b", {}, "\uC800\uC7A5 \uD30C\uC77C \uAD6C\uC870 \uC810\uAC80\uC5D0\uC11C \uBB38\uC81C\uAC00 \uB098\uC654\uC2B5\uB2C8\uB2E4"), " \u2014 \uD55C\uAE00\uC5D0\uC11C \uC5F4\uB9AC\uC9C0 \uC54A\uAC70\uB098 \uD45C\uAC00 \uC5B4\uAE0B\uB0A0 \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uC800\uC7A5\uD55C \uB4A4 \uAF2D \uD55C\uAE00\uC5D0\uC11C \uC5F4\uC5B4 \uBCF4\uC138\uC694.", h("ul", {}, ...state.result.lint.slice(0, 8).map((x) => h("li", {}, x)))));
     if (!state.result) rb.append(h("div", { class: "placeholder" }, h("div", {}, h("b", {}, "\uC801\uC6A9"), "\uC744 \uB204\uB974\uBA74 ", j ? `${j.journal} \uC591\uC2DD` : "\uD559\uD68C \uC591\uC2DD", "\uC774 \uC785\uD600\uC9C4 \uCABD\uC744 \uC5EC\uAE30\uC5D0\uC11C \uBBF8\uB9AC \uBCF4\uACE0, \uBC14\uB010 \uB0B4\uC6A9\uC744 \uD655\uC778\uD55C \uB4A4 \uC800\uC7A5\uD569\uB2C8\uB2E4.")));
     else if (state.tab === "preview") {
       const r = state.result;
@@ -39451,6 +39925,7 @@ Apache License
           b.role = e.target.value;
           b.auto = false;
           b.reason = "\uC9C1\uC811 \uC9C0\uC815";
+          keepRole(state.manuscript, b);
           state.dirty = !!state.result;
           render();
         } },
@@ -39463,6 +39938,11 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
     tbl.append(tb);
     el.append(h("div", { class: "struct" }, tbl));
     el.append(h("div", { class: "row small muted", style: "margin-top:8px" }, h("button", { class: "btn ghost sm", onclick: () => {
+      const m = state.manuscript;
+      if (m?.manual?.size) {
+        m.manual.clear();
+        m.rolesVer = (m.rolesVer || 0) + 1;
+      }
       recompute(true);
       render();
     } }, "\uC5ED\uD560 \uB2E4\uC2DC \uC778\uC2DD"), "\uC798\uBABB \uC7A1\uD78C \uC5ED\uD560\uC740 \uBAA9\uB85D\uC5D0\uC11C \uBC14\uAFBC \uB4A4 \u2018\uB2E4\uC2DC \uC801\uC6A9\u2019\uC744 \uB204\uB974\uC138\uC694."));
@@ -39593,7 +40073,7 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
       try {
         if (f.size > 5 * 1024 * 1024) throw new Error("5 MB\uB97C \uB118\uC2B5\uB2C8\uB2E4.");
         const lib = parseLibrary(await f.text());
-        state.library = { items: lib.items, name: f.name };
+        state.library = { items: lib.items, name: f.name, at: Date.now() };
         state.dirty = !!state.result;
         setStatus(`\uC11C\uC7AC \uBB38\uD5CC ${lib.items.length}\uAC74 \uBD88\uB7EC\uC634${lib.dropped ? ` (\uB4A4 ${lib.dropped}\uAC74\uC740 \uBC84\uB9BC)` : ""} \u2014 \u2018\uB2E4\uC2DC \uC801\uC6A9\u2019\uD558\uBA74 \uC815\uC624\uD45C \uB300\uC870\uC5D0 \uC501\uB2C8\uB2E4`, "ready");
       } catch (e) {
@@ -39683,7 +40163,7 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
       if (file.size > 64 * 1024 * 1024) throw new Error("\uC6D0\uACE0 \uD30C\uC77C\uC774 64 MB\uB97C \uB118\uC2B5\uB2C8\uB2E4. \uADF8\uB9BC\uC744 \uBE7C\uACE0 \uB2E4\uC2DC \uC800\uC7A5\uD574 \uC8FC\uC138\uC694.");
       const bytes = new Uint8Array(await file.arrayBuffer());
       const parsed = await parseManuscript(file.name, bytes);
-      manuscript = { name: file.name, parsed };
+      manuscript = { name: file.name, parsed, size: file.size, lastModified: file.lastModified };
     } catch (e) {
       manuscript = { name: file.name, parsed: { format: "?", paragraphs: [], warnings: [], counts: {} }, error: String(e.message || e) };
     }
@@ -39694,6 +40174,22 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
     recompute(true);
     render();
   }
+  function keepRole(m, b) {
+    if (!m || b.src === void 0) return;
+    (m.manual || (m.manual = /* @__PURE__ */ new Map())).set(b.src, b.role);
+    m.rolesVer = (m.rolesVer || 0) + 1;
+  }
+  function rolesOf(m, j) {
+    const bs = recognize(m.parsed.paragraphs, j);
+    if (m.manual?.size) {
+      for (const b of bs) if (b.role !== "blank" && m.manual.has(b.src)) {
+        b.role = m.manual.get(b.src);
+        b.auto = false;
+        b.reason = "\uC9C1\uC811 \uC9C0\uC815";
+      }
+    }
+    return bs;
+  }
   function recompute(reRecognize = false) {
     const j = journal();
     const m = state.manuscript;
@@ -39701,101 +40197,26 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
       state.blocks = null;
       return;
     }
-    if (reRecognize || !state.baseBlocks) state.baseBlocks = recognize(m.parsed.paragraphs, j);
+    if (reRecognize || !state.baseBlocks) state.baseBlocks = rolesOf(m, j);
     state.blocks = state.baseBlocks.map((b) => ({ ...b }));
     state.result = null;
     state.dirty = false;
   }
-  function finalizeBlocks() {
-    const j = journal();
-    const o = state.options;
-    const notes = [];
-    let blocks = state.blocks.map((b) => ({ ...b }));
-    if (o.dropAuthor) {
-      const nameRuns = [];
-      blocks.forEach((b, i) => {
-        if (b.auto && b.role === "author" && /이름 형태/.test(b.reason || "")) {
-          const prev = nameRuns[nameRuns.length - 1];
-          if (prev && prev.end === i - 1) prev.end = i;
-          else nameRuns.push({ start: i, end: i });
-        }
-      });
-      const ambiguous = /* @__PURE__ */ new Set();
-      for (const r of nameRuns) if (r.end > r.start) for (let i = r.start; i < r.end; i++) ambiguous.add(i);
-      const isAuthorBlock = (b) => /^(author|affiliation|authorEn)$/.test(b.role) && (!b.auto || /이름 형태|별표 소속|영문 이름/.test(b.reason || "")) && !ambiguous.has(blocks.indexOf(b));
-      const kept = blocks.filter((b) => /^(author|affiliation|authorEn)$/.test(b.role) && !isAuthorBlock(b)).length;
-      const n = blocks.filter(isAuthorBlock).length;
-      blocks = blocks.map((b) => isAuthorBlock(b) ? { ...b, role: "skip" } : b);
-      if (n) notes.push(`\uC800\uC790\xB7\uC18C\uC18D ${n}\uAC1C \uBB38\uB2E8 \uC81C\uC678(\uC775\uBA85\uD654) \u2014 \uC81C\uBAA9\uC758 \uC77C\uBD80\uAC00 \uC11E\uC600\uC73C\uBA74 \uAD6C\uC870 \uD45C\uC5D0\uC11C \uC5ED\uD560\uC744 \uACE0\uCE58\uC138\uC694`);
-      notes.push("\uC775\uBA85\uD654: \uACB0\uACFC \uD30C\uC77C \uC774\uB984\xB7Word \uBB38\uC11C \uC18D\uC131\xB7\uB85C\uADF8\uC5D0\uB294 \uC6D0\uACE0 \uD30C\uC77C \uC774\uB984\uC744 \uB123\uC9C0 \uC54A\uC74C. \uAC01\uC8FC\xB7\uAC10\uC0AC\uC758 \uAE00\xB7\uADF8\uB9BC \uC18D \uC774\uB984\uACFC \uC18C\uC18D, \uC6D0\uACE0 \uD30C\uC77C \uC790\uCCB4\uC758 \uBB38\uC11C \uC815\uBCF4\uB294 \uC9C1\uC811 \uD655\uC778\uD558\uC138\uC694");
-      if (kept) notes.push(`\uC800\uC790\uB85C \uCD94\uC815\uB9CC \uB41C ${kept}\uAC1C \uBB38\uB2E8\uC740 \uC81C\uBAA9\uC77C \uC218 \uC788\uC5B4 \uB0A8\uAE40 \u2014 \uAD6C\uC870 \uD45C\uC5D0\uC11C \uD655\uC778`);
-    }
-    if (o.toc !== false) {
-      const t = buildToc(blocks, j);
-      if (t.added) {
-        blocks = t.blocks;
-        notes.push(`\uBAA9\uCC28(\u2018${t.label}\u2019) ${t.added}\uD56D\uBAA9\uC744 \uC7A5 \uC81C\uBAA9\uC5D0\uC11C \uC0DD\uC131 \u2014 \uC6D0\uACE0\uC5D0 \uBAA9\uCC28\uAC00 \uC5C6\uACE0 \uD559\uD68C \uCCB4\uC7AC\uC5D0 \uBAA9\uCC28\uAC00 \uC788\uC74C`);
-      }
-    }
-    if (o.reorder) {
-      const r = reorderSections(blocks, j);
-      blocks = r.blocks;
-      if (r.changed) notes.push(`\uCCB4\uC7AC \uC21C\uC11C \uC7AC\uBC30\uC5F4: ${r.from.join(" \u2192 ")} \u21D2 ${r.to.join(" \u2192 ")}`);
-    }
-    let subst = [];
-    let cite = null;
-    let errata = null;
-    if (o.cite !== "keep") {
-      const unit = j.footnote?.pageUnit || "keep";
-      const sub = applySubstitutions(blocks, j, { pageUnit: unit === "pp." ? "p." : unit, marks: "keep" });
-      blocks = sub.blocks;
-      subst = sub.changes;
-      if (subst.length) notes.push(`\uCABD\uC218 \uD45C\uAE30 \uCE58\uD658 ${subst.reduce((a, c) => a + (c.n || 1), 0)}\uACF3 (${[...new Set(subst.map((c) => c.where))].join(", ")})`);
-      if (o.errata) errata = buildErrata(blocks, j, { library: state.library ? state.library.items : null });
-      if (o.cite === "apa" || o.cite === "chicago") {
-        cite = restyleCitations(blocks, o.cite);
-        blocks = cite.blocks;
-        if (errata) {
-          errata.refs.forEach((r) => {
-            r.text = (blocks[r.bi].text || "").trim();
-          });
-          let k = 0;
-          for (const b of blocks) for (const f of [...b.footnotes || []].sort((a, c) => (a.offset ?? 0) - (c.offset ?? 0))) errata.notes[k++].text = f.text || "";
-        }
-        notes.push(`\uC11C\uC9C0 \uD45C\uAE30 ${CITE_STYLES.find((s) => s.id === o.cite).label} \uC591\uC2DD\uC73C\uB85C ${cite.converted}\uACF3 \uBCC0\uD658${cite.unrecognized ? `, \uC778\uC2DD \uBABB \uD55C ${cite.unrecognized}\uACF3\uC740 \uC6D0\uACE0\uB300\uB85C` : ""}`);
-      }
-    } else notes.push("\uC11C\uC9C0\xB7\uCABD\uC218 \uD45C\uAE30\uB294 \uC6D0\uACE0 \uADF8\uB300\uB85C \uB460");
-    if (o.errata && !errata) errata = buildErrata(blocks, j, { library: state.library ? state.library.items : null });
-    if (errata) {
-      const s = errata.summary;
-      notes.push(`\uC815\uC624\uD45C: \uAC01\uC8FC ${s.footnotes}\uAC1C \uC911 \uCC38\uACE0\uBB38\uD5CC\uC5D0 \uC5C6\uB294 \uC778\uC6A9 ${s.noRef}, \uC591\uC2DD \uC5B4\uAE0B\uB0A8 ${s.formatBad} \xB7 \uCC38\uACE0\uBB38\uD5CC ${s.refs}\uAC1C \uC911 \uC778\uC6A9\uB418\uC9C0 \uC54A\uC74C ${s.uncited}, \uC591\uC2DD \uC5B4\uAE0B\uB0A8 ${s.refFormatBad}`);
-    }
-    const bl = applyBlanks(blocks, j, { keepSourceBlanks: o.keepSourceBlanks });
-    blocks = bl.blocks;
-    if (bl.dropped) notes.push(`\uC6D0\uACE0\uC758 \uBE48 \uC904 ${bl.dropped}\uAC1C \uC81C\uAC70`);
-    if (bl.inserted) notes.push(`\uD559\uD68C \uADDC\uCE59\uC5D0 \uB530\uB978 \uBE48 \uC904 ${bl.inserted}\uAC1C \uC0BD\uC785`);
-    if (j.pageBreakBefore) {
-      for (const b of blocks) if (j.pageBreakBefore.includes(b.role)) b.pageBreakBefore = true;
-    }
-    return { blocks, notes, subst, cite, errata };
-  }
-  var convKey = () => JSON.stringify([state.manuscript && state.manuscript.name, state.journalId, state.options, (state.blocks || []).map((b) => b.role), state.library ? state.library.items.length : 0]);
+  var convKey = () => JSON.stringify([state.manuscript && state.manuscript.name, state.journalId, state.rev, state.options, (state.blocks || []).map((b) => b.role), state.library ? state.library.at : 0]);
   async function runConvert() {
     const j = journal();
     if (!j || !state.blocks) return;
     if (state.result) {
-      state.result.doc?.free?.();
+      freeDoc(state.result);
+      state.result = null;
     }
     const gen = ++convGen;
     const m0 = state.manuscript;
     const b0 = state.blocks;
     const key0 = convKey();
-    const anon = !!state.options.dropAuthor;
     setStatus("\uC801\uC6A9 \uC911\u2026", "");
     try {
-      const { blocks, notes, subst, cite, errata } = finalizeBlocks();
-      const res = await buildDocument({ journal: j, templateBytes: templateBytes(j), blocks });
-      res.steps.unshift(...(m0.parsed.warnings || []).map((w) => ({ t: 0, msg: `\uC6D0\uACE0 \uC77D\uAE30: ${w}`, kind: "warn" })));
+      const res = await convertManuscript({ m: m0, blocks: b0, journal: j, templateBytes: templateBytes(j), options: { ...state.options }, library: state.library ? state.library.items : null });
       if (gen !== convGen || state.manuscript !== m0 || state.blocks !== b0 || journal() !== j || convKey() !== key0) {
         res.doc?.free?.();
         if (gen === convGen) {
@@ -39805,24 +40226,12 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
         }
         return;
       }
-      res.meta = { name: m0.name, journalId: j.id, journal: j.journal, anon };
-      res.steps.unshift({ t: 0, msg: `\uC6D0\uACE0 ${anon ? "(\uC775\uBA85\uD654 \u2014 \uD30C\uC77C \uC774\uB984 \uC228\uAE40)" : `\u2018${m0.name}\u2019`} (${m0.parsed.format}) \u2192 ${j.journal} (${j.society})`, kind: "info" });
-      res.blocks = blocks;
-      res.checklist = checklist(blocks, j);
-      res.notes = notes;
-      res.subst = subst;
-      res.cite = cite;
-      res.errata = errata;
-      const roles = {};
-      for (const b of blocks) if (b.role !== "blank" && b.role !== "skip") roles[b.role] = (roles[b.role] || 0) + 1;
-      res.stats = { ...res.stats || {}, roles };
-      res.logText = [`\uD22C\uACE0\uD2C0 \uBCC0\uD658 \uB85C\uADF8 \u2014 ${(/* @__PURE__ */ new Date()).toLocaleString("ko-KR")}`, ...notes.map((n) => `\xB7 ${n}`), ...res.steps.map((s) => `[${String(s.t).padStart(5)} ms] ${s.kind === "warn" ? "\u25B3 " : ""}${s.msg}`), "", "\uD22C\uACE0 \uC804 \uD655\uC778:", ...res.checklist.map((c) => `${c.ok ? "\u25CF" : c.warn ? "\u25B2" : "\u25CB"} ${c.text}`)].join("\n");
       state.result = res;
       state.dirty = false;
       state.tab = "preview";
       state.mpane = "result";
       if (narrow()) setTimeout(() => window.scrollTo(0, 0), 0);
-      setStatus(`\uC801\uC6A9 \uC644\uB8CC \xB7 ${res.elapsed} ms${m0.parsed.counts.objectsLost ? ` \u2014 \uC6D0\uACE0\uC5D0\uC11C \uC62E\uAE30\uC9C0 \uBABB\uD55C \uAC83 ${m0.parsed.counts.objectsLost}\uAC1C` : ""}`, "ready");
+      setStatus(`\uC801\uC6A9 \uC644\uB8CC \xB7 ${res.elapsed} ms${m0.parsed.counts.objectsLost ? ` \u2014 \uC6D0\uACE0\uC5D0\uC11C \uC62E\uAE30\uC9C0 \uBABB\uD55C \uAC83 ${m0.parsed.counts.objectsLost}\uAC1C` : ""}${res.authorLeft.length ? " \u2014 \uC774\uB984\xB7\uC18C\uC18D\uC73C\uB85C \uBCF4\uC774\uB294 \uC904\uC774 \uB0A8\uC74C" : ""}${res.lint.length ? ` \u2014 \uAD6C\uC870 \uC810\uAC80 ${res.lint.length}\uAC74` : ""}`, "ready");
       $("#status-note").hidden = false;
     } catch (e) {
       if (gen !== convGen) return;
@@ -39833,26 +40242,25 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
     }
     render();
   }
-  var redCount = (r) => r && r.stats && r.stats.red ? (r.stats.red.paras || 0) + (r.stats.red.footnotes || 0) : 0;
-  var redText = (r) => {
-    const x = r && r.stats && r.stats.red || {};
-    return `\uBD89\uC740 \uAE00\uC790 ${redCount(r)}\uACF3${x.paras && x.footnotes ? `(\uCC38\uACE0\uBB38\uD5CC ${x.paras} \xB7 \uAC01\uC8FC ${x.footnotes})` : x.paras ? "(\uCC38\uACE0\uBB38\uD5CC)" : "(\uAC01\uC8FC)"}`;
-  };
-  var stripRed = (blocks) => blocks.map((b) => {
-    const c = { ...b };
-    delete c.flag;
-    if (b.footnotes) c.footnotes = b.footnotes.map((f) => {
-      const g = { ...f };
-      delete g.flag;
-      return g;
-    });
-    return c;
-  });
   async function saveResult(kind, how = {}) {
     const r = state.result;
     if (!r || !journal()) return;
     const red = kind === "log" ? 0 : redCount(r);
     let src = r;
+    if (kind !== "log" && !r.checkOk && (r.authorLeft?.length || r.lint?.length)) {
+      const some = (l) => l.slice(0, 6).map((x) => `\xB7 ${x}`).join("\n") + (l.length > 6 ? `
+\xB7 \uADF8 \uBC16\uC5D0 ${l.length - 6}\uAC74` : "");
+      const parts = [];
+      if (r.authorLeft?.length) parts.push(`\u2018\uC800\uC790\xB7\uC18C\uC18D \uC81C\uC678\u2019\uB97C \uCF30\uC9C0\uB9CC \uC774\uB984\xB7\uC18C\uC18D\uC73C\uB85C \uBCF4\uC774\uB294 \uACF3\uC774 \uB0A8\uC544 \uC788\uC2B5\uB2C8\uB2E4.
+${some(r.authorLeft)}`);
+      if (r.lint?.length) parts.push(`\uC800\uC7A5 \uD30C\uC77C \uAD6C\uC870\uC5D0 \uBB38\uC81C\uAC00 \uC788\uC5B4 \uD55C\uAE00\uC5D0\uC11C \uC5F4\uB9AC\uC9C0 \uC54A\uAC70\uB098 \uD45C\uAC00 \uC5B4\uAE0B\uB0A0 \uC218 \uC788\uC2B5\uB2C8\uB2E4.
+${some(r.lint)}`);
+      if (!confirm(`${parts.join("\n\n")}
+
+[\uD655\uC778] \uADF8\uB300\uB85C \uC800\uC7A5
+[\uCDE8\uC18C] \uB3CC\uC544\uAC00\uC11C \uACE0\uCE58\uAE30`)) return;
+      r.checkOk = true;
+    }
     if (red && how.plain) {
       if (!r.plain) {
         try {
@@ -39907,27 +40315,30 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
         console.warn(e);
       }
     }
+    const said = await putFile(blob, spec.name, spec.desc);
+    if (said) setStatus(`${said}${tail}`, "ready");
+  }
+  async function putFile(blob, name, desc) {
     if (window.showSaveFilePicker) {
       try {
-        const handle = await window.showSaveFilePicker({ suggestedName: spec.name, types: [{ description: spec.desc, accept: { [spec.mime]: ["." + spec.name.split(".").pop()] } }] });
+        const handle = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: desc, accept: { [blob.type]: ["." + name.split(".").pop()] } }] });
         const w = await handle.createWritable();
         await w.write(blob);
         await w.close();
-        setStatus(`\uC800\uC7A5\uB428 \xB7 ${handle.name}${tail}`, "ready");
-        return;
+        return `\uC800\uC7A5\uB428 \xB7 ${handle.name}`;
       } catch (e) {
-        if (e && e.name === "AbortError") return;
+        if (e && e.name === "AbortError") return null;
         console.warn(e);
       }
     }
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = spec.name;
+    a.download = name;
     document.body.append(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4e3);
-    setStatus(`\uB0B4\uB824\uBC1B\uAE30 \uD3F4\uB354\uC5D0 \uC800\uC7A5 \xB7 ${spec.name}${tail}`, "ready");
+    return `\uB0B4\uB824\uBC1B\uAE30 \uD3F4\uB354\uC5D0 \uC800\uC7A5 \xB7 ${name}`;
   }
   function downloadBytes(bytes, name, mime = "application/x-hwp") {
     const a = document.createElement("a");
@@ -39937,6 +40348,350 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4e3);
+  }
+  var pause = () => new Promise((r) => setTimeout(r, 20));
+  var batchKey = () => JSON.stringify([state.journalId, state.rev, state.options, state.library ? state.library.at : 0]);
+  var itemReady = (it) => !!it.res && it.res.key === batchKey() && it.res.ver === (it.m.rolesVer || 0);
+  var drawBatch = () => {
+    if (state.view !== "convert" || !state.batch || state.batch.open !== null) return;
+    const stop = document.activeElement?.classList?.contains("stop");
+    render();
+    if (stop) $(".topbar .stop")?.focus();
+  };
+  var readOne = async (file) => {
+    if (file.size > 64 * 1024 * 1024) throw new Error("\uC6D0\uACE0 \uD30C\uC77C\uC774 64 MB\uB97C \uB118\uC2B5\uB2C8\uB2E4. \uADF8\uB9BC\uC744 \uBE7C\uACE0 \uB2E4\uC2DC \uC800\uC7A5\uD574 \uC8FC\uC138\uC694.");
+    return { name: file.name, parsed: await parseManuscript(file.name, new Uint8Array(await file.arrayBuffer())) };
+  };
+  async function takeFiles(list) {
+    const files = [...list || []];
+    if (!files.length) return;
+    if (!state.batch && files.length === 1) return openFile(files[0]);
+    if (state.batch?.running) {
+      setStatus("\uC77C\uC744 \uB9C8\uCE5C \uB4A4\uC5D0 \uC6D0\uACE0\uB97C \uB354 \uB123\uC5B4 \uC8FC\uC138\uC694", "");
+      return;
+    }
+    if (state.batch && state.batch.open !== null) closeItem();
+    let carried = null;
+    if (!state.batch) {
+      openGen++;
+      convGen++;
+      const m = state.manuscript;
+      const j0 = journal();
+      if (m && !m.error && m.parsed.paragraphs.length) {
+        carried = { id: [m.name, m.size, m.lastModified].join("|"), no: 1, name: m.name, size: m.size || 0, file: null, m, error: null, res: null };
+        if (state.result && !state.dirty && j0 && state.result.meta?.journalId === j0.id) keepResult(carried, state.result, j0, batchKey());
+      }
+      freeDoc(state.result);
+      Object.assign(state, { manuscript: null, blocks: null, baseBlocks: null, result: null, dirty: false });
+      state.batch = { items: carried ? [carried] : [], seq: carried ? 1 : 0, open: null, running: null, stop: false };
+    }
+    const B = state.batch;
+    state.view = "convert";
+    let same = 0, over = 0;
+    const added = [];
+    for (const f of files) {
+      const id = [f.name, f.size, f.lastModified].join("|");
+      if (B.items.some((x) => x.id === id)) {
+        same++;
+        continue;
+      }
+      if (B.items.length >= MAX_BATCH || B.items.reduce((a, x) => a + x.size, 0) + f.size > MAX_BATCH_BYTES) {
+        over++;
+        continue;
+      }
+      const it = { id, no: ++B.seq, name: f.name.normalize("NFC"), size: f.size, file: f, m: null, error: null, res: null };
+      B.items.push(it);
+      added.push(it);
+    }
+    B.running = "read";
+    B.stop = false;
+    render();
+    for (const it of added) {
+      setStatus(`\uC6D0\uACE0 \uC77D\uB294 \uC911 ${added.indexOf(it) + 1} / ${added.length}\u2026`, "");
+      await pause();
+      if (state.batch !== B) return;
+      try {
+        it.m = await readOne(it.file);
+        if (!it.m.parsed.paragraphs.length) throw new Error("\uC77D\uC744 \uAE00\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.");
+      } catch (e) {
+        it.m = null;
+        it.error = e instanceof DOMException ? "\uD30C\uC77C\uC744 \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4. \uD3F4\uB354\uC774\uAC70\uB098 \uC62E\uACA8\uC9C4 \uD30C\uC77C\uC77C \uC218 \uC788\uC2B5\uB2C8\uB2E4." : String(e && e.message || e);
+      }
+      it.file = null;
+      if (state.batch !== B) return;
+      drawBatch();
+    }
+    B.running = null;
+    setStatus([`\uC6D0\uACE0 ${B.items.length}\uD3B8`, carried ? "\uC5F4\uC5B4 \uB454 \uC6D0\uACE0\uB3C4 \uBAA9\uB85D\uC5D0 \uB123\uC74C" : null, same ? `\uC774\uBBF8 \uC788\uB294 ${same}\uD3B8\uC740 \uAC74\uB108\uB700` : null, over ? `${over}\uD3B8\uC740 \uB123\uC9C0 \uBABB\uD568(\uD55C \uBC88\uC5D0 ${MAX_BATCH}\uD3B8\xB7400 MB\uAE4C\uC9C0)` : null, journal() ? "\u2018\uC77C\uAD04 \uBCC0\uD658\u2019\uC744 \uB204\uB974\uC138\uC694" : "\uD22C\uACE0\uCC98\uB97C \uACE0\uB974\uC138\uC694"].filter(Boolean).join(" \xB7 "), over ? "err" : "ready");
+    drawBatch();
+  }
+  var freeDoc = (r) => {
+    try {
+      r?.doc?.free?.();
+    } catch {
+    }
+  };
+  function keepResult(it, res, j, key) {
+    freeDoc(res);
+    it.failed = null;
+    it.res = { key, ver: it.m.rolesVer || 0, review: reviewResult(res, it.m, j), hwp: res.hwp, hwpx: res.hwpx, blocks: res.blocks, stats: res.stats, authorLeft: res.authorLeft, lint: res.lint, anon: !!res.meta.anon, journalId: j.id, journal: j.journal, plain: res.plain || null };
+  }
+  async function runBatch() {
+    const B = state.batch;
+    const j = journal();
+    if (!B || !j || !state.ready || B.running) return;
+    const key = batchKey();
+    const options = { ...state.options };
+    const library = state.library ? state.library.items : null;
+    const todo = B.items.filter((it) => it.m && !itemReady(it));
+    if (!todo.length) {
+      setStatus("\uBAA8\uB450 \uC9C0\uAE08 \uC124\uC815\uC73C\uB85C \uBCC0\uD658\uB3FC \uC788\uC2B5\uB2C8\uB2E4", "ready");
+      return;
+    }
+    B.running = "convert";
+    B.stop = false;
+    const t0 = Date.now();
+    let n = 0, changed = false;
+    for (const it of todo) {
+      if (state.batch !== B || B.stop) break;
+      if (batchKey() !== key) {
+        changed = true;
+        break;
+      }
+      it.now = true;
+      it.res = null;
+      it.failed = null;
+      setStatus(`\uBCC0\uD658 \uC911 ${n + 1} / ${todo.length}\u2026`, "");
+      drawBatch();
+      await pause();
+      if (state.batch !== B) return;
+      try {
+        keepResult(it, await convertManuscript({ m: it.m, blocks: rolesOf(it.m, j), journal: j, templateBytes: templateBytes(j), options, library }), j, key);
+      } catch (e) {
+        console.error(e);
+        it.failed = { key, ver: it.m.rolesVer || 0, msg: String(e && e.message || e).slice(0, 160) };
+      }
+      it.now = false;
+      n++;
+    }
+    B.running = null;
+    if (state.batch !== B) return;
+    if (batchKey() !== key) changed = true;
+    const fail = B.items.filter((it) => it.error || it.failed && it.failed.key === key).length;
+    const must = B.items.filter((it) => itemReady(it) && it.res.review.level === "must").length;
+    if (changed) setStatus(`\uBCC0\uD658\uD558\uB294 \uC0AC\uC774 \uD559\uD68C\uB098 \uC124\uC815\uC774 \uBC14\uB00C\uC5B4 \uBA48\uCDC4\uC2B5\uB2C8\uB2E4(${n}\uD3B8 \uBCC0\uD658) \u2014 \u2018\uC77C\uAD04 \uBCC0\uD658\u2019\uC744 \uB2E4\uC2DC \uB204\uB974\uC138\uC694`, "err");
+    else if (B.stop) setStatus(`\uBA48\uCDA4 \u2014 ${n}\uD3B8 \uBCC0\uD658, ${todo.length - n}\uD3B8 \uB0A8\uC74C`, "");
+    else {
+      setStatus(`\uC77C\uAD04 \uBCC0\uD658 \uB9C8\uCE68 \xB7 ${n}\uD3B8 \xB7 ${((Date.now() - t0) / 1e3).toFixed(1)}\uCD08${must ? ` \u2014 \uC190\uBCFC \uC6D0\uACE0 ${must}\uD3B8` : ""}${fail ? ` \u2014 \uBCC0\uD658 \uBABB \uD55C \uC6D0\uACE0 ${fail}\uD3B8` : ""}`, fail ? "err" : "ready");
+    }
+    $("#status-note").hidden = false;
+    drawBatch();
+  }
+  function openItem(it) {
+    const B = state.batch;
+    if (!B || B.running || !it.m) return;
+    const j = journal();
+    convGen++;
+    B.open = it.no;
+    Object.assign(state, { manuscript: it.m, baseBlocks: null, blocks: null, result: null, dirty: false, tab: "preview", mpane: null });
+    recompute(true);
+    render();
+    window.scrollTo(0, 0);
+    $(".topbar .back")?.focus();
+    if (j && state.ready) runConvert().then(() => {
+      if (document.activeElement === document.body) $(".topbar .back")?.focus();
+    });
+  }
+  function closeItem() {
+    const B = state.batch;
+    if (!B || B.open === null) return;
+    const it = B.items.find((x) => x.no === B.open);
+    const j = journal();
+    convGen++;
+    if (it && state.manuscript === it.m && j && state.result && !state.dirty && state.result.meta?.journalId === j.id) keepResult(it, state.result, j, batchKey());
+    else freeDoc(state.result);
+    B.open = null;
+    Object.assign(state, { manuscript: null, blocks: null, baseBlocks: null, result: null, dirty: false });
+    setStatus(it ? `${it.no}\uBC88 \uC6D0\uACE0\uC5D0\uC11C \uBAA9\uB85D\uC73C\uB85C \uB3CC\uC544\uC634` : "\uBAA9\uB85D\uC73C\uB85C \uB3CC\uC544\uC634", "ready");
+    render();
+    const back = it && document.querySelector(`table.batch tr[data-no="${it.no}"] .a button`);
+    if (back) back.focus();
+    else window.scrollTo(0, 0);
+  }
+  function itemRow(it) {
+    const row = { no: it.no, name: it.name, must: [], note: [] };
+    if (it.error) return { ...row, level: "fail", must: [`\uC6D0\uACE0\uB97C \uC77D\uC9C0 \uBABB\uD568: ${it.error.replace(/\s*유효하지 않은 파일.*$/s, "")}`] };
+    if (it.failed && it.failed.key === batchKey() && it.failed.ver === (it.m.rolesVer || 0)) return { ...row, level: "fail", must: [`\uBCC0\uD658 \uC2E4\uD328: ${it.failed.msg}`] };
+    if (itemReady(it)) return { ...row, ...it.res.review };
+    return { ...row, level: null, status: it.now ? "\uBCC0\uD658 \uC911\u2026" : !it.m ? "\uC77D\uB294 \uC911\u2026" : it.res || it.failed ? "\uB2E4\uC2DC \uBCC0\uD658 \uD544\uC694" : "\uBCC0\uD658 \uC804" };
+  }
+  var batchFiles = (ext) => {
+    const used = /* @__PURE__ */ new Set();
+    return new Map(state.batch.items.filter(itemReady).map((it) => [it, `${uniqueName(batchName({ name: it.name, no: it.no, journal: it.res.journal, anon: it.res.anon }), used)}.${ext}`]));
+  };
+  var csvBytes = (names, rows = state.batch.items.map((it) => [it, itemRow(it)])) => resultCsv(rows.map(([it, r]) => ({ ...r, file: names.get(it) || "" })));
+  async function saveBatch(kind, how = {}) {
+    const B = state.batch;
+    if (!B || B.running) return;
+    const names = batchFiles(kind === "table" ? B.saved || "hwp" : kind);
+    const items2 = [...names.keys()];
+    const j = journal();
+    if (!j) return;
+    const day = fmtDate(/* @__PURE__ */ new Date());
+    const jn = batchName({ name: "\uD22C\uACE0\uD2C0", journal: j.journal });
+    if (kind === "table") {
+      const said = await putFile(new Blob([csvBytes(names)], { type: "text/csv" }), `${jn}_\uACB0\uACFC\uD45C_${day}.csv`, "\uACB0\uACFC\uD45C (CSV)");
+      if (said) setStatus(said, "ready");
+      return;
+    }
+    if (!items2.length) return;
+    const list = (l) => l.slice(0, 8).map((it) => `\xB7 ${it.no}. ${it.name}`).join("\n") + (l.length > 8 ? `
+\xB7 \uADF8 \uBC16\uC5D0 ${l.length - 8}\uD3B8` : "");
+    const left = items2.filter((it) => it.res.authorLeft?.length), bad = items2.filter((it) => it.res.lint?.length), red = items2.filter((it) => redCount(it.res)), out = B.items.filter((it) => !names.has(it));
+    const parts = [];
+    if (out.length) parts.push(`\uBCC0\uD658\uB418\uC9C0 \uC54A\uC544 \uBE60\uC9C0\uB294 \uC6D0\uACE0 ${out.length}\uD3B8
+${list(out)}`);
+    if (left.length) parts.push(`\u2018\uC800\uC790\xB7\uC18C\uC18D \uC81C\uC678\u2019\uB97C \uCF30\uC9C0\uB9CC \uC774\uB984\xB7\uC18C\uC18D\uC73C\uB85C \uBCF4\uC774\uB294 \uACF3\uC774 \uB0A8\uC740 \uC6D0\uACE0 ${left.length}\uD3B8
+${list(left)}`);
+    if (bad.length) parts.push(`\uD55C\uAE00\uC5D0\uC11C \uC5F4\uB9AC\uC9C0 \uC54A\uAC70\uB098 \uD45C\uAC00 \uC5B4\uAE0B\uB0A0 \uC218 \uC788\uB294 \uC6D0\uACE0 ${bad.length}\uD3B8
+${list(bad)}`);
+    if (red.length && !how.plain) parts.push(`\uC815\uC624\uD45C\uC758 \uBD89\uC740 \uAE00\uC790\uAC00 \uC800\uC7A5 \uD30C\uC77C\uC5D0\uB3C4 \uB0A8\uB294 \uC6D0\uACE0 ${red.length}\uD3B8
+(\uBD89\uC740 \uD45C\uC2DC \uC5C6\uC774 \uC800\uC7A5\uD558\uB824\uBA74 \uCDE8\uC18C\uD55C \uB4A4 \uC800\uC7A5 \u25BE \uBA54\uB274\uC5D0\uC11C \uACE0\uB974\uC138\uC694)`);
+    if (parts.length && !confirm(`${parts.join("\n\n")}
+
+[\uD655\uC778] ${items2.length}\uD3B8 \uADF8\uB300\uB85C \uC800\uC7A5
+[\uCDE8\uC18C] \uB3CC\uC544\uAC00\uAE30`)) return;
+    B.running = "save";
+    B.stop = false;
+    drawBatch();
+    const entries = [], failed = [], wordNotes = [], rows = B.items.map((it) => [it, itemRow(it)]);
+    try {
+      for (const it of items2) {
+        setStatus(`\uC800\uC7A5\uD560 \uD30C\uC77C \uB9CC\uB4DC\uB294 \uC911 ${entries.length + failed.length + 1} / ${items2.length}\u2026`, "");
+        await pause();
+        try {
+          let src = it.res;
+          if (how.plain && redCount(it.res)) {
+            if (!it.res.plain) {
+              const pr = await buildDocument({ journal: j, templateBytes: templateBytes(j), blocks: stripRed(it.res.blocks) });
+              pr.doc?.free?.();
+              it.res.plain = { hwp: pr.hwp, hwpx: pr.hwpx };
+            }
+            src = it.res.plain;
+          }
+          if (kind === "docx" && !src.docx) {
+            const d = await hwpxToDocx(src.hwpx, { title: it.res.anon ? "" : names.get(it).replace(/\.docx$/, "") });
+            src.docx = d.bytes;
+            src.docxWarnings = d.warnings;
+          }
+          if (kind === "docx" && src.docxWarnings?.length) wordNotes.push(it);
+          entries.push({ name: names.get(it), data: src[kind] });
+        } catch (e) {
+          console.error(e);
+          failed.push(it);
+          names.delete(it);
+          const row = rows.find((x) => x[0] === it);
+          row[1] = { ...row[1], level: "fail", must: ["\uC800\uC7A5 \uD30C\uC77C\uC744 \uB9CC\uB4E4\uC9C0 \uBABB\uD568", ...row[1].must] };
+        }
+      }
+      if (!entries.length) throw new Error("\uB9CC\uB4E4\uC5B4\uC9C4 \uD30C\uC77C\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.");
+      const n = entries.length;
+      const anon = items2.some((it) => it.res.anon);
+      if (!anon) entries.push({ name: `\uACB0\uACFC\uD45C_${day}.csv`, data: csvBytes(names, rows) });
+      const zip = await zipFiles(entries);
+      const said = await putFile(new Blob([zip], { type: "application/zip" }), `${anon ? batchName({ name: "\uC2EC\uC0AC\uC6A9\uC6D0\uACE0", journal: j.journal }) : jn}_${n}\uD3B8_${{ hwp: "HWP", hwpx: "HWPX", docx: "Word" }[kind]}${how.plain ? "_\uBD89\uC740\uD45C\uC2DC\uC5C6\uC74C" : ""}_${day}.zip`, "\uC555\uCD95 \uD30C\uC77C (ZIP)");
+      if (said) B.saved = kind;
+      if (said) setStatus(`${said} \xB7 ${n}\uD3B8${how.plain ? " \xB7 \uBD89\uC740 \uD45C\uC2DC \uC5C6\uC74C" : red.length ? ` \xB7 \uBD89\uC740 \uAE00\uC790 \uC788\uB294 \uC6D0\uACE0 ${red.length}\uD3B8` : ""}${anon ? " \xB7 \uACB0\uACFC\uD45C\uB294 \uBB36\uC74C\uC5D0 \uB123\uC9C0 \uC54A\uC74C(\uC6D0\uACE0 \uC774\uB984\uC774 \uB4DC\uB7EC\uB098\uBBC0\uB85C \uB530\uB85C \uC800\uC7A5)" : ""}${wordNotes.length ? ` \xB7 Word\uC5D0\uC11C \uD655\uC778\uD560 \uC6D0\uACE0 ${wordNotes.map((it) => it.no).join(", ")}\uBC88` : ""}${failed.length ? ` \xB7 \uB9CC\uB4E4\uC9C0 \uBABB\uD55C \uC6D0\uACE0 ${failed.map((it) => it.no).join(", ")}\uBC88` : ""}`, failed.length ? "err" : "ready");
+    } catch (e) {
+      console.error(e);
+      setStatus("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + String(e && e.message || e).slice(0, 80), "err");
+    } finally {
+      B.running = null;
+      drawBatch();
+    }
+  }
+  function renderBatch(main) {
+    const B = state.batch;
+    const j = journal();
+    const busy = !!B.running;
+    const off = (x) => x ? "" : null;
+    const rows = B.items.map((it) => [it, itemRow(it)]);
+    const done = B.items.filter(itemReady).length;
+    const readable = B.items.filter((it) => it.m).length;
+    const left = readable - done;
+    const run = B.running === "convert" ? h("button", { class: "btn stop", onclick: () => {
+      B.stop = true;
+      setStatus("\uC9C0\uAE08 \uC6D0\uACE0\uAE4C\uC9C0\uB9CC \uD558\uACE0 \uBA48\uCDA5\uB2C8\uB2E4\u2026", "");
+    } }, "\uBA48\uCDA4") : h("button", { class: "btn red", disabled: off(busy || !state.ready || !j || !left), onclick: runBatch }, done && left ? `\uB0A8\uC740 ${left}\uD3B8 \uBCC0\uD658` : done ? "\uBCC0\uD658 \uB9C8\uCE68" : `\uC77C\uAD04 \uBCC0\uD658${readable ? ` (${readable}\uD3B8)` : ""}`);
+    const saveWrap = h("div", { class: "rel" });
+    const noSave = off(busy || !done);
+    const anyRed = B.items.some((it) => itemReady(it) && redCount(it.res));
+    const pick = (kind, how) => () => {
+      saveWrap.querySelector(".menu")?.remove();
+      saveBatch(kind, how);
+    };
+    saveWrap.append(h(
+      "div",
+      { class: "row", style: "gap:4px" },
+      h("button", { class: "btn", disabled: noSave, onclick: () => saveBatch("hwp") }, "\uBAA8\uB450 \uC800\uC7A5"),
+      h("button", { class: "btn ghost", "aria-label": "\uB2E4\uB978 \uD615\uC2DD\uC73C\uB85C \uBAA8\uB450 \uC800\uC7A5", disabled: noSave, onclick: () => {
+        const open = saveWrap.querySelector(".menu");
+        if (open) open.remove();
+        else saveWrap.append(h("div", { class: "menu" }, h("button", { onclick: pick("hwpx") }, "\uBAA8\uB450 HWPX\uB85C(ZIP)"), h("button", { onclick: pick("docx") }, "\uBAA8\uB450 Word(DOCX)\uB85C(ZIP)"), anyRed ? h("button", { onclick: pick("hwp", { plain: true }) }, "\uBD89\uC740 \uD45C\uC2DC \uC5C6\uC774 \uBAA8\uB450 HWP\uB85C(ZIP)") : null, anyRed ? h("button", { onclick: pick("docx", { plain: true }) }, "\uBD89\uC740 \uD45C\uC2DC \uC5C6\uC774 \uBAA8\uB450 Word\uB85C(ZIP)") : null, h("button", { onclick: pick("table") }, "\uACB0\uACFC\uD45C\uB9CC \uC800\uC7A5(CSV)")));
+      } }, "\u25BE")
+    ));
+    const setWrap = h("div", { class: "rel" });
+    const setBtn = h("button", { class: "btn ghost", disabled: off(busy), "aria-expanded": "false", onclick: () => {
+      const open = setWrap.querySelector(".pop");
+      if (open) open.remove();
+      else setWrap.append(settingsPop());
+      setBtn.setAttribute("aria-expanded", open ? "false" : "true");
+    } }, "\uC124\uC815");
+    setWrap.append(setBtn);
+    main.append(h("div", { class: "topbar" }, h("h1", {}, `\uC77C\uAD04 \uBCC0\uD658 \u2014 \uC6D0\uACE0 ${B.items.length}\uD3B8`), h("span", { class: "sub" }, j ? `\u2192 ${j.journal}` : "\uD22C\uACE0\uCC98\uB97C \uBA3C\uC800 \uACE0\uB974\uC138\uC694"), h("span", { class: "grow" }), h("div", { class: "acts" }, setWrap, run, saveWrap)));
+    main.append(h("p", { id: "batch-status", class: `batch-status ${state.said?.cls || ""}` }, state.said?.text || ""));
+    if (!j) main.append(h("div", { class: "read-note", role: "note" }, "\uC67C\uCABD \u2018\uD22C\uACE0\uCC98 \uC120\uD0DD\u2019\uC5D0\uC11C \uD559\uD68C\uC9C0\uB97C \uACE0\uB974\uBA74 \uBAA8\uB4E0 \uC6D0\uACE0\uB97C \uADF8 \uC591\uC2DD\uC73C\uB85C \uBC14\uAFC9\uB2C8\uB2E4.", narrow() ? h("button", { class: "btn sm", style: "margin-left:8px", onclick: () => openSide(true) }, "\uD22C\uACE0\uCC98 \uACE0\uB974\uAE30") : null));
+    const cnt = {};
+    for (const [, r] of rows) if (r.level) cnt[r.level] = (cnt[r.level] || 0) + 1;
+    const input = h("input", { type: "file", multiple: "", hidden: "", accept: touch() ? null : ".hwp,.hwpx,.hml,.docx,.txt,.md", "aria-label": "\uC6D0\uACE0 \uB354 \uB123\uAE30", onchange: (e) => takeFiles(e.target.files) });
+    const tone = { fail: "bad", must: "warn", note: "", ok: "ok" };
+    const pane = h("div", { class: "pane" }, h(
+      "div",
+      { class: "pane-h" },
+      "\uACB0\uACFC\uD45C",
+      ...Object.keys(LEVELS).filter((k) => cnt[k]).map((k) => h("span", { class: `tag ${tone[k]}` }, `${LEVELS[k]} ${cnt[k]}`)),
+      h("span", { class: "grow" }),
+      input,
+      h("button", { class: "btn ghost sm", disabled: off(busy), onclick: () => input.click() }, "\uC6D0\uACE0 \uB354 \uB123\uAE30"),
+      h("button", { class: "btn ghost sm", disabled: off(busy), onclick: () => {
+        if (B.items.some((it) => it.res || it.m?.manual?.size) && !confirm("\uBAA9\uB85D\uACFC \uBCC0\uD658 \uACB0\uACFC\uB97C \uBAA8\uB450 \uBE44\uC6C1\uB2C8\uB2E4. \uC800\uC7A5\uD558\uC9C0 \uC54A\uC740 \uACB0\uACFC\uB294 \uC0AC\uB77C\uC9D1\uB2C8\uB2E4.")) return;
+        state.batch = null;
+        setStatus("\uBAA9\uB85D\uC744 \uBE44\uC6E0\uC2B5\uB2C8\uB2E4", "ready");
+        render();
+      } }, "\uBAA9\uB85D \uBE44\uC6B0\uAE30")
+    ));
+    const why = (r) => h("td", { class: "why" }, r.must.length ? h("ul", { class: "must" }, ...r.must.map((x) => h("li", {}, x))) : null, r.note.length ? h("ul", {}, ...r.note.map((x) => h("li", {}, x))) : null, r.level === "ok" ? h("span", { class: "muted" }, "\uADDC\uCE59\uC73C\uB85C \uAC78\uB9B0 \uAC83\uC774 \uC5C6\uC2B5\uB2C8\uB2E4") : null);
+    pane.append(h("div", { class: "pane-b" }, h(
+      "table",
+      { class: "batch" },
+      h("thead", {}, h("tr", {}, h("th", { class: "n" }, "\uBC88\uD638"), h("th", { class: "f" }, "\uC6D0\uACE0\xB7\uC0C1\uD0DC"), h("th", { class: "p" }, "\uBD84\uB7C9"), h("th", {}, "\uC190\uBCFC \uACF3\xB7\uD655\uC778\uD560 \uACF3"), h("th", { class: "a" }, h("span", { class: "sr" }, "\uB3D9\uC791")))),
+      h("tbody", {}, ...rows.map(([it, r]) => h(
+        "tr",
+        { "data-level": r.level || "", "data-no": it.no },
+        h("td", { class: "n" }, it.no),
+        h("td", { class: "f" }, h("div", {}, it.name), h("span", { class: `tag ${r.level ? tone[r.level] : ""}` }, r.level ? LEVELS[r.level] : r.status)),
+        h("td", { class: "p" }, r.pages ? [h("div", { title: "\uBBF8\uB9AC\uBCF4\uAE30 \uAE30\uC900 \u2014 \uD55C\uAE00\uC5D0\uC11C\uB294 \uBA87 \uCABD \uB298 \uC218 \uC788\uC2B5\uB2C8\uB2E4" }, `\uC57D ${r.pages}\uCABD`), h("div", { class: "small muted" }, `\uC57D ${r.sheets}\uB9E4`)] : ""),
+        why(r),
+        h("td", { class: "a" }, h("button", { class: "btn ghost sm", disabled: off(busy || !it.m), "aria-label": `${it.name} \uC5F4\uAE30`, onclick: () => openItem(it) }, "\uC5F4\uAE30"), h("button", { class: "btn ghost sm", disabled: off(busy), "aria-label": `${it.name} \uBAA9\uB85D\uC5D0\uC11C \uBE7C\uAE30`, onclick: () => {
+          if (it.m?.manual?.size && !confirm(`\u2018${it.name}\u2019\uC5D0\uC11C \uC9C1\uC811 \uACE0\uCE5C \uC5ED\uD560\uC774 \uC0AC\uB77C\uC9D1\uB2C8\uB2E4. \uBAA9\uB85D\uC5D0\uC11C \uBE84\uAE4C\uC694?`)) return;
+          B.items = B.items.filter((x) => x !== it);
+          if (!B.items.length) state.batch = null;
+          render();
+        } }, "\uBE7C\uAE30"))
+      )))
+    )));
+    main.append(pane);
+    main.append(h("p", { class: "small muted", style: "margin-top:12px" }, "\u2018\uC5F4\uAE30\u2019\uB97C \uB204\uB974\uBA74 \uADF8 \uC6D0\uACE0\uC758 \uBBF8\uB9AC\uBCF4\uAE30\uC640 \uC815\uC624\uD45C\uB97C \uBCF4\uACE0 \uBB38\uB2E8 \uC5ED\uD560\uC744 \uACE0\uCE60 \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uACE0\uCE5C \uC5ED\uD560\uC740 \uD559\uD68C\uB97C \uBC14\uAFD4\uB3C4 \uB0A8\uC2B5\uB2C8\uB2E4. \uD559\uD68C\uB098 \uC124\uC815\uC744 \uBC14\uAFB8\uBA74 \uBAA8\uB450 \uB2E4\uC2DC \uBCC0\uD658\uD574\uC57C \uD569\uB2C8\uB2E4. \uCABD\uC218\uB294 \uBBF8\uB9AC\uBCF4\uAE30 \uAE30\uC900\uC774\uB77C \uD55C\uAE00\uC5D0\uC11C \uC5F4\uBA74 \uBA87 \uCABD \uB298 \uC218 \uC788\uC2B5\uB2C8\uB2E4."));
   }
   function parseCallText(text) {
     const t = text.replace(/\s+/g, " ");
@@ -40420,6 +41175,17 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
       )
     ));
     main.append(sec(
+      "\uC5EC\uB7EC \uD3B8\uC744 \uD55C \uBC88\uC5D0(\uC77C\uAD04 \uBCC0\uD658)",
+      ol(
+        "\uD22C\uACE0\uCC98\uB97C \uACE0\uB974\uACE0 \uC6D0\uACE0 \uB450 \uD3B8 \uC774\uC0C1\uC744 \uD55C\uAEBC\uBC88\uC5D0 \uB193\uC2B5\uB2C8\uB2E4(\uD30C\uC77C \uC120\uD0DD \uCC3D\uC5D0\uC11C\uB3C4 \uC5EC\uB7EC \uAC1C\uB97C \uACE0\uB97C \uC218 \uC788\uACE0, \uD55C \uBC88\uC5D0 50\uD3B8\uAE4C\uC9C0\uC785\uB2C8\uB2E4).",
+        "\u2018\uC77C\uAD04 \uBCC0\uD658\u2019\uC744 \uB204\uB974\uBA74 \uCC28\uB840\uB85C \uBC14\uAFB8\uACE0 \uACB0\uACFC\uD45C\uC5D0 \uC6D0\uACE0\uB9C8\uB2E4 \uCABD\uC218\uC640 \uC190\uBCFC \uACF3\uC744 \uC801\uC2B5\uB2C8\uB2E4. \uD55C \uD3B8\uC774 \uC2E4\uD328\uD574\uB3C4 \uB098\uBA38\uC9C0\uB294 \uACC4\uC18D\uD569\uB2C8\uB2E4.",
+        "\u2018\uC190\uBCFC \uACF3 \uC788\uC74C\u2019\uC740 \uBE60\uC9C4 \uAC83\xB7\uC62E\uAE30\uC9C0 \uBABB\uD55C \uAC83\xB7\uBD84\uB7C9 \uCD08\uACFC\uCC98\uB7FC \uBA3C\uC800 \uACE0\uCE60 \uAC83, \u2018\uD655\uC778\uD560 \uACF3 \uC788\uC74C\u2019\uC740 \uC815\uC624\uD45C\uCC98\uB7FC \uB208\uC73C\uB85C \uBCFC \uAC83\uC785\uB2C8\uB2E4. \u2018\uAC78\uB9B0 \uAC83 \uC5C6\uC74C\u2019\uB3C4 \uADDC\uCE59\uC73C\uB85C \uCC3E\uC9C0 \uBABB\uD588\uB2E4\uB294 \uB73B\uC774\uB2C8 \uC800\uC7A5\uD55C \uB4A4 \uD55C \uBC88 \uC5F4\uC5B4 \uBCF4\uC138\uC694.",
+        "\u2018\uC5F4\uAE30\u2019\uB85C \uADF8 \uC6D0\uACE0\uB9CC \uD3BC\uCCD0 \uC5ED\uD560\uC744 \uACE0\uCE58\uACE0 \uB2E4\uC2DC \uC801\uC6A9\uD55C \uB4A4 \u2018\uBAA9\uB85D\uC73C\uB85C\u2019 \uB3CC\uC544\uC624\uBA74 \uACE0\uCE5C \uACB0\uACFC\uAC00 \uBAA9\uB85D\uC5D0 \uB4E4\uC5B4\uAC11\uB2C8\uB2E4. \uC9C1\uC811 \uACE0\uCE5C \uC5ED\uD560\uC740 \uD559\uD68C\uB97C \uBC14\uAFD4\uB3C4 \uB0A8\uC2B5\uB2C8\uB2E4.",
+        "\u2018\uBAA8\uB450 \uC800\uC7A5\u2019\uC740 HWP\uC640 \uACB0\uACFC\uD45C(CSV)\uB97C \uC555\uCD95 \uD30C\uC77C \uD558\uB098\uB85C \uB9CC\uB4ED\uB2C8\uB2E4. HWPX\xB7Word\uB294 \uC606 \u25BE \uBA54\uB274\uC5D0 \uC788\uC2B5\uB2C8\uB2E4.",
+        "\uC2EC\uC0AC\uC6A9 \uC775\uBA85 \uC6D0\uACE0\uB294 \uD30C\uC77C \uC774\uB984\uC774 \uBAA9\uB85D \uBC88\uD638(\uC2EC\uC0AC\uC6A9\uC6D0\uACE0_\uD559\uD68C_01)\uB85C \uB098\uC624\uACE0, \uACB0\uACFC\uD45C\uC5D0\uB294 \uC6D0\uACE0 \uD30C\uC77C \uC774\uB984\uC774 \uC788\uC5B4 \uBB36\uC74C\uC5D0 \uB123\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uBC88\uD638\uC640 \uC6D0\uACE0\uB97C \uC9DD\uC9C0\uC73C\uB824\uBA74 \u25BE \uBA54\uB274\uC5D0\uC11C \uACB0\uACFC\uD45C\uB9CC \uB530\uB85C \uC800\uC7A5\uD558\uC138\uC694."
+      )
+    ));
+    main.append(sec(
       "\uAE30\uBCF8 \uD750\uB984",
       ol(
         [h("b", {}, "\uD22C\uACE0\uCC98 \uC120\uD0DD"), " \u2014 \uC67C\uCABD \uC704\uC5D0\uC11C \uD559\uD68C\uC9C0\uB97C \uACE0\uB985\uB2C8\uB2E4. \uBAA9\uB85D\uC740 \uB4F1\uC7AC\uC9C0\xB7\uB4F1\uC7AC\uD6C4\uBCF4\uC9C0 \uC21C, \uD559\uC220\uC9C0 \uC774\uB984 \uAC00\uB098\uB2E4\uC21C\uC785\uB2C8\uB2E4. \uBC14\uB85C \uC704 \uBD84\uC57C \uCE78(\uAD6D\uC5B4\uAD6D\uBB38\uD559 \uC885\uD569\xB7\uD604\uB300\uBB38\uD559\xB7\uACE0\uC804\uBB38\uD559\xB7\uAD6C\uBE44\uBBFC\uC18D\xB7\uAD6D\uC5B4\xB7\uBB38\uD559\uAD50\uC721\xB7\uBE44\uAD50\uBB38\uD559\xB7\uBB38\uD654\uC5F0\uAD6C\xB7\uB300\uC911\uBB38\uD654\xB7\uB4DC\uB77C\uB9C8\xB7\uBB38\uD654\uCF58\uD150\uCE20\xB7\uC720\uC544\uAD50\uC721\xB7\uBCF4\uC721\xB7\uC601\uC5B4\uD559\xB7\uC601\uC5B4\uC601\uBB38\uD559\xB7\uC0AC\uD68C\uACFC\uD559\xB7\uC815\uCC45\xB7\uBBF8\uC220\xB7\uB514\uC790\uC778)\uC73C\uB85C \uBAA9\uB85D\uC744 \uC881\uD790 \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uACE0\uB978 \uD559\uD68C\uC758 \uC591\uC2DD\uACFC \uADDC\uC815\uC5D0 \uB9DE\uCDB0 \uC11C\uC2DD\uC744 \uC785\uD799\uB2C8\uB2E4."],
@@ -40438,7 +41204,7 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
         [h("b", {}, "\uBAA9\uCC28 \uC790\uB3D9 \uC0DD\uC131"), " \u2014 \uC6D0\uACE0\uC5D0 \uBAA9\uCC28\uAC00 \uC5C6\uACE0 \uD559\uD68C \uCCB4\uC7AC\uC5D0 \uBAA9\uCC28(\uCC28\uB840)\uAC00 \uC788\uC73C\uBA74 \uC7A5 \uC81C\uBAA9\uC73C\uB85C \uBAA9\uCC28\uB97C \uB9CC\uB4E4\uC5B4 \uB123\uC2B5\uB2C8\uB2E4. \uC778\uC6A9\uBB38 \uC55E\uB4A4\uC5D0\uB294 \uD55C \uC904\uC744 \uB744\uC6B0\uACE0, \uBC14\uD0D5\uD2C0 \uC608\uC2DC\uC5D0 \uCABD \uB098\uB214(\uCC38\uACE0\uBB38\uD5CC\xB7\uC601\uBB38\uCD08\uB85D\uC774 \uC0C8 \uCABD\uC5D0\uC11C \uC2DC\uC791)\uC774 \uC788\uC73C\uBA74 \uADF8\uB300\uB85C \uB530\uB985\uB2C8\uB2E4."],
         [h("b", {}, "\uAC01\uC8FC\xB7\uCC38\uACE0\uBB38\uD5CC \uC11C\uC9C0 \uC591\uC2DD"), " \u2014 ", h("b", {}, "\uD559\uD68C \uADDC\uC815"), "\uC740 \uCABD\uC218 \uB2E8\uC704(\uCABD\xB7\uBA74\xB7p.)\uB9CC \uD559\uD68C \uADDC\uC815\uB300\uB85C \uB9DE\uCDA5\uB2C8\uB2E4. ", h("b", {}, "APA"), "\xB7", h("b", {}, "Chicago"), "\uB294 \u300C\uB17C\uBB38\u300D+\u300E\uD559\uC220\uC9C0\u300F, \u300E\uB2E8\uD589\uBCF8\u300F \uAF34\uC758 \uD55C\uAD6D\uC5B4 \uC11C\uC9C0\uB97C \uADF8 \uC591\uC2DD\uC73C\uB85C \uB2E4\uC2DC \uC501\uB2C8\uB2E4(\uC778\uC2DD\uD558\uC9C0 \uBABB\uD55C \uD56D\uBAA9\uACFC \u2018\uC704\uC758 \uCC45\u2019 \uAC19\uC740 \uBC18\uBCF5 \uD45C\uAE30\uB294 \uADF8\uB300\uB85C \uB461\uB2C8\uB2E4). ", h("b", {}, "\uC6D0\uACE0 \uADF8\uB300\uB85C"), "\uB294 \uC190\uB300\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."],
         [h("b", {}, "\uD559\uD68C \uCCB4\uC7AC \uC21C\uC11C\uB85C \uC7AC\uBC30\uC5F4"), " \u2014 \uC81C\uBAA9\xB7\uCD08\uB85D\xB7\uBAA9\uCC28\xB7\uBCF8\uBB38\xB7\uCC38\uACE0\uBB38\uD5CC\xB7\uC601\uBB38\uCD08\uB85D \uBB36\uC74C\uC744 \uD559\uD68C\uAC00 \uC815\uD55C \uC21C\uC11C\uB85C \uC62E\uAE41\uB2C8\uB2E4."],
-        [h("b", {}, "\uC800\uC790\xB7\uC18C\uC18D \uC81C\uC678"), " \u2014 \uC2EC\uC0AC\uC6A9 \uC775\uBA85 \uC6D0\uACE0\uB97C \uB9CC\uB4E4 \uB54C \uCF2D\uB2C8\uB2E4. \uACB0\uACFC \uD30C\uC77C \uC774\uB984\xB7Word \uBB38\uC11C \uC18D\uC131\xB7\uBCC0\uD658 \uB85C\uADF8\uC5D0\uB294 \uC6D0\uACE0 \uD30C\uC77C \uC774\uB984\uACFC \uBE80 \uC800\uC790 \uAE00\uC744 \uB123\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uAC01\uC8FC\xB7\uAC10\uC0AC\uC758 \uAE00\xB7\uADF8\uB9BC \uC18D \uC774\uB984\uACFC \uC18C\uC18D\uC740 \uC9C1\uC811 \uC9C0\uC6CC\uC57C \uD558\uACE0, \uC800\uC7A5\uD55C \uD30C\uC77C\uC758 \uBB38\uC11C \uC815\uBCF4(\uC18D\uC131)\uB3C4 \uD55C \uBC88 \uD655\uC778\uD558\uC138\uC694."],
+        [h("b", {}, "\uC800\uC790\xB7\uC18C\uC18D \uC81C\uC678"), " \u2014 \uC2EC\uC0AC\uC6A9 \uC775\uBA85 \uC6D0\uACE0\uB97C \uB9CC\uB4E4 \uB54C \uCF2D\uB2C8\uB2E4. \uACB0\uACFC \uD30C\uC77C \uC774\uB984\xB7Word \uBB38\uC11C \uC18D\uC131\xB7\uBCC0\uD658 \uB85C\uADF8\uC5D0\uB294 \uC6D0\uACE0 \uD30C\uC77C \uC774\uB984\uACFC \uBE80 \uC800\uC790 \uAE00\uC744 \uB123\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uB0A8\uC544 \uC788\uB294 \uC774\uB984\xB7\uC18C\uC18D\uC73C\uB85C \uBCF4\uC774\uB294 \uC904\uC740 \uACB0\uACFC \uC704\uC5D0 \uBCF4\uC5EC \uC8FC\uACE0 \uC800\uC7A5 \uC804\uC5D0 \uBB3B\uC2B5\uB2C8\uB2E4. \uAC01\uC8FC\xB7\uAC10\uC0AC\uC758 \uAE00\xB7\uADF8\uB9BC \uC18D \uC774\uB984\uACFC \uC18C\uC18D\uC740 \uC9C1\uC811 \uC9C0\uC6CC\uC57C \uD558\uACE0, \uC800\uC7A5\uD55C \uD30C\uC77C\uC758 \uBB38\uC11C \uC815\uBCF4(\uC18D\uC131)\uB3C4 \uD55C \uBC88 \uD655\uC778\uD558\uC138\uC694."],
         [h("b", {}, "\uC6D0\uACE0\uC758 \uBE48 \uC904 \uADF8\uB300\uB85C \uB450\uAE30"), " \u2014 \uD3C9\uC18C\uC5D0\uB294 \uC6D0\uACE0\uC758 \uBE48 \uC904\uC744 \uC5C6\uC560\uACE0 \uD559\uD68C \uADDC\uCE59\uB300\uB85C \uB2E4\uC2DC \uB123\uC2B5\uB2C8\uB2E4."]
       )
     ));
@@ -40593,10 +41359,10 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
     dragDepth = 0;
     mainEl.classList.remove("over");
     if (e.defaultPrevented) return;
-    const f = e.dataTransfer?.files?.[0];
-    if (f) {
+    const fs = [...e.dataTransfer?.files || []];
+    if (fs.length) {
       e.preventDefault();
-      if (state.view !== "manage") openFile(f);
+      if (state.view !== "manage") takeFiles(fs);
     }
   });
   document.addEventListener("click", (e) => {
@@ -40648,7 +41414,7 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
   });
   if (location.protocol === "https:" && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {
   });
-  window.__tugotl = { openFile, state, render, runConvert, saveResult };
+  window.__tugotl = { openFile, takeFiles, runBatch, saveBatch, openItem, closeItem, state, render, runConvert, saveResult };
 })();
 </script>
 </body>
