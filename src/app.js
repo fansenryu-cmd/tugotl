@@ -9,6 +9,8 @@ import { initEngine, analyzeTemplate, renderTemplatePage, buildDocument } from '
 import { renderPreviewSvg } from './preview.js';
 import { parseManuscript } from './parse.js';
 import { hwpxToDocx } from './hwpx2docx.js';
+import { lintHwpx } from './hwpxlint.js';
+import { dropAuthors, leftSummary } from './anon.js';
 import { safeUrl, sourceParts, hasLink } from './links.js';
 import { recognize, reorderSections, buildToc, applyBlanks, applySubstitutions, estimateLength, lengthCheck, checklist, roleLabel } from './structure.js';
 
@@ -266,6 +268,8 @@ function renderConvert(main) {
     h('span', {}, h('b', {}, redText(state.result)), ' — 정오표 표시가 저장 파일에도 남습니다. 투고 전 검정으로'),
     h('button', { class: 'btn sm', disabled: state.dirty ? '' : null, onclick: () => saveResult('hwp', { plain: true }) }, '붉은 표시 없이 저장')));
   if (state.result && m.parsed.counts.objectsLost && state.tab !== 'log') rb.append(h('div', { class: 'read-note lost', role: 'note' }, h('b', {}, `원고에서 옮기지 못한 것 ${m.parsed.counts.objectsLost}개`), ' — 한글에서 직접 넣어야 합니다. 내용은 ‘원고 구조’ 맨 위에 있습니다.'));
+  if (state.result?.authorLeft?.length && state.tab !== 'log') rb.append(h('div', { class: 'read-note lost', role: 'note' }, h('b', {}, '이름·소속으로 보이는 곳이 남아 있습니다'), ' — ‘원고 구조’에서 역할을 저자·소속이나 제외로 바꾼 뒤 다시 적용하거나, 원고에서 지우세요.', h('ul', {}, ...state.result.authorLeft.map((x) => h('li', {}, x)))));
+  if (state.result?.lint?.length && state.tab !== 'log') rb.append(h('div', { class: 'read-note lost', role: 'note' }, h('b', {}, '저장 파일 구조 점검에서 문제가 나왔습니다'), ' — 한글에서 열리지 않거나 표가 어긋날 수 있습니다. 저장한 뒤 꼭 한글에서 열어 보세요.', h('ul', {}, ...state.result.lint.slice(0, 8).map((x) => h('li', {}, x)))));
   if (!state.result) rb.append(h('div', { class: 'placeholder' }, h('div', {}, h('b', {}, '적용'), '을 누르면 ', j ? `${j.journal} 양식` : '학회 양식', '이 입혀진 쪽을 여기에서 미리 보고, 바뀐 내용을 확인한 뒤 저장합니다.')));
   else if (state.tab === 'preview') {
     // 적용을 마친 직후: 결과 요약과 저장 단추(닫으면 이 결과에서는 다시 보이지 않음)
@@ -484,18 +488,14 @@ function recompute(reRecognize = false) {
   state.result = null; state.dirty = false;
 }
 function finalizeBlocks() {
-  const j = journal(); const o = state.options; const notes = [];
+  const j = journal(); const o = state.options; const notes = []; let authorLeft = [];
   let blocks = state.blocks.map((b) => ({ ...b }));
   if (o.dropAuthor) {
-    // 익명화: 이름 꼴로 확실히 인식됐거나 사용자가 직접 지정한 저자·소속만 뺀다(자동 추정 '앞부분 짧은 줄'은 두 줄 제목일 수 있어 남긴다)
-    // 자동 인식된 ‘이름 형태’가 연달아 둘 이상이면 앞의 것은 두 줄 제목일 수 있다 — 삭제하지 않고 구조 표에서 확인하게 둔다(원고 유실 금지)
-    const nameRuns = []; blocks.forEach((b, i) => { if (b.auto && b.role === 'author' && /이름 형태/.test(b.reason || '')) { const prev = nameRuns[nameRuns.length - 1]; if (prev && prev.end === i - 1) prev.end = i; else nameRuns.push({ start: i, end: i }); } });
-    const ambiguous = new Set(); for (const r of nameRuns) if (r.end > r.start) for (let i = r.start; i < r.end; i++) ambiguous.add(i);
-    const isAuthorBlock = (b) => /^(author|affiliation|authorEn)$/.test(b.role) && (!b.auto || /이름 형태|별표 소속|영문 이름/.test(b.reason || '')) && !ambiguous.has(blocks.indexOf(b));
-    const kept = blocks.filter((b) => /^(author|affiliation|authorEn)$/.test(b.role) && !isAuthorBlock(b)).length;
-    const n = blocks.filter(isAuthorBlock).length; blocks = blocks.map((b) => (isAuthorBlock(b) ? { ...b, role: 'skip' } : b));   // 로그에는 뺀 문단의 글을 적지 않는다(로그도 익명이어야 한다)
-    if (n) notes.push(`저자·소속 ${n}개 문단 제외(익명화) — 제목의 일부가 섞였으면 구조 표에서 역할을 고치세요`);
-    notes.push('익명화: 결과 파일 이름·Word 문서 속성·로그에는 원고 파일 이름을 넣지 않음. 각주·감사의 글·그림 속 이름과 소속, 원고 파일 자체의 문서 정보는 직접 확인하세요'); if (kept) notes.push(`저자로 추정만 된 ${kept}개 문단은 제목일 수 있어 남김 — 구조 표에서 확인`);
+    // 익명화: 확실히 인식됐거나 이용자가 직접 지정한 저자·소속만 뺀다. 제목일 수 있어 남긴 줄과 본문·각주에 남은 이름·소속은 화면에 보이고 저장 전에 묻는다(anon.js)
+    const d = dropAuthors(blocks); blocks = d.blocks; authorLeft = d.left;   // 로그(notes)에는 뺀 글도 남은 글도 적지 않는다(로그도 익명이어야 한다)
+    if (d.dropped) notes.push(`저자·소속 ${d.dropped}개 문단 제외(익명화) — 제목의 일부가 섞였으면 구조 표에서 역할을 고치세요`);
+    notes.push('익명화: 결과 파일 이름·Word 문서 속성·로그에는 원고 파일 이름을 넣지 않음. 각주·감사의 글·그림 속 이름과 소속, 원고 파일 자체의 문서 정보는 직접 확인하세요');
+    if (authorLeft.length) notes.push(`이름·소속으로 보이는 곳 ${authorLeft.length}곳이 남아 있음 — 미리보기 위의 목록을 보고 구조 표에서 역할을 고치거나 원고에서 지우세요`);
   }
   if (o.toc !== false) { const t = buildToc(blocks, j); if (t.added) { blocks = t.blocks; notes.push(`목차(‘${t.label}’) ${t.added}항목을 장 제목에서 생성 — 원고에 목차가 없고 학회 체재에 목차가 있음`); } }
   if (o.reorder) { const r = reorderSections(blocks, j); blocks = r.blocks; if (r.changed) notes.push(`체재 순서 재배열: ${r.from.join(' → ')} ⇒ ${r.to.join(' → ')}`); }
@@ -513,7 +513,7 @@ function finalizeBlocks() {
   const bl = applyBlanks(blocks, j, { keepSourceBlanks: o.keepSourceBlanks });
   blocks = bl.blocks; if (bl.dropped) notes.push(`원고의 빈 줄 ${bl.dropped}개 제거`); if (bl.inserted) notes.push(`학회 규칙에 따른 빈 줄 ${bl.inserted}개 삽입`);
   if (j.pageBreakBefore) for (const b of blocks) if (j.pageBreakBefore.includes(b.role)) b.pageBreakBefore = true;
-  return { blocks, notes, subst, cite, errata };
+  return { blocks, notes, subst, cite, errata, authorLeft };
 }
 const convKey = () => JSON.stringify([state.manuscript && state.manuscript.name, state.journalId, state.options, (state.blocks || []).map((b) => b.role), state.library ? state.library.items.length : 0]);
 async function runConvert() {
@@ -522,8 +522,9 @@ async function runConvert() {
   const gen = ++convGen; const m0 = state.manuscript; const b0 = state.blocks; const key0 = convKey(); const anon = !!state.options.dropAuthor;
   setStatus('적용 중…', '');
   try {
-    const { blocks, notes, subst, cite, errata } = finalizeBlocks();
+    const { blocks, notes, subst, cite, errata, authorLeft } = finalizeBlocks();
     const res = await buildDocument({ journal: j, templateBytes: templateBytes(j), blocks });
+    let lint = []; try { lint = (await lintHwpx(res.hwpx)).errors; } catch (e) { console.warn(e); lint = ['저장 파일의 구조를 점검하지 못함']; }   // 저장 전 점검: 한글이 못 열거나 표가 어긋나는 꼴
     res.steps.unshift(...(m0.parsed.warnings || []).map((w) => ({ t: 0, msg: `원고 읽기: ${w}`, kind: 'warn' })));
     if (gen !== convGen || state.manuscript !== m0 || state.blocks !== b0 || journal() !== j || convKey() !== key0) {   // 그사이 바뀌었다 — 이 결과는 버린다
       res.doc?.free?.();
@@ -532,11 +533,13 @@ async function runConvert() {
     }
     res.meta = { name: m0.name, journalId: j.id, journal: j.journal, anon };   // 저장 이름은 이 결과를 만든 입력으로
     res.steps.unshift({ t: 0, msg: `원고 ${anon ? '(익명화 — 파일 이름 숨김)' : `‘${m0.name}’`} (${m0.parsed.format}) → ${j.journal} (${j.society})`, kind: 'info' });
+    res.steps.push(...lint.map((x) => ({ t: res.elapsed, msg: `저장 파일 구조 점검: ${x}`, kind: 'warn' })));
+    res.lint = lint; res.authorLeft = leftSummary(authorLeft);
     res.blocks = blocks; res.checklist = checklist(blocks, j); res.notes = notes; res.subst = subst; res.cite = cite; res.errata = errata;
     const roles = {}; for (const b of blocks) if (b.role !== 'blank' && b.role !== 'skip') roles[b.role] = (roles[b.role] || 0) + 1; res.stats = { ...(res.stats || {}), roles };
     res.logText = [`투고틀 변환 로그 — ${new Date().toLocaleString('ko-KR')}`, ...notes.map((n) => `· ${n}`), ...res.steps.map((s) => `[${String(s.t).padStart(5)} ms] ${s.kind === 'warn' ? '△ ' : ''}${s.msg}`), '', '투고 전 확인:', ...res.checklist.map((c) => `${c.ok ? '●' : (c.warn ? '▲' : '○')} ${c.text}`)].join('\n');
     state.result = res; state.dirty = false; state.tab = 'preview'; state.mpane = 'result'; if (narrow()) setTimeout(() => window.scrollTo(0, 0), 0);   // 휴대폰: 결과 맨 위(미리보기 탭 줄)부터
-    setStatus(`적용 완료 · ${res.elapsed} ms${m0.parsed.counts.objectsLost ? ` — 원고에서 옮기지 못한 것 ${m0.parsed.counts.objectsLost}개` : ''}`, 'ready'); $('#status-note').hidden = false;
+    setStatus(`적용 완료 · ${res.elapsed} ms${m0.parsed.counts.objectsLost ? ` — 원고에서 옮기지 못한 것 ${m0.parsed.counts.objectsLost}개` : ''}${res.authorLeft.length ? ' — 이름·소속으로 보이는 줄이 남음' : ''}${lint.length ? ` — 구조 점검 ${lint.length}건` : ''}`, 'ready'); $('#status-note').hidden = false;
   } catch (e) { if (gen !== convGen) return; console.error(e); state.result = null; setStatus('적용 실패: ' + (e.message || e), 'err'); alert('적용 실패: ' + (e.message || e)); }
   render();
 }
@@ -549,6 +552,14 @@ async function saveResult(kind, how = {}) {
   const r = state.result; if (!r || !journal()) return;
   const red = kind === 'log' ? 0 : redCount(r);
   let src = r;
+  if (kind !== 'log' && !r.checkOk && (r.authorLeft?.length || r.lint?.length)) {   // 저장 직전: 익명 원고에 남은 이름·소속, 한글에서 어긋날 수 있는 구조를 한 번 묻는다
+    const some = (l) => l.slice(0, 6).map((x) => `· ${x}`).join('\n') + (l.length > 6 ? `\n· 그 밖에 ${l.length - 6}건` : '');
+    const parts = [];
+    if (r.authorLeft?.length) parts.push(`‘저자·소속 제외’를 켰지만 이름·소속으로 보이는 곳이 남아 있습니다.\n${some(r.authorLeft)}`);
+    if (r.lint?.length) parts.push(`저장 파일 구조에 문제가 있어 한글에서 열리지 않거나 표가 어긋날 수 있습니다.\n${some(r.lint)}`);
+    if (!confirm(`${parts.join('\n\n')}\n\n[확인] 그대로 저장\n[취소] 돌아가서 고치기`)) return;
+    r.checkOk = true;
+  }
   if (red && how.plain) {   // 붉은 표시 없이: 같은 입력으로 붉은 표시만 뺀 사본을 한 번 만든다
     if (!r.plain) {
       try { setStatus('붉은 표시 없는 사본 만드는 중…', ''); const jj = state.journals.find((x) => x.id === r.meta?.journalId) || journal(); const pr = await buildDocument({ journal: jj, templateBytes: templateBytes(jj), blocks: stripRed(r.blocks || []) }); pr.doc?.free?.(); r.plain = { hwp: pr.hwp, hwpx: pr.hwpx }; }
@@ -772,7 +783,7 @@ function renderHelp(main) {
       [h('b', {}, '목차 자동 생성'), ' — 원고에 목차가 없고 학회 체재에 목차(차례)가 있으면 장 제목으로 목차를 만들어 넣습니다. 인용문 앞뒤에는 한 줄을 띄우고, 바탕틀 예시에 쪽 나눔(참고문헌·영문초록이 새 쪽에서 시작)이 있으면 그대로 따릅니다.'],
       [h('b', {}, '각주·참고문헌 서지 양식'), ' — ', h('b', {}, '학회 규정'), '은 쪽수 단위(쪽·면·p.)만 학회 규정대로 맞춥니다. ', h('b', {}, 'APA'), '·', h('b', {}, 'Chicago'), '는 「논문」+『학술지』, 『단행본』 꼴의 한국어 서지를 그 양식으로 다시 씁니다(인식하지 못한 항목과 ‘위의 책’ 같은 반복 표기는 그대로 둡니다). ', h('b', {}, '원고 그대로'), '는 손대지 않습니다.'],
       [h('b', {}, '학회 체재 순서로 재배열'), ' — 제목·초록·목차·본문·참고문헌·영문초록 묶음을 학회가 정한 순서로 옮깁니다.'],
-      [h('b', {}, '저자·소속 제외'), ' — 심사용 익명 원고를 만들 때 켭니다. 결과 파일 이름·Word 문서 속성·변환 로그에는 원고 파일 이름과 뺀 저자 글을 넣지 않습니다. 각주·감사의 글·그림 속 이름과 소속은 직접 지워야 하고, 저장한 파일의 문서 정보(속성)도 한 번 확인하세요.'],
+      [h('b', {}, '저자·소속 제외'), ' — 심사용 익명 원고를 만들 때 켭니다. 결과 파일 이름·Word 문서 속성·변환 로그에는 원고 파일 이름과 뺀 저자 글을 넣지 않습니다. 남아 있는 이름·소속으로 보이는 줄은 결과 위에 보여 주고 저장 전에 묻습니다. 각주·감사의 글·그림 속 이름과 소속은 직접 지워야 하고, 저장한 파일의 문서 정보(속성)도 한 번 확인하세요.'],
       [h('b', {}, '원고의 빈 줄 그대로 두기'), ' — 평소에는 원고의 빈 줄을 없애고 학회 규칙대로 다시 넣습니다.'])));
   main.append(sec('투고 양식 및 규정 확인',
     h('p', { style: 'margin:0 0 8px' }, '투고처를 고르면 그 아래에 ‘투고 양식 및 규정 확인’과 ‘투고처 이동’이 나타납니다. 규정 확인 화면의 첫 탭에는 투고 시스템 주소, 제출 서류 목록, 이 파일에 내장된 신청서·동의서·서약서 파일(내려받기), 규정 원문 주소, 체재와 분량이 모여 있습니다. 나머지 탭에서 일정, 편집 양식 수치, 각주·참고문헌 규칙, 바탕틀의 역할 매핑을 볼 수 있습니다.')));

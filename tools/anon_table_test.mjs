@@ -1,0 +1,93 @@
+// 익명화에 남는 이름·소속(2026-12-22)과 칸 수가 들쑥날쑥한 Word 표 시험: node tools/anon_table_test.mjs [시험용 docx를 쓸 폴더]
+// 원고는 모두 지어낸 것이다
+import fs from 'node:fs';
+import path from 'node:path';
+import JSZip from 'jszip';
+import { initEngine, buildDocument } from '../src/engine.js';
+import { parseManuscript } from '../src/parse.js';
+import { recognize, applyBlanks } from '../src/structure.js';
+import { dropAuthors, leftSummary } from '../src/anon.js';
+import { JOURNALS } from '../src/journals.js';
+import { lintHwpx } from '../src/hwpxlint.js';
+
+await initEngine(fs.readFileSync(new URL('../node_modules/@rhwp/core/rhwp_bg.wasm', import.meta.url)));
+let pass = 0; let fail = 0;
+const ok = (cond, msg) => { if (cond) pass++; else { fail++; console.log('  ✗', msg); } };
+const j = JOURNALS.find((x) => x.id === 'klnc');
+
+// ── 1. 익명화
+const long = '이 문단은 시험을 위해 지어낸 본문이다. 소설의 서술자는 여러 겹의 목소리를 지니며, 그 목소리는 장면마다 다른 거리에서 들려온다. 여기서는 그 거리의 변화를 살피고 뜻을 헤아린다. 대학 교수의 역할도 잠깐 언급한다.';
+const para = (text, footnotes = []) => ({ text, runs: [{ text }], footnotes });
+const run = (lines) => { const b = recognize(lines.map((x) => (typeof x === 'string' ? para(x) : x)), j); const d = dropAuthors(b); return { b, d, kept: d.blocks.filter((x) => x.role !== 'skip' && x.role !== 'blank').map((x) => x.text), left: leftSummary(d.left) }; };
+const tail = ['Ⅰ. 서론', long, 'Ⅱ. 결론', long, '참고문헌', '나가상, 「지어낸 논문」, 『가상학보』 3, 가상학회, 2019, 1-20쪽.'];
+{
+  const r = run(['가상 소설의 서술 거리', '홍길동', '한국대학교 국어국문학과 교수', ...tail, 'Narrative Distance in an Imaginary Novel', 'Hong, Gildong (Hankuk University)', 'Abstract', 'This paper is an invented abstract for a test and it says nothing about any real work.']);
+  ok(!r.kept.some((t) => /홍길동|한국대학교|Hong|Hankuk/.test(t)), '감사에서 나온 두 자리(이름 뒤 소속·참고문헌 뒤 영문 저자)가 빠짐');
+  ok(r.d.dropped === 3 && !r.left.length, `뺀 문단 3, 남은 줄 없음 (${r.d.dropped}, ${r.left.length})`);
+  ok(r.kept.includes('가상 소설의 서술 거리') && r.kept.includes('Narrative Distance in an Imaginary Novel') && r.kept.length === r.b.filter((x) => x.role !== 'blank').length - 3, '제목·본문은 그대로');
+}
+{
+  const r = run(['가상 소설의 서술 거리', '홍길동', '한국대학교', ...tail, 'Narrative Distance', 'Hong Gildong', 'Hankuk National University', 'Abstract', 'This is an invented abstract.']);
+  ok(!r.kept.some((t) => /홍길동|Hong|Hankuk/.test(t)), '영문 이름과 소속이 두 줄로 나뉜 꼴도 빠짐');
+}
+{
+  const a = run(['가상 소설의 서술 거리', '홍길동', ...tail, 'Hong Gildong', 'Hankuk University', 'Abstract', 'This is an invented abstract.']);
+  const b = run(['가상 소설의 서술 거리', '홍길동', ...tail, 'A Study of Distance', 'Hong Gildong and Kim Gasang', 'Abstract', 'This is an invented abstract.']);
+  ok(a.left.some((x) => x.includes('Hong Gildong')) && b.left.some((x) => x.includes('Kim Gasang')) && b.left.length === 1, '제목으로 잡힌 영문 이름 줄도 알림');
+}
+{ // 제목 둘째 줄일 수 있는 줄은 빼지 않고 알린다
+  const r = run(['가상 소설의', '서술 거리', '홍길동', '한국대학교 교수', ...tail, 'Narrative Distance and', 'Modern Fiction', 'Hong Gildong', 'Abstract', 'This is an invented abstract.']);
+  ok(r.kept.includes('Modern Fiction') && !r.kept.includes('Hong Gildong') && r.left.some((x) => x.includes('Modern Fiction')), '두 낱말 영문 제목 줄은 남기고 알림');
+}
+{
+  const r = run(['가상 소설의 서술 거리', '홍길동', '한국대학교 교수 제도의 역사를 다룬 글이다.', ...tail]);
+  ok(r.kept.includes('한국대학교 교수 제도의 역사를 다룬 글이다.'), '이름 뒤라도 문장으로 끝나는 줄은 빼지 않음');
+}
+{
+  const r = run(['가상 소설의', '서술거리', '홍길동(한국대학교)', ...tail, 'Narrative Distance and', 'Modern Fiction', 'Hong, Gildong (Hankuk University)', 'Abstract', 'This is an invented abstract.']);
+  ok(r.kept.includes('서술거리') && r.kept.includes('Modern Fiction') && r.d.dropped === 2 && r.left.length === 2, `소속이 괄호로 붙은 이름 앞의 제목 줄은 남기고 알림 (${r.d.dropped}, ${r.left.length})`);
+}
+{ // 각주·본문·참고문헌·표에 남은 것
+  const r = run([para('가상 소설의 서술 거리', [{ text: '* 한국대학교 국어국문학과 교수', offset: 3 }]), '홍길동', 'Ⅰ. 서론', para(long, [{ text: '홍길동, 「지어낸 앞 논문」, 『가상학보』 2, 2018, 3쪽.', offset: 5 }, { text: '이 점은 대학 교수들의 증언에서도 확인된다.', offset: 9 }]), '교신저자: 김가상, someone@example.com',
+    { ...para(''), objects: [{ xml: '<hp:tbl><hp:p><hp:run><hp:t>한국대학교 교육학과 강사</hp:t></hp:run></hp:p></hp:tbl>', info: {} }] }, long, '참고문헌', '홍길동, 「지어낸 앞 논문」, 『가상학보』 2, 가상학회, 2018, 1-20쪽.', '나가상, 『지어낸 책』, 한국대학교 출판부, 2019.']);
+  const has = (re) => r.left.some((x) => re.test(x));
+  ok(has(/^각주: \* 한국대학교 국어국문학과 교수/), '제목 각주의 소속'); ok(has(/^본문: 교신저자.*전자우편/), '본문의 전자우편'); ok(has(/^표: 한국대학교 교육학과 강사/), '표 안 소속');
+  ok(has(/^각주·참고문헌 2곳에 뺀 저자와 같은 이름/), `자기 인용은 수로 묶음 (${r.left.at(-1)})`); ok(r.left.length === 4, `그 밖에는 걸리지 않음 (${r.left.length})`);
+}
+{
+  const r = run(['초등학교 교사의 수업 전문성', '홍길동', 'Ⅰ. 대학 교수', long, '1. 대학원생 교사', long, '참고문헌', '나가상, 『대학 교수』, 한국대학교출판부, 2019.']);
+  ok(!r.left.length, `제목·장 제목·참고문헌의 ‘교사·교수’는 걸리지 않음 (${r.left.join(' / ')})`);
+}
+{ const b = recognize([para('가상 소설의 서술 거리'), para('어떤 짧은 줄 하나 더'), para('Ⅰ. 서론'), para(long)], j); b[1].role = 'author'; b[1].auto = false; ok(dropAuthors(b).blocks[1].role === 'skip' && b[1].role === 'author', '이용자가 지정한 저자는 빼고, 원본 블록은 바꾸지 않음'); }
+
+// ── 2. 들쑥날쑥한 표
+const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+const wp = (x) => `<w:p><w:r><w:t xml:space="preserve">${x}</w:t></w:r></w:p>`;
+const tc = (x, { span = 1, vm = '' } = {}) => `<w:tc><w:tcPr><w:tcW w:w="${2400 * span}" w:type="dxa"/>${span > 1 ? `<w:gridSpan w:val="${span}"/>` : ''}${vm ? `<w:vMerge${vm === 'restart' ? ' w:val="restart"' : ''}/>` : ''}</w:tcPr>${wp(x)}</w:tc>`;
+const tr = (cells, pr = '') => `<w:tr>${pr ? `<w:trPr>${pr}</w:trPr>` : ''}${cells}</w:tr>`;
+const B = '<w:gridBefore w:val="1"/><w:wBefore w:w="2400" w:type="dxa"/>'; const A = '<w:gridAfter w:val="1"/><w:wAfter w:w="2400" w:type="dxa"/>';
+const table = (rows, n = 3) => `<w:tbl><w:tblPr><w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map((s) => `<w:${s} w:val="single" w:sz="4"/>`).join('')}</w:tblBorders></w:tblPr><w:tblGrid>${'<w:gridCol w:w="2400"/>'.repeat(n)}</w:tblGrid>${rows}</w:tbl>`;
+const row3 = tr(tc('가') + tc('나') + tc('다'));
+const CASES = {
+  '정상 표': [table(row3 + row3), 6, 0], 'gridBefore': [table(row3 + tr(tc('라') + tc('마'), B)), 5, 1], 'gridAfter': [table(row3 + tr(tc('라') + tc('마'), A)), 5, 1],
+  '앞뒤 모두': [table(row3 + tr(tc('라'), B + A)), 4, 2], '표시 없이 짧은 줄': [table(row3 + tr(tc('라'))), 4, 1],
+  '세로 합치기와 함께': [table(tr(tc('가', { vm: 'restart' }) + tc('나') + tc('다')) + tr(tc('', { vm: 'go' }) + tc('마'), A) + tr(tc('바') + tc('사'), B)), 6, 2],
+  '모든 줄이 안 쓰는 격자 열': [table(row3 + row3, 5), 6, 0], '첫 줄이 짧음': [table(tr(tc('제목', { span: 2 }), A) + row3), 4, 1],
+};
+const docx = async (body) => { const z = new JSZip();
+  z.file('[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+  z.file('_rels/.rels', '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+  z.file('word/document.xml', `<?xml version="1.0"?><w:document ${W}><w:body>${body}<w:sectPr/></w:body></w:document>`); return new Uint8Array(await z.generateAsync({ type: 'uint8array' })); };
+for (const [name, [t, texts, gaps]] of Object.entries(CASES)) for (const id of ['klnc', 'koli']) {
+  const jj = JOURNALS.find((x) => x.id === id); const file = await docx(wp('가상 표 원고') + wp('Ⅰ. 서론') + wp(long) + t + wp(long));
+  if (process.argv[2] && id === 'klnc') fs.writeFileSync(path.join(process.argv[2], `표_${name}.docx`), file);
+  const d = await parseManuscript('표.docx', file); const b = applyBlanks(recognize(d.paragraphs, jj), jj).blocks;
+  const r = await buildDocument({ journal: jj, templateBytes: jj.template ? new Uint8Array(fs.readFileSync(new URL(`../templates/${jj.template.file}.hwp`, import.meta.url))) : null, blocks: b });
+  const l = await lintHwpx(r.hwpx); ok(!l.errors.length && l.tables >= 1, `${name} ${id}: 구조 오류 없음 ${l.errors.slice(0, 2)}`);
+  if (process.argv[2] && id === 'klnc') fs.writeFileSync(path.join(process.argv[2], `표_${name}.hwpx`), r.hwpx);
+  const z = await JSZip.loadAsync(r.hwpx); const xml = await z.file('Contents/section0.xml').async('string'); const tb = [...xml.matchAll(/<hp:tbl\b[\s\S]*?<\/hp:tbl>/g)].map((m) => m[0]).find((x) => /[가나다라]<\/hp:t>|제목<\/hp:t>/.test(x)) || '';
+  const cells = [...tb.matchAll(/<hp:tc\b[\s\S]*?<\/hp:tc>/g)].map((m) => m[0]); const full = cells.filter((c) => /<hp:t>[^<]+<\/hp:t>/.test(c)).length;
+  ok(full === texts && cells.length - full === gaps, `${name} ${id}: 글 있는 칸 ${texts}·빈 칸 ${gaps} (${full}·${cells.length - full})`);
+  r.doc?.free?.();
+}
+console.log(`anon_table_test: ${pass} 통과, ${fail} 실패`); process.exit(fail ? 1 : 0);

@@ -105,7 +105,7 @@ export function tableXml(R, tbl, api, depth = 0) {
   const rows = elements(tbl, 'w:tr').filter((tr) => elements(tr.body, 'w:tc').length);   // 칸 없는 행은 버린다(한글에서 빈 쪽을 만든다)
   if (!rows.length || rows.length > MAX_ROWS) return null;   // 행이 없거나 터무니없이 많은 표는 옮기지 않는다(부른 쪽이 ‘옮기지 못함’으로 센다)
   // 칸 배치: gridSpan(가로 합치기), vMerge(세로 합치기)
-  const cells = []; const occupied = []; const rowMin = []; let tooBig = false;
+  const cells = []; const rowMin = []; let tooBig = false;
   const open = new Map();   // 열 → 세로 합치기를 이어 갈 수 있는 위 칸(그 열에서 시작해 바로 윗줄까지 내려온 칸)
   rows.forEach((tr, r) => {
     if (tooBig) return;
@@ -128,7 +128,6 @@ export function tableXml(R, tbl, api, depth = 0) {
       cells.push(cell); open.set(c, cell);
       c += span;
     }
-    occupied.push(c);
   });
   if (tooBig) return null;
   // 위 칸의 세로 합치기로 한 줄이 통째로 덮이면 그 줄에서 시작하는 칸이 없다 — 칸 없는 <hp:tr>은 한글 2022가 파일 전체를 못 연다.
@@ -140,20 +139,29 @@ export function tableXml(R, tbl, api, depth = 0) {
     for (const x of cells) { let rs = 0; for (let r = x.r; r < x.r + x.rs; r++) if (keep[r]) rs++; x.rs = Math.max(1, rs); x.r = newIdx[x.r]; }
     const kept = rows.filter((_, r) => keep[r]); rows.length = 0; rows.push(...kept);
   }
-  const nCols = Math.max(cols.length, ...occupied, 1);
+  // 줄마다 칸 합이 다른 표(gridBefore·gridAfter, 격자보다 짧은 줄): 한글 표는 모든 자리가 칸으로 덮여야 한다 — 빈 자리를 테두리 없는 빈 칸으로 채운다
+  const nCols = Math.max(...cells.map((x) => x.c + x.cs), 1);   // 어느 줄도 쓰지 않는 오른쪽 격자 열은 표에 넣지 않는다
+  {
+    const used = rows.map(() => new Uint8Array(nCols));
+    for (const x of cells) for (let r = x.r; r < x.r + x.rs && r < rows.length; r++) used[r].fill(1, x.c, x.c + x.cs);
+    used.forEach((u, r) => { for (let c = 0; c < nCols; c++) { if (u[c]) continue; let e = c; while (e < nCols && !u[e]) e++; cells.push({ r, c, cs: e - c, rs: 1, tc: null, tcPr: '', tcW: 0, minH: 0, gap: true }); c = e; } });
+  }
   const total = cols.reduce((a, v) => a + v, 0);
   const colW = (c, span, tcW) => { if (cols.length >= c + span) return cols.slice(c, c + span).reduce((a, v) => a + v, 0) || tcW || 8000; return tcW || Math.round((total || 42000) / nCols) * span; };
   let tw = 0; for (let c = 0; c < nCols; c++) tw += colW(c, 1, 0);
   const byRow = rows.map(() => []); for (const x of cells) byRow[x.r].push(x);
+  for (const l of byRow) l.sort((a, b) => a.c - b.c);
   const rowH = rows.map((_, r) => Math.max(1700, ...byRow[r].map((x) => x.minH || 0)) + (extraH[r] || 0));
   const footnotes = [];
   const trs = rows.map((_, r) => {
-    const tcs = byRow[r].map((x) => {
+    const tcs = byRow[r].map((x, k, row) => {
+      if (x.gap) return `<hp:tc name="" header="0" hasMargin="1" protect="0" editable="0" dirty="0" borderFillIDRef="${R.borderFill({ left: false, right: false, top: false, bottom: false }, null)}">${SUBLIST('TOP')}<hp:p id="0" paraPrIDRef="${R.paraShape('left')}" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="${R.charShape({})}"><hp:t></hp:t></hp:run></hp:p></hp:subList><hp:cellAddr colAddr="${x.c}" rowAddr="${x.r}"/><hp:cellSpan colSpan="${x.cs}" rowSpan="1"/><hp:cellSz width="${colW(x.c, x.cs, 0)}" height="${rowH[r]}"/><hp:cellMargin left="0" right="0" top="0" bottom="0"/></hp:tc>`;
+      const first = x.c === 0 || (row[k - 1]?.gap && row[k - 1].c === 0); const last = x.c + x.cs >= nCols || (row[k + 1]?.gap && row[k + 1].c + row[k + 1].cs >= nCols);   // 빈 칸 옆의 칸이 그 줄의 바깥 테두리를 갖는다
       const shd = /<w:shd\b[^>]*\/>/.exec(x.tcPr); const fill = shd ? (attr(shd[0], 'w:fill') || '') : '';
       const color = /^[0-9A-Fa-f]{6}$/.test(fill) && fill.toUpperCase() !== 'FFFFFF' ? `#${fill.toUpperCase()}` : null;
       const tcb = (elements(x.tcPr, 'w:tcBorders')[0] || { body: '' }).body;
       const side = (s, def) => { const v = sideOn(tcb, s); return v === undefined ? def : v; };
-      const lines = { left: side('left', x.c === 0 ? tbOn('left') : tbOn('insideV')), right: side('right', x.c + x.cs >= nCols ? tbOn('right') : tbOn('insideV')), top: side('top', x.r === 0 ? tbOn('top') : tbOn('insideH')), bottom: side('bottom', x.r + x.rs >= rows.length ? tbOn('bottom') : tbOn('insideH')) };
+      const lines = { left: side('left', first ? tbOn('left') : tbOn('insideV')), right: side('right', last ? tbOn('right') : tbOn('insideV')), top: side('top', x.r === 0 ? tbOn('top') : tbOn('insideH')), bottom: side('bottom', x.r + x.rs >= rows.length ? tbOn('bottom') : tbOn('insideH')) };
       const bfId = R.borderFill(lines, color);
       const va = { center: 'CENTER', bottom: 'BOTTOM' }[(attr((/<w:vAlign\b[^>]*\/>/.exec(x.tcPr) || [''])[0], 'w:val') || '').toLowerCase()] || 'TOP';
       // 칸 안: 문단과 표(칸 속 표)를 순서대로
