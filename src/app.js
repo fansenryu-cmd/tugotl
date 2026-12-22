@@ -249,10 +249,11 @@ function renderConvert(main) {
   const left = h('div', { class: 'pane' });
   const info = h('div', { class: 'row small', style: 'gap:6px' }, h('span', { class: 'tag' }, m.parsed.format), h('span', { class: 'tag' }, `문단 ${m.parsed.paragraphs.length}`), h('span', { class: 'tag' }, `각주 ${m.parsed.counts.footnotes}`),
     m.parsed.counts.tables ? h('span', { class: 'tag' }, `표 ${m.parsed.counts.tables}`) : null, m.parsed.counts.pictures ? h('span', { class: 'tag' }, `그림 ${m.parsed.counts.pictures}`) : null,
-    m.parsed.counts.objectsLost ? h('span', { class: 'tag warn' }, `옮기지 못한 표·그림 ${m.parsed.counts.objectsLost}`) : null);
+    m.parsed.counts.objectsLost ? h('span', { class: 'tag warn' }, `옮기지 못한 표·그림·수식 ${m.parsed.counts.objectsLost}`) : null);
   left.append(h('div', { class: 'pane-h' }, '원고 구조', h('span', { class: 'grow' }), info, h('button', { class: 'btn ghost sm', onclick: () => { state.manuscript = null; state.blocks = null; state.result = null; render(); } }, '다른 원고')));
   const lb = h('div', { class: 'pane-b' });
   if (m.error) lb.append(h('p', { class: 'err' }, m.error));
+  if (m.parsed.warnings?.length) lb.append(h('div', { class: 'read-note' + (m.parsed.counts.objectsLost ? ' lost' : ''), role: 'note' }, h('b', {}, '원고를 읽으며 확인할 점'), h('ul', {}, ...m.parsed.warnings.map((w) => h('li', {}, w)))));
   if (!j) lb.append(h('p', { class: 'muted' }, '‘투고처 선택’에서 학회지를 고르면 문단 역할을 인식합니다.', narrow() ? h('button', { class: 'btn sm', style: 'margin-left:8px', onclick: () => openSide(true) }, '투고처 고르기') : null));
   else if (state.blocks) renderStructure(lb);
   left.append(lb);
@@ -264,6 +265,7 @@ function renderConvert(main) {
   if (state.result && redCount(state.result) && state.tab !== 'log') rb.append(h('div', { class: 'red-note', role: 'note' },
     h('span', {}, h('b', {}, redText(state.result)), ' — 정오표 표시가 저장 파일에도 남습니다. 투고 전 검정으로'),
     h('button', { class: 'btn sm', disabled: state.dirty ? '' : null, onclick: () => saveResult('hwp', { plain: true }) }, '붉은 표시 없이 저장')));
+  if (state.result && m.parsed.counts.objectsLost && state.tab !== 'log') rb.append(h('div', { class: 'read-note lost', role: 'note' }, h('b', {}, `원고에서 옮기지 못한 것 ${m.parsed.counts.objectsLost}개`), ' — 한글에서 직접 넣어야 합니다. 내용은 ‘원고 구조’ 맨 위에 있습니다.'));
   if (!state.result) rb.append(h('div', { class: 'placeholder' }, h('div', {}, h('b', {}, '적용'), '을 누르면 ', j ? `${j.journal} 양식` : '학회 양식', '이 입혀진 쪽을 여기에서 미리 보고, 바뀐 내용을 확인한 뒤 저장합니다.')));
   else if (state.tab === 'preview') {
     // 적용을 마친 직후: 결과 요약과 저장 단추(닫으면 이 결과에서는 다시 보이지 않음)
@@ -449,6 +451,7 @@ function docbar() {
     items.push(h('span', { class: lc.over > 0 ? 'over' : 'okay' }, `규정 ${n(lc.max)}${lc.unit}`, lc.over > 0 ? [' · ', h('b', {}, `${n(lc.over)}${lc.unit} 초과`), lc.unit === '매' ? h('span', { class: 'dim' }, ` (약 ${Math.round(lc.over * 200).toLocaleString()}자)`) : null] : [' · ', h('b', {}, `${n(Math.abs(lc.over))}${lc.unit} 여유`)]));
   } else if (j?.length?.text) items.push(h('span', { class: 'dim', title: j.length.text }, `규정 분량: ${j.length.text.slice(0, 28)}${j.length.text.length > 28 ? '…' : ''}`));
   if (r) items.push(h('span', {}, '적용 후 ', h('b', {}, r.pages), '쪽'));
+  if (!m.parsed.counts.tables && !m.parsed.counts.pictures && m.parsed.counts.objectsLost) items.push(h('span', { class: 'over' }, `옮기지 못함 ${m.parsed.counts.objectsLost}`));
   if (m.parsed.counts.tables || m.parsed.counts.pictures) items.push(h('span', { class: 'dim' }, [m.parsed.counts.tables ? `표 ${m.parsed.counts.tables}` : null, m.parsed.counts.pictures ? `그림 ${m.parsed.counts.pictures}` : null].filter(Boolean).join(' · ') + (m.parsed.counts.objectsLost ? ` (옮기지 못함 ${m.parsed.counts.objectsLost})` : ' (옮김)')));
   return h('div', { class: 'docbar', role: 'status', 'aria-live': 'polite', title: '분량은 안내일 뿐이며 초과분을 자동으로 줄이거나 고치지 않습니다. 매수 초과는 학회에 따라 추가 게재료 대상입니다.' }, ...items.flatMap((x, i) => (i ? [h('span', { class: 'sep', 'aria-hidden': 'true' }, '·'), x] : [x])));
 }
@@ -521,6 +524,7 @@ async function runConvert() {
   try {
     const { blocks, notes, subst, cite, errata } = finalizeBlocks();
     const res = await buildDocument({ journal: j, templateBytes: templateBytes(j), blocks });
+    res.steps.unshift(...(m0.parsed.warnings || []).map((w) => ({ t: 0, msg: `원고 읽기: ${w}`, kind: 'warn' })));
     if (gen !== convGen || state.manuscript !== m0 || state.blocks !== b0 || journal() !== j || convKey() !== key0) {   // 그사이 바뀌었다 — 이 결과는 버린다
       res.doc?.free?.();
       if (gen === convGen) { state.result = null; setStatus('적용 중에 원고·학회·설정이 바뀌어 그 결과를 버렸습니다. 다시 적용하세요.', ''); render(); }
@@ -532,7 +536,7 @@ async function runConvert() {
     const roles = {}; for (const b of blocks) if (b.role !== 'blank' && b.role !== 'skip') roles[b.role] = (roles[b.role] || 0) + 1; res.stats = { ...(res.stats || {}), roles };
     res.logText = [`투고틀 변환 로그 — ${new Date().toLocaleString('ko-KR')}`, ...notes.map((n) => `· ${n}`), ...res.steps.map((s) => `[${String(s.t).padStart(5)} ms] ${s.kind === 'warn' ? '△ ' : ''}${s.msg}`), '', '투고 전 확인:', ...res.checklist.map((c) => `${c.ok ? '●' : (c.warn ? '▲' : '○')} ${c.text}`)].join('\n');
     state.result = res; state.dirty = false; state.tab = 'preview'; state.mpane = 'result'; if (narrow()) setTimeout(() => window.scrollTo(0, 0), 0);   // 휴대폰: 결과 맨 위(미리보기 탭 줄)부터
-    setStatus(`적용 완료 · ${res.elapsed} ms`, 'ready'); $('#status-note').hidden = false;
+    setStatus(`적용 완료 · ${res.elapsed} ms${m0.parsed.counts.objectsLost ? ` — 원고에서 옮기지 못한 것 ${m0.parsed.counts.objectsLost}개` : ''}`, 'ready'); $('#status-note').hidden = false;
   } catch (e) { if (gen !== convGen) return; console.error(e); state.result = null; setStatus('적용 실패: ' + (e.message || e), 'err'); alert('적용 실패: ' + (e.message || e)); }
   render();
 }

@@ -339,15 +339,24 @@ async function parseDocx(bytes) {
     return { text, runs, footnotes };
   };
   const noteParas = (xmlStr, tag) => { const o = {}; for (const fn of elements(xmlStr, tag)) { const id = attr(fn.attrs, 'w:id'); if (id === null) continue; o[id] = elements(fn.body, 'w:p').map((q) => { const r = readPara(q.body, null); return { text: r.text, runs: r.runs }; }); } return o; };
-  const footnoteParas = noteParas(fnXml, 'w:footnote');
+  // 수식(m:oMath·m:oMathPara)과 개체(w:object — 옛 수식 편집기·엑셀 표 등)는 옮기지 못한다 — 세어 두고 그 자리에 [수식]·[개체] 표시를 남긴다
+  let mathLost = 0, oleLost = 0;
+  const markLost = (src) => {
+    if (!/<m:oMath|<w:object/.test(src)) return src;
+    const run = (n) => '<w:r><w:t>[수식]</w:t></w:r>'.repeat(n);
+    let s = stripElements(src, 'm:oMathPara', (full) => { const n = Math.max(1, elements(full, 'm:oMath').length); mathLost += n; return run(n); });   // 여러 줄 수식은 식마다 하나
+    s = stripElements(s, 'm:oMath', () => { mathLost++; return run(1); });
+    return stripElements(s, 'w:object', (full) => { if (/ProgID="[^"]*(?:Equation|MathType)/i.test(full)) { mathLost++; return '<w:t>[수식]</w:t>'; } oleLost++; return '<w:t>[개체]</w:t>'; });
+  };
+  const footnoteParas = noteParas(markLost(stripElements(fnXml, 'w:del')), 'w:footnote');
   const enXml = await part('word/endnotes.xml', false);
-  const endnoteParas = enXml ? noteParas(enXml, 'w:endnote') : {};
+  const endnoteParas = enXml ? noteParas(markLost(stripElements(enXml, 'w:del')), 'w:endnote') : {};
   let tables = 0, pictures = 0, fnTotal = 0, enTotal = 0; let wordNum = 0, afterMark = false;   // Word는 사용자 지정 표시 각주를 세지 않는다
   // 표는 떼어 두고 그 자리에 표 자리 문단을 남긴다(문서 순서대로 각주 번호를 세기 위해 표는 그 문단 차례에 만든다). 변경 추적 삭제분은 먼저 뺀다
   const tblXmls = [];
   // Word가 같은 그림·글상자를 새 형식(mc:Choice)과 대체 형식(mc:Fallback)으로 두 번 저장한 경우 대체 형식은 버린다(그림이 두 장 들어가지 않게)
   const noAlt = stripElements(xml, 'mc:AlternateContent', (full) => (/<mc:Choice\b/.test(full) ? stripElements(full, 'mc:Fallback') : full));
-  const bodyXml = stripElements(stripElements(noAlt, 'w:del'), 'w:tbl', (full) => { tables++; tblXmls.push(full); return `<w:p><w:r><w:tgobj w:k="${tblXmls.length - 1}"/></w:r></w:p>`; });
+  const bodyXml = stripElements(markLost(stripElements(noAlt, 'w:del')), 'w:tbl', (full) => { tables++; tblXmls.push(full); return `<w:p><w:r><w:tgobj w:k="${tblXmls.length - 1}"/></w:r></w:p>`; });
   // 그림 파일: word/_rels/document.xml.rels의 관계 ID → word/media/… 바이트
   const relsXml = await part('word/_rels/document.xml.rels', false);
   const relMap = {}; for (const m of relsXml.matchAll(/<Relationship\b[^>]*>/g)) { const id = attr(m[0], 'Id'); const tg = attr(m[0], 'Target'); const mode = attr(m[0], 'TargetMode'); if (id && tg && mode !== 'External') relMap[id] = tg; }
@@ -422,10 +431,12 @@ async function parseDocx(bytes) {
   const warnings = [];
   if (objMoved) warnings.push(`표 ${tables}개·그림 ${pictures}개를 한글 표·그림으로 옮깁니다${objFn ? `(표 안 각주 ${objFn}개는 본문 각주와 번호를 이어 매김)` : ''}. 칸 합치기·음영·테두리는 옮기고, 칸 안 글은 학회 본문 글꼴로 바꿉니다. 변환 후 표·그림 모양을 확인하세요.`);
   if (objLost) warnings.push(`글상자·차트·도형 등 ${objLost}개는 옮기지 못했습니다. 변환 후 한글에서 직접 넣으세요.`);
+  if (mathLost) warnings.push(`수식 ${mathLost}개는 옮기지 못해 그 자리에 ‘[수식]’ 표시를 남겼습니다. 변환 후 한글에서 ‘[수식]’을 찾아 직접 넣으세요.`);
+  if (oleLost) warnings.push(`개체(엑셀 표 등) ${oleLost}개는 옮기지 못해 그 자리에 ‘[개체]’ 표시를 남겼습니다. 변환 후 한글에서 직접 넣으세요.`);
   if (mediaSkipped) warnings.push(`그림 파일 ${mediaSkipped}개는 너무 커서(그림 하나 64 MB, 합계 256 MB 넘음) 옮기지 않았습니다. 그림을 줄여 다시 저장하거나 변환 후 한글에서 직접 넣으세요.`);
   if (enTotal) warnings.push(`미주 ${enTotal}개를 각주로 옮겼습니다.`);
   if (symCount) warnings.push(`기호 글꼴 글자 ${symCount}개는 글꼴에 따라 다르게 보일 수 있습니다. 변환 후 확인하세요.`);
-  return { format: 'DOCX', paragraphs, warnings, counts: { tables, pictures, shapes: 0, objects: objMoved, objectsLost: objLost, footnotes: fnTotal + enTotal }, fonts: [], ...(objMoved ? { objectRes: R.res } : {}) };
+  return { format: 'DOCX', paragraphs, warnings, counts: { tables, pictures, shapes: 0, objects: objMoved, objectsLost: objLost + mathLost + oleLost, equationsLost: mathLost, footnotes: fnTotal + enTotal }, fonts: [], ...(objMoved ? { objectRes: R.res } : {}) };
 }
 // WordprocessingML 이름공간의 접두사가 w가 아니거나(xmlns:x=…) 기본 이름공간이면 w: 접두사로 바꿔 선형 스캐너가 읽게 한다(접두사는 XML의 의미가 아니다)
 const WML_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';

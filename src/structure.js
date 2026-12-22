@@ -59,6 +59,7 @@ export function recognize(paragraphs, journal) {
     if (!t && p.objects && p.objects.length) { push('object', `${p.objects.map((o) => (o.kind === 'table' ? `표${o.info && o.info.rows ? ` ${o.info.rows}×${o.info.cols}` : ''}` : o.kind === 'picture' ? '그림' : o.kind === 'equation' ? '수식' : '도형')).join('·')}${p.objects.some((o) => o.info && o.info.caption) ? ' (캡션 포함)' : ''}`); continue; }
     if (!t && p.footnotes && p.footnotes.length) { push('body', '글 없이 각주만 있는 문단'); continue; }
     if (!t) { if (blocks.length) blocks.push({ role: 'blank', text: '', runs: [], footnotes: [], src: i, reason: '원고의 빈 줄', auto: true }); continue; }
+    if (/^(?:\[(?:수식|개체)\]\s*)+$/.test(t)) { push('body', '옮기지 못한 수식·개체 자리'); continue; }   // Word 원고의 수식만 있는 문단(제목·저자로 보지 않는다)
     const short = t.length <= 60;
     const next = nextNonEmpty[i] >= 0 ? paragraphs[nextNonEmpty[i]] : null; const nt = next ? trimmed(next) : '';
 
