@@ -211,6 +211,9 @@ main.over .dropline { display: block; }
 .done-art { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-sm); }
 .red-note { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; background: var(--danger-bg); border: 1px solid var(--danger); border-radius: var(--radius); padding: 10px 14px; margin: 0 0 12px; font-size: 13px; }
 .red-note b { color: var(--danger); }
+.read-note { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; margin: 0 0 12px; font-size: 13px; }
+.read-note ul { margin: 4px 0 0; padding-left: 18px; }
+.read-note.lost { background: var(--warn-bg); border-color: var(--warn); } .read-note.lost b { color: var(--warn); }
 .done-card h3 { font-size: 16px; margin: 0 0 4px; } .done-card p { margin: 0 0 10px; color: var(--muted-fg); font-size: 13px; }
 .splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 10px; padding: 0 24px calc(56px + env(safe-area-inset-bottom)); background: #2a0c6e center / cover no-repeat; color: #fff; text-align: center; transition: opacity 250ms ease; }
 .splash[hidden] { display: none; } .splash.out { opacity: 0; }
@@ -367,7 +370,7 @@ main.over .dropline { display: block; }
       <div class="mast-status" id="status" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="status-text">엔진 준비 중…</span></div>
       <div class="skins" id="skins" role="radiogroup" aria-label="화면 스킨"><span class="sk-label">스킨</span><button type="button" class="sw sw-default" data-skin="" role="radio" aria-label="다크 스튜디오(기본)" title="다크 스튜디오(기본)"></button><button type="button" class="sw sw-paper" data-skin="paper" role="radio" aria-label="종이·서지" title="종이·서지"></button><button type="button" class="sw sw-mono" data-skin="mono" role="radio" aria-label="모노크롬 미니멀" title="모노크롬 미니멀"></button><button type="button" class="sw sw-navy" data-skin="navy" role="radio" aria-label="네이비·크림" title="네이비·크림"></button><button type="button" class="sw sw-type" data-skin="type" role="radio" aria-label="타이포 편집" title="타이포 편집"></button><button type="button" class="sw sw-slack" data-skin="slack" role="radio" aria-label="보라(슬랙식, 이전 기본)" title="보라(슬랙식, 이전 기본)"></button><button type="button" class="sw sw-violet" data-skin="violet" role="radio" aria-label="바이올렛" title="바이올렛"></button></div>
       <div class="mast-note" id="status-note" hidden>본 투고 양식 편집은 프로그램 규칙에 따른 것으로 완벽한 편집이 아닙니다. 저장한 원고는 투고 전에 반드시 저자가 직접 확인해 주세요.</div>
-      <div class="side-fine">원고는 이 브라우저 안에서만 처리되며 전송되지 않습니다(정오표 검색 링크는 누를 때 확인을 거쳐 제목만 보냄) · <a href="https://github.com/edwardkim/rhwp" target="_blank" rel="noopener">rhwp</a> · v2.8.2 · 빌드 2026-12-22 03:11</div>
+      <div class="side-fine">원고는 이 브라우저 안에서만 처리되며 전송되지 않습니다(정오표 검색 링크는 누를 때 확인을 거쳐 제목만 보냄) · <a href="https://github.com/edwardkim/rhwp" target="_blank" rel="noopener">rhwp</a> · v2.8.3 · 빌드 2026-12-22 03:47</div>
     </div>
   </aside>
   <main id="main" tabindex="-1"></main>
@@ -36909,14 +36912,36 @@ Apache License
       }
       return o;
     };
-    const footnoteParas = noteParas(fnXml, "w:footnote");
+    let mathLost = 0, oleLost = 0;
+    const markLost = (src) => {
+      if (!/<m:oMath|<w:object/.test(src)) return src;
+      const run = (n) => "<w:r><w:t>[\uC218\uC2DD]</w:t></w:r>".repeat(n);
+      let s = stripElements(src, "m:oMathPara", (full) => {
+        const n = Math.max(1, elements(full, "m:oMath").length);
+        mathLost += n;
+        return run(n);
+      });
+      s = stripElements(s, "m:oMath", () => {
+        mathLost++;
+        return run(1);
+      });
+      return stripElements(s, "w:object", (full) => {
+        if (/ProgID="[^"]*(?:Equation|MathType)/i.test(full)) {
+          mathLost++;
+          return "<w:t>[\uC218\uC2DD]</w:t>";
+        }
+        oleLost++;
+        return "<w:t>[\uAC1C\uCCB4]</w:t>";
+      });
+    };
+    const footnoteParas = noteParas(markLost(stripElements(fnXml, "w:del")), "w:footnote");
     const enXml = await part("word/endnotes.xml", false);
-    const endnoteParas = enXml ? noteParas(enXml, "w:endnote") : {};
+    const endnoteParas = enXml ? noteParas(markLost(stripElements(enXml, "w:del")), "w:endnote") : {};
     let tables = 0, pictures = 0, fnTotal = 0, enTotal = 0;
     let wordNum = 0, afterMark = false;
     const tblXmls = [];
     const noAlt = stripElements(xml, "mc:AlternateContent", (full) => /<mc:Choice\b/.test(full) ? stripElements(full, "mc:Fallback") : full);
-    const bodyXml = stripElements(stripElements(noAlt, "w:del"), "w:tbl", (full) => {
+    const bodyXml = stripElements(markLost(stripElements(noAlt, "w:del")), "w:tbl", (full) => {
       tables++;
       tblXmls.push(full);
       return `<w:p><w:r><w:tgobj w:k="${tblXmls.length - 1}"/></w:r></w:p>`;
@@ -37081,10 +37106,12 @@ Apache License
     const warnings = [];
     if (objMoved) warnings.push(`\uD45C ${tables}\uAC1C\xB7\uADF8\uB9BC ${pictures}\uAC1C\uB97C \uD55C\uAE00 \uD45C\xB7\uADF8\uB9BC\uC73C\uB85C \uC62E\uAE41\uB2C8\uB2E4${objFn ? `(\uD45C \uC548 \uAC01\uC8FC ${objFn}\uAC1C\uB294 \uBCF8\uBB38 \uAC01\uC8FC\uC640 \uBC88\uD638\uB97C \uC774\uC5B4 \uB9E4\uAE40)` : ""}. \uCE78 \uD569\uCE58\uAE30\xB7\uC74C\uC601\xB7\uD14C\uB450\uB9AC\uB294 \uC62E\uAE30\uACE0, \uCE78 \uC548 \uAE00\uC740 \uD559\uD68C \uBCF8\uBB38 \uAE00\uAF34\uB85C \uBC14\uAFC9\uB2C8\uB2E4. \uBCC0\uD658 \uD6C4 \uD45C\xB7\uADF8\uB9BC \uBAA8\uC591\uC744 \uD655\uC778\uD558\uC138\uC694.`);
     if (objLost) warnings.push(`\uAE00\uC0C1\uC790\xB7\uCC28\uD2B8\xB7\uB3C4\uD615 \uB4F1 ${objLost}\uAC1C\uB294 \uC62E\uAE30\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4. \uBCC0\uD658 \uD6C4 \uD55C\uAE00\uC5D0\uC11C \uC9C1\uC811 \uB123\uC73C\uC138\uC694.`);
+    if (mathLost) warnings.push(`\uC218\uC2DD ${mathLost}\uAC1C\uB294 \uC62E\uAE30\uC9C0 \uBABB\uD574 \uADF8 \uC790\uB9AC\uC5D0 \u2018[\uC218\uC2DD]\u2019 \uD45C\uC2DC\uB97C \uB0A8\uACBC\uC2B5\uB2C8\uB2E4. \uBCC0\uD658 \uD6C4 \uD55C\uAE00\uC5D0\uC11C \u2018[\uC218\uC2DD]\u2019\uC744 \uCC3E\uC544 \uC9C1\uC811 \uB123\uC73C\uC138\uC694.`);
+    if (oleLost) warnings.push(`\uAC1C\uCCB4(\uC5D1\uC140 \uD45C \uB4F1) ${oleLost}\uAC1C\uB294 \uC62E\uAE30\uC9C0 \uBABB\uD574 \uADF8 \uC790\uB9AC\uC5D0 \u2018[\uAC1C\uCCB4]\u2019 \uD45C\uC2DC\uB97C \uB0A8\uACBC\uC2B5\uB2C8\uB2E4. \uBCC0\uD658 \uD6C4 \uD55C\uAE00\uC5D0\uC11C \uC9C1\uC811 \uB123\uC73C\uC138\uC694.`);
     if (mediaSkipped) warnings.push(`\uADF8\uB9BC \uD30C\uC77C ${mediaSkipped}\uAC1C\uB294 \uB108\uBB34 \uCEE4\uC11C(\uADF8\uB9BC \uD558\uB098 64 MB, \uD569\uACC4 256 MB \uB118\uC74C) \uC62E\uAE30\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4. \uADF8\uB9BC\uC744 \uC904\uC5EC \uB2E4\uC2DC \uC800\uC7A5\uD558\uAC70\uB098 \uBCC0\uD658 \uD6C4 \uD55C\uAE00\uC5D0\uC11C \uC9C1\uC811 \uB123\uC73C\uC138\uC694.`);
     if (enTotal) warnings.push(`\uBBF8\uC8FC ${enTotal}\uAC1C\uB97C \uAC01\uC8FC\uB85C \uC62E\uACBC\uC2B5\uB2C8\uB2E4.`);
     if (symCount) warnings.push(`\uAE30\uD638 \uAE00\uAF34 \uAE00\uC790 ${symCount}\uAC1C\uB294 \uAE00\uAF34\uC5D0 \uB530\uB77C \uB2E4\uB974\uAC8C \uBCF4\uC77C \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uBCC0\uD658 \uD6C4 \uD655\uC778\uD558\uC138\uC694.`);
-    return { format: "DOCX", paragraphs, warnings, counts: { tables, pictures, shapes: 0, objects: objMoved, objectsLost: objLost, footnotes: fnTotal + enTotal }, fonts: [], ...objMoved ? { objectRes: R.res } : {} };
+    return { format: "DOCX", paragraphs, warnings, counts: { tables, pictures, shapes: 0, objects: objMoved, objectsLost: objLost + mathLost + oleLost, equationsLost: mathLost, footnotes: fnTotal + enTotal }, fonts: [], ...objMoved ? { objectRes: R.res } : {} };
   }
   var WML_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
   function normalizeWml(xml) {
@@ -37992,6 +38019,10 @@ Apache License
       }
       if (!t) {
         if (blocks.length) blocks.push({ role: "blank", text: "", runs: [], footnotes: [], src: i, reason: "\uC6D0\uACE0\uC758 \uBE48 \uC904", auto: true });
+        continue;
+      }
+      if (/^(?:\[(?:수식|개체)\]\s*)+$/.test(t)) {
+        push("body", "\uC62E\uAE30\uC9C0 \uBABB\uD55C \uC218\uC2DD\xB7\uAC1C\uCCB4 \uC790\uB9AC");
         continue;
       }
       const short = t.length <= 60;
@@ -39312,7 +39343,7 @@ Apache License
       h("span", { class: "tag" }, `\uAC01\uC8FC ${m.parsed.counts.footnotes}`),
       m.parsed.counts.tables ? h("span", { class: "tag" }, `\uD45C ${m.parsed.counts.tables}`) : null,
       m.parsed.counts.pictures ? h("span", { class: "tag" }, `\uADF8\uB9BC ${m.parsed.counts.pictures}`) : null,
-      m.parsed.counts.objectsLost ? h("span", { class: "tag warn" }, `\uC62E\uAE30\uC9C0 \uBABB\uD55C \uD45C\xB7\uADF8\uB9BC ${m.parsed.counts.objectsLost}`) : null
+      m.parsed.counts.objectsLost ? h("span", { class: "tag warn" }, `\uC62E\uAE30\uC9C0 \uBABB\uD55C \uD45C\xB7\uADF8\uB9BC\xB7\uC218\uC2DD ${m.parsed.counts.objectsLost}`) : null
     );
     left.append(h("div", { class: "pane-h" }, "\uC6D0\uACE0 \uAD6C\uC870", h("span", { class: "grow" }), info, h("button", { class: "btn ghost sm", onclick: () => {
       state.manuscript = null;
@@ -39322,6 +39353,7 @@ Apache License
     } }, "\uB2E4\uB978 \uC6D0\uACE0")));
     const lb = h("div", { class: "pane-b" });
     if (m.error) lb.append(h("p", { class: "err" }, m.error));
+    if (m.parsed.warnings?.length) lb.append(h("div", { class: "read-note" + (m.parsed.counts.objectsLost ? " lost" : ""), role: "note" }, h("b", {}, "\uC6D0\uACE0\uB97C \uC77D\uC73C\uBA70 \uD655\uC778\uD560 \uC810"), h("ul", {}, ...m.parsed.warnings.map((w) => h("li", {}, w)))));
     if (!j) lb.append(h("p", { class: "muted" }, "\u2018\uD22C\uACE0\uCC98 \uC120\uD0DD\u2019\uC5D0\uC11C \uD559\uD68C\uC9C0\uB97C \uACE0\uB974\uBA74 \uBB38\uB2E8 \uC5ED\uD560\uC744 \uC778\uC2DD\uD569\uB2C8\uB2E4.", narrow() ? h("button", { class: "btn sm", style: "margin-left:8px", onclick: () => openSide(true) }, "\uD22C\uACE0\uCC98 \uACE0\uB974\uAE30") : null));
     else if (state.blocks) renderStructure(lb);
     left.append(lb);
@@ -39338,6 +39370,7 @@ Apache License
       h("span", {}, h("b", {}, redText(state.result)), " \u2014 \uC815\uC624\uD45C \uD45C\uC2DC\uAC00 \uC800\uC7A5 \uD30C\uC77C\uC5D0\uB3C4 \uB0A8\uC2B5\uB2C8\uB2E4. \uD22C\uACE0 \uC804 \uAC80\uC815\uC73C\uB85C"),
       h("button", { class: "btn sm", disabled: state.dirty ? "" : null, onclick: () => saveResult("hwp", { plain: true }) }, "\uBD89\uC740 \uD45C\uC2DC \uC5C6\uC774 \uC800\uC7A5")
     ));
+    if (state.result && m.parsed.counts.objectsLost && state.tab !== "log") rb.append(h("div", { class: "read-note lost", role: "note" }, h("b", {}, `\uC6D0\uACE0\uC5D0\uC11C \uC62E\uAE30\uC9C0 \uBABB\uD55C \uAC83 ${m.parsed.counts.objectsLost}\uAC1C`), " \u2014 \uD55C\uAE00\uC5D0\uC11C \uC9C1\uC811 \uB123\uC5B4\uC57C \uD569\uB2C8\uB2E4. \uB0B4\uC6A9\uC740 \u2018\uC6D0\uACE0 \uAD6C\uC870\u2019 \uB9E8 \uC704\uC5D0 \uC788\uC2B5\uB2C8\uB2E4."));
     if (!state.result) rb.append(h("div", { class: "placeholder" }, h("div", {}, h("b", {}, "\uC801\uC6A9"), "\uC744 \uB204\uB974\uBA74 ", j ? `${j.journal} \uC591\uC2DD` : "\uD559\uD68C \uC591\uC2DD", "\uC774 \uC785\uD600\uC9C4 \uCABD\uC744 \uC5EC\uAE30\uC5D0\uC11C \uBBF8\uB9AC \uBCF4\uACE0, \uBC14\uB010 \uB0B4\uC6A9\uC744 \uD655\uC778\uD55C \uB4A4 \uC800\uC7A5\uD569\uB2C8\uB2E4.")));
     else if (state.tab === "preview") {
       const r = state.result;
@@ -39629,6 +39662,7 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
       items2.push(h("span", { class: lc.over > 0 ? "over" : "okay" }, `\uADDC\uC815 ${n(lc.max)}${lc.unit}`, lc.over > 0 ? [" \xB7 ", h("b", {}, `${n(lc.over)}${lc.unit} \uCD08\uACFC`), lc.unit === "\uB9E4" ? h("span", { class: "dim" }, ` (\uC57D ${Math.round(lc.over * 200).toLocaleString()}\uC790)`) : null] : [" \xB7 ", h("b", {}, `${n(Math.abs(lc.over))}${lc.unit} \uC5EC\uC720`)]));
     } else if (j?.length?.text) items2.push(h("span", { class: "dim", title: j.length.text }, `\uADDC\uC815 \uBD84\uB7C9: ${j.length.text.slice(0, 28)}${j.length.text.length > 28 ? "\u2026" : ""}`));
     if (r) items2.push(h("span", {}, "\uC801\uC6A9 \uD6C4 ", h("b", {}, r.pages), "\uCABD"));
+    if (!m.parsed.counts.tables && !m.parsed.counts.pictures && m.parsed.counts.objectsLost) items2.push(h("span", { class: "over" }, `\uC62E\uAE30\uC9C0 \uBABB\uD568 ${m.parsed.counts.objectsLost}`));
     if (m.parsed.counts.tables || m.parsed.counts.pictures) items2.push(h("span", { class: "dim" }, [m.parsed.counts.tables ? `\uD45C ${m.parsed.counts.tables}` : null, m.parsed.counts.pictures ? `\uADF8\uB9BC ${m.parsed.counts.pictures}` : null].filter(Boolean).join(" \xB7 ") + (m.parsed.counts.objectsLost ? ` (\uC62E\uAE30\uC9C0 \uBABB\uD568 ${m.parsed.counts.objectsLost})` : " (\uC62E\uAE40)")));
     return h("div", { class: "docbar", role: "status", "aria-live": "polite", title: "\uBD84\uB7C9\uC740 \uC548\uB0B4\uC77C \uBFD0\uC774\uBA70 \uCD08\uACFC\uBD84\uC744 \uC790\uB3D9\uC73C\uB85C \uC904\uC774\uAC70\uB098 \uACE0\uCE58\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uB9E4\uC218 \uCD08\uACFC\uB294 \uD559\uD68C\uC5D0 \uB530\uB77C \uCD94\uAC00 \uAC8C\uC7AC\uB8CC \uB300\uC0C1\uC785\uB2C8\uB2E4." }, ...items2.flatMap((x, i) => i ? [h("span", { class: "sep", "aria-hidden": "true" }, "\xB7"), x] : [x]));
   }
@@ -39761,6 +39795,7 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
     try {
       const { blocks, notes, subst, cite, errata } = finalizeBlocks();
       const res = await buildDocument({ journal: j, templateBytes: templateBytes(j), blocks });
+      res.steps.unshift(...(m0.parsed.warnings || []).map((w) => ({ t: 0, msg: `\uC6D0\uACE0 \uC77D\uAE30: ${w}`, kind: "warn" })));
       if (gen !== convGen || state.manuscript !== m0 || state.blocks !== b0 || journal() !== j || convKey() !== key0) {
         res.doc?.free?.();
         if (gen === convGen) {
@@ -39787,7 +39822,7 @@ ${b.text}` }, b.text, ...objTags, b.footnotes?.length ? h("span", { class: "fn" 
       state.tab = "preview";
       state.mpane = "result";
       if (narrow()) setTimeout(() => window.scrollTo(0, 0), 0);
-      setStatus(`\uC801\uC6A9 \uC644\uB8CC \xB7 ${res.elapsed} ms`, "ready");
+      setStatus(`\uC801\uC6A9 \uC644\uB8CC \xB7 ${res.elapsed} ms${m0.parsed.counts.objectsLost ? ` \u2014 \uC6D0\uACE0\uC5D0\uC11C \uC62E\uAE30\uC9C0 \uBABB\uD55C \uAC83 ${m0.parsed.counts.objectsLost}\uAC1C` : ""}`, "ready");
       $("#status-note").hidden = false;
     } catch (e) {
       if (gen !== convGen) return;
