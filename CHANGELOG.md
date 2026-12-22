@@ -5,12 +5,11 @@
 **v2.9.0 (2026-12-22)** — 일괄 변환, 익명화에 남던 저자·소속, 칸 수가 다른 Word 표.
 - **일괄 변환(batch.js·app.js)**: 원고 두 편 이상을 한꺼번에 놓으면 목록이 열리고 한 번에 같은 학회 양식으로 바꾼다(50편·합계 400 MB까지). 원고마다 쪽수·매수와 ‘손볼 곳’(빠진 것·옮기지 못한 것·분량 초과·구조 문제)·‘확인할 곳’(정오표·주의)을 표로 보이고, 한 편이 실패해도 나머지는 계속한다. ‘열기’로 한 편 화면에서 역할을 고치고 돌아오면 목록에 반영. 모두 저장은 ZIP(HWP·HWPX·Word, 붉은 표시 없이도) + 결과표 CSV. 익명 원고는 파일 이름이 목록 번호이고 결과표를 묶음에 넣지 않는다.
 - **변환 순서(convert.js)**: 화면에 있던 한 편 변환 순서를 떼어 한 편·일괄이 함께 쓴다(결과는 그대로).
-- **저자·소속 제외(anon.js·app.js)**: 별표 없는 소속 줄은 기관·학과·직위 꼴이 뚜렷할 때만 빼고(‘대학 교육의 위기와 문학’ 같은 줄은 남긴다), 참고문헌 뒤와 제목 아래의 영문 저자 줄도 뺀다. 뺀 줄은 결과 위에 모두 보인다. 제목일 수 있어 남긴 줄, 앞부분·Abstract 아래의 짧은 줄, 본문·각주·표에서 규칙으로 찾은 소속·전자우편·같은 이름(두 글자 이름은 짧은 줄과 인용 첫머리만)은 결과 위에 보이고 저장 전에 묻는다. 로그에는 수만 적는다. 그림에 숨은 설명(원본 그림 파일 이름)도 뺀다.
+- **저자·소속 제외(anon.js·app.js)**: 별표 없는 소속 줄은 기관·학과·직위 꼴이 뚜렷할 때만 빼고(‘대학 교육의 위기와 문학’ 같은 줄은 남긴다), 참고문헌 뒤 영문 제목부의 저자 줄도 뺀다. 제목 아래의 영문 이름처럼 확실하지 않은 줄은 남기고 알린다. 뺀 줄은 결과 위에 모두 보인다. 제목일 수 있어 남긴 줄, 앞부분·Abstract 아래의 짧은 줄, 본문·각주·표에서 규칙으로 찾은 소속·전자우편·같은 이름(두 글자 이름은 짧은 줄과 인용 첫머리만)은 결과 위에 보이고 저장 전에 묻는다. 로그에는 수만 적는다. 그림에 숨은 설명(원본 그림 파일 이름)도 뺀다.
 - **Word 표(docxobj.js)**: `gridBefore`·`gridAfter`나 짧은 줄 때문에 비는 자리를 테두리 없는 빈 칸으로 채운다. 어느 줄도 쓰지 않는 오른쪽 격자 열은 뺀다.
 - **저장 전 구조 점검(app.js)**: 만든 HWPX를 hwpxlint로 점검해 오류가 있으면 화면·‘과정’ 탭에 알리고 저장 전에 묻는다.
 - **직접 고친 역할(app.js)**: 원고에 붙여 두어 학회를 바꿔도 남는다(‘역할 다시 인식’을 누르면 지워짐). 추가한 학회를 고치면 앞서 만든 결과는 다시 변환해야 저장된다. ‘적용’을 잇달아 누를 때 나던 오류를 고쳤다.
-- **영문 제목(structure.js)**: 국문 이름 뒤에 영문 제목·영문 이름이 오는 원고에서 영문 제목이 본문이나 소속으로 잡히던 것을 고쳤다.
-- 공개 전 감사 18건 반영. 새 시험 batch_convert_test(42개)·anon_table_test(77개).
+- 공개 전 독립 감사 두 차례 반영. 새 시험 batch_convert_test(42개)·anon_table_test(94개).
 - *Batch conversion: drop several manuscripts, convert them all to one journal's format, see what needs fixing in a table, and save everything as a ZIP. Anonymising now also removes affiliation lines without an asterisk and English author lines after the references, and warns before saving about names or affiliations left behind; uneven Word tables are padded with borderless cells; structural problems are reported before saving.*
 
 **v2.8.3 (2026-12-22)** — Word 원고의 수식·개체 유실 알림.

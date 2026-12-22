@@ -598,7 +598,7 @@ async function takeFiles(list) {
     const id = [f.name, f.size, f.lastModified].join('|');
     if (B.items.some((x) => x.id === id)) { same++; continue; }
     if (B.items.length >= MAX_BATCH || B.items.reduce((a, x) => a + x.size, 0) + f.size > MAX_BATCH_BYTES) { over++; continue; }
-    const it = { id, no: ++B.seq, name: f.name, size: f.size, file: f, m: null, error: null, res: null }; B.items.push(it); added.push(it);
+    const it = { id, no: ++B.seq, name: f.name.normalize('NFC'), size: f.size, file: f, m: null, error: null, res: null }; B.items.push(it); added.push(it);
   }
   B.running = 'read'; B.stop = false; render();
   for (const it of added) {
@@ -629,7 +629,7 @@ async function runBatch() {
     if (state.batch !== B) return;
     try {
       keepResult(it, await convertManuscript({ m: it.m, blocks: rolesOf(it.m, j), journal: j, templateBytes: templateBytes(j), options, library }), j, key);
-    } catch (e) { console.error(e); it.failed = { key, msg: String(e && e.message || e).slice(0, 160) }; }
+    } catch (e) { console.error(e); it.failed = { key, ver: it.m.rolesVer || 0, msg: String(e && e.message || e).slice(0, 160) }; }
     it.now = false; n++;
   }
   B.running = null; if (state.batch !== B) return; if (batchKey() !== key) changed = true;
@@ -645,7 +645,7 @@ function openItem(it) {
   const j = journal(); convGen++;
   B.open = it.no; Object.assign(state, { manuscript: it.m, baseBlocks: null, blocks: null, result: null, dirty: false, tab: 'preview', mpane: null }); recompute(true);
   render(); window.scrollTo(0, 0); $('.topbar .back')?.focus();
-  if (j && state.ready) runConvert();
+  if (j && state.ready) runConvert().then(() => { if (document.activeElement === document.body) $('.topbar .back')?.focus(); });   // 다시 그리며 잃은 키보드 자리
 }
 function closeItem() {
   const B = state.batch; if (!B || B.open === null) return;
@@ -659,7 +659,7 @@ function closeItem() {
 function itemRow(it) {
   const row = { no: it.no, name: it.name, must: [], note: [] };
   if (it.error) return { ...row, level: 'fail', must: [`원고를 읽지 못함: ${it.error.replace(/\s*유효하지 않은 파일.*$/s, '')}`] };
-  if (it.failed && it.failed.key === batchKey()) return { ...row, level: 'fail', must: [`변환 실패: ${it.failed.msg}`] };
+  if (it.failed && it.failed.key === batchKey() && it.failed.ver === (it.m.rolesVer || 0)) return { ...row, level: 'fail', must: [`변환 실패: ${it.failed.msg}`] };
   if (itemReady(it)) return { ...row, ...it.res.review };
   return { ...row, level: null, status: it.now ? '변환 중…' : !it.m ? '읽는 중…' : it.res || it.failed ? '다시 변환 필요' : '변환 전' };
 }

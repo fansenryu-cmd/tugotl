@@ -60,11 +60,11 @@ const tail = ['Ⅰ. 서론', long, 'Ⅱ. 결론', long, '참고문헌', '나가�
   ok(!r.left.length, `제목·장 제목·참고문헌의 ‘교사·교수’는 걸리지 않음 (${r.left.join(' / ')})`);
 }
 { // 공개 전 감사(12-22): 소속이 아닌 줄을 지우면 안 된다
-  for (const line of ['University Students in Colonial Fiction', 'A Study on College Novels of the 1930s', '대학 교육의 위기와 문학', '식민지 대학과 박사 지식인', '대학 사회의 풍경', 'The Institute Novel and Its Readers']) {
+  for (const line of ['University Students in Colonial Fiction', 'A Study on College Novels of the 1930s', '대학 교육의 위기와 문학', '식민지 대학과 박사 지식인', '대학 사회의 풍경', 'The Institute Novel and Its Readers', 'University of the People in Modern Fiction', '식민지시대 대학과 교수', '경성제국대학 학생', 'Research Background']) {
     const r = run(['가상 소설의 서술 거리', '홍길동', line, ...tail]);
     ok(r.kept.includes(line), `소속이 아닌 줄은 남김: ${line}`);
   }
-  for (const line of ['한국대학교', '한국대학교 국어국문학과', '한국대 국문과 강사', '(한국대학교 국어국문학과 박사과정 수료)', '한국대학교 인문학연구소 연구교수, hong@example.com', 'Hankuk University', 'Professor, Dept. of Korean Literature, Hankuk University', 'Hankuk National University, Lecturer']) {
+  for (const line of ['한국대학교', '한국대학교 국어국문학과', '한국대 국문과 강사', '(한국대학교 국어국문학과 박사과정 수료)', '한국대학교 인문학연구소 연구교수, hong@example.com', 'Hankuk University', 'Professor, Dept. of Korean Literature, Hankuk University', 'Hankuk National University, Lecturer', 'Hankuk University of Foreign Studies', 'Korea National University of Education', 'Jane Doe (Seoul National University)', '1Department of English, Hankuk University', 'Dept. of Korean Literature, Hankuk University', 'Hong Gildong, Hankuk University', 'University of Seoul']) {
     const r = run(['가상 소설의 서술 거리', '홍길동', line, ...tail]);
     ok(!r.kept.includes(line) && r.d.out.includes(line), `소속 줄은 빼고 뺀 줄 목록에: ${line}`);
   }
@@ -80,6 +80,11 @@ const tail = ['Ⅰ. 서론', long, 'Ⅱ. 결론', long, '참고문헌', '나가�
   const r = run(['가상 소설의 서술 거리', '홍길동', ...tail, 'Abstract', en, 'HONG Gildong', 'Hankuk Univ.', 'This paper is an invented abstract for a test, and it says nothing about any real work. It is long enough to be a paragraph of its own.']);
   for (const n of ['HONG Gildong', 'Hankuk Univ.']) ok(!r.kept.includes(n) || r.left.some((x) => x.includes(n)), `Abstract 아래 ${n}: 빠지거나 알림`);
   ok(!r.left.some((x) => x.includes(en) || x.includes('invented abstract')), '영문 제목·초록은 걸리지 않음');
+}
+{ // 익명이 아닐 때 영문 소속은 제목 아래 그대로(본문으로 밀리지 않음)
+  for (const line of ['Hankuk University of Foreign Studies', 'Jane Doe (Seoul National University)', '1Department of English, Hankuk University', 'Dept. of Korean Literature, Hankuk University']) ok(recognize(['가상 소설의 서술 거리', '홍길동', line, ...tail].map((x) => para(x)), j)[2].role === 'affiliation', `보통 변환의 영문 소속 역할: ${line}`);
+  const b = recognize(['가상 소설의 서술 거리', '홍길동', '1. Introduction', 'Research Background', ...tail].map((x) => para(x)), j); ok(![b[2], b[3]].some((x) => /^(titleEn|authorEn)$/.test(x.role)), '장 제목과 다음 줄은 영문 제목·이름으로 옮기지 않음');
+  const r = run(['가상 소설의 서술 거리', '홍길동, 이상', 'Ⅰ. 서론', long, '필자 이상', long]); ok(r.left.some((x) => /필자 이상/.test(x)), '세 글자 이름과 함께 적은 두 글자 이름');
 }
 { // 두 글자 이름
   const r = run(['가상 소설의 서술 거리', '이상', 'Ⅰ. 서론', '이 장은 이상 사회를 다룬다. 이상 네 가지 까닭으로 서술자의 거리는 달라지며, 그 뜻은 장면마다 새로 헤아려야 한다. 지어낸 본문이다.', '필자: 이상', '참고문헌', '이상, 「지어낸 앞 논문」, 『가상학보』 2, 가상학회, 2018, 1-20쪽.']);

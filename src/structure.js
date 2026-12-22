@@ -28,9 +28,6 @@ const RE = {
 };
 const hasHangul = (s) => /[가-힣]/.test(s);
 const authorEnLike = (t) => RE.authorEn.test(t) && t.split(/\s+/).length <= 4 && !/\b(of|in|the|and|for|on|to|with|from|an?|as|by|between|through|towards?)\b/i.test(t);   // 낱말 4개 이하만 영문 이름으로(대문자로 시작하는 영문 제목이 이름으로 잡히지 않게)
-// 영문 소속 줄: 기관 이름으로 끝나거나 쉼표·괄호로 이어지고, 관사·전치사가 앞에 없는 꼴(‘A Study on College Novels’ 같은 제목은 아니다)
-const affilEn = (t) => /^[*＊†‡(\s]*(?:(?:Assistant|Associate|Adjunct|Visiting|Full|Senior|Emeritus|Research)\s+)*(?:Professor|Lecturer|Researcher|Instructor|Fellow|Ph\.?\s?D\.?|Doctoral|Graduate Student|Department of|Dept\.|School of|College of|Faculty of|Institute (?:of|for)|University of)\b/i.test(t) || /^[*＊†‡(\s]*(?:[A-Z][\w'’.&-]*\s){1,4}(?:University|Univ\.?|Institute|College)(?=\s*(?:[,(（)）*＊.]|$))/.test(t);
-export { affilEn };
 const trimmed = (p) => (p.text || '').replace(/\s+/g, ' ').trim();
 
 export function recognize(paragraphs, journal) {
@@ -130,15 +127,11 @@ export function recognize(paragraphs, journal) {
       const prev = blocks.filter((b) => b.role !== 'blank').at(-1);
       if (RE.subtitlePrefix.test(t) && short) { push(prev && /En$/.test(prev.role) ? 'subtitleEn' : 'subtitle', '부제 기호로 시작'); continue; }
       if (RE.latin.test(t) && (short || (t.length <= 220 && !/[.!?]\s*$/.test(t))) && !authorEnLike(t) && prev && /^(title|subtitle)$/.test(prev.role)) { push('titleEn', '영문 제목(제목 바로 뒤 라틴 문자)'); continue; }   // 영문 제목은 60자를 흔히 넘는다
-      // 국문 제목·국문 이름 다음에 영문 제목·영문 이름이 오는 꼴: 다음 줄이 영문 이름일 때만 영문 제목으로 본다
-      const afterName = prev && /^(author|affiliation)$/.test(prev.role); const hasEn = blocks.some((b) => b.role === 'titleEn');
-      if (afterName && !hasEn && RE.latin.test(t) && t.length <= 220 && !/[.!?]\s*$/.test(t) && !authorEnLike(t) && !affilEn(t) && nt && (authorEnLike(nt) || /^[A-Z][A-Za-z'’-]+(?:,\s*|\s+)[A-Z][A-Za-z'’-]+\s*(?:[(（*＊]|$)/.test(nt))) { push('titleEn', '영문 제목(다음 줄이 영문 이름)'); continue; }
-      if (afterName && hasEn && authorEnLike(t)) { push('authorEn', '영문 이름 형태(국문 이름 뒤)'); continue; }
       if (RE.author.test(t)) { push('author', '이름 형태'); continue; }
       if (/^[가-힣]\s[가-힣]\s[가-힣]\s*[*＊†‡]*(?:\s*[(（][^)）]{1,40}[)）])?\s*$/.test(t)) { push('author', '이름 형태(글자 사이 공백)'); continue; }
       if (authorEnLike(t) && prev && /En$/.test(prev.role)) { push('authorEn', '영문 이름 형태'); continue; }
       if (/^[*＊]\s*\S|^\*\*/.test(t) && t.length < 120) { push('affiliation', '별표 소속 표기'); continue; }
-      if (sawTitle && blocks.some((b) => b.role === 'author') && t.length < 100 && !headingLike(t) && !(RE.latin.test(t) && !affilEn(t)) && /(대학교?|대학원|연구소|연구원|학과|학부|박사|교수|강사|University|Institute|Department|College)/i.test(t)) { push('affiliation', '소속 표기(이름 뒤)'); continue; }
+      if (sawTitle && blocks.some((b) => b.role === 'author') && t.length < 100 && !headingLike(t) && /(대학교?|대학원|연구소|연구원|학과|학부|박사|교수|강사|University|Institute|Department|College)/i.test(t)) { push('affiliation', '소속 표기(이름 뒤)'); continue; }
       // 목차가 제목 없이 바로 나오는 경우: 제목 형태 줄이 연속 2개 이상
       if (headingLike(t) && short && nt && headingLike(nt)) { state = 'toc'; push('toc', '연속된 제목 형태 줄(목차)'); continue; }
       if (headingLike(t) && short) { state = 'body'; /* 아래 본문 처리로 */ }

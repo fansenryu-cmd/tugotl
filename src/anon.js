@@ -1,8 +1,6 @@
 // 익명화(심사용 원고) — 저자·소속 문단을 빼고, 그래도 남은 이름·소속으로 보이는 줄을 찾는다. 규칙만 쓴다(AI 없음).
 // 원고 유실 금지: 제목일 수 있는 줄은 빼지 않고 남긴 뒤 저장 전에 알린다(app.js가 묻는다).
 
-import { affilEn } from './structure.js';
-
 const AUTHOR = /^(author|affiliation|authorEn)$/;
 const EN_TAIL = /영문 제목부/;                     // structure.js: 참고문헌과 Abstract 사이의 영문 제목·저자
 const clean = (s) => (s || '').replace(/\s+/g, ' ').trim();
@@ -15,9 +13,14 @@ const MAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/;
 const SENTENCE = /(?:다|까|요|죠)\s*[.．。?!]?\s*$/;
 
 const ORGLINE = new RegExp(ORG, 'i');
+// 영문 소속 줄: 직위·학과로 시작해 기관 이름이 나오거나, 기관 이름만 있거나, 이름 뒤에 기관이 붙은 꼴. ‘A Study on College Novels’·‘University of the People in Modern Fiction’ 같은 제목은 아니다
+const CAP = "[A-Z][A-Za-z'’.&-]*"; const UNI = `(?:(?:${CAP}\\s){1,4}(?:University|Univ\\.?|Institute|College)(?:\\s(?:of|for)(?:\\s(?:and\\s)?${CAP}){1,4})?|(?:University|College) of ${CAP}(?:\\s(?:and\\s)?${CAP}){0,3})`;
+const UNI_ONLY = new RegExp(`^${UNI}\\s*(?:[,(（].{0,80})?[)）.]*$`), NAME_UNI = new RegExp(`^${CAP},?(?:\\s${CAP}){1,2}\\s*[,(（]\\s*.{0,60}?${UNI}\\s*(?:,.{0,40})?[)）.]*$`);
+const POST_EN = new RegExp(`^(?:(?:Assistant|Associate|Adjunct|Visiting|Full|Senior|Emeritus|Research)\\s+)*(?:Professor|Lecturer|Researcher|Instructor|Fellow|Ph\\.?\\s?D\\.?|Doctoral|Graduate Student|Department of|Dept\\.|School of|College of|Faculty of|Institute (?:of|for))[^.!?]{0,20}.{0,60}?[,(（\\s]${UNI}\\s*(?:,.{0,40})?[)）.]*$`);
+const affilEn = (s) => { const t = s.replace(/^[*＊†‡(\s\d]+/, ''); return UNI_ONLY.test(t) || NAME_UNI.test(t) || POST_EN.test(t); };
 // 빼도 되는 소속 줄: 기관 이름으로 시작하고 나머지 낱말도 모두 학과·직위 꼴이다. ‘대학 교육의 위기와 문학’ 같은 제목·장 제목은 걸리지 않는다
-const ORG_HEAD = /^[가-힣A-Za-z0-9·&]{1,16}(?:대학교|대학원|대학|연구소|연구원|연구회|교육원|문화원|박물관|도서관|고등학교|중학교|초등학교|학회|재단)$|^[가-힣]{2,8}대$/;
-const ORG_REST = /^(?:[가-힣A-Za-z0-9·&+]{0,20}(?:대학교|대학원|대학|학과|학부|전공|과|연구소|연구원|연구단|사업단|센터|교육원|교수|강사|교사|박사|석사|과정|수료|재학|졸업|학예사|원장|소장|대표|학생|대학원생|연구자)|겸임|초빙|명예|전임|시간|객원|책임|선임|및|현|전|[A-Za-z0-9+]{1,8}|\S+@\S+)$/;
+const ORG_HEAD = /^[가-힣A-Za-z0-9·&]{1,16}(?:대학교|대학원|대학|연구소|연구원|연구회|교육원|문화원|박물관|도서관|고등학교|중학교|초등학교|학회|재단)$|^(?![가-힣]*(?:시대|세대|근대|현대|당대|후대|전대|고대|연대|군대|무대|확대|최대|상대|절대|기대|반대|초대|일대)$)[가-힣]{2,8}대$/;
+const ORG_REST = /^(?:[가-힣A-Za-z0-9·&+]{0,20}(?:대학교|대학원|대학|학과|학부|전공|국문과|영문과|연구소|연구원|연구단|사업단|센터|교육원|교수|강사|교사|박사|석사|과정|수료|재학|졸업|학예사|원장|소장|대학원생|연구자)|겸임|초빙|명예|전임|시간|객원|책임|선임|및|현|전|[A-Za-z0-9+]{1,8}|\S+@\S+)$/;
 const sureAffil = (t) => { if (affilEn(t)) return true; const w = t.replace(/^[*＊†‡\d)\s]+/, '').split(/[\s,，·/()（）;:]+/).filter(Boolean); return w.length > 0 && w.length <= 12 && ORG_HEAD.test(w[0]) && w.slice(1).every((x) => ORG_REST.test(x)); };
 const orgOnly = (t) => ORGLINE.test(t) && !/[(（]/.test(t) && (!/^[A-Z][A-Za-z'’-]+,\s*[A-Z]/.test(t) || new RegExp(`^${POST}`, 'i').test(t));   // 이름 없이 소속만 적은 줄
 const EN_NAMES = /^[A-Z][A-Za-z'’-]+,?(?:\s[A-Z][A-Za-z'’.-]*){1,2}(?:(?:\s*[,·&]\s*|\s+and\s+)[A-Z][A-Za-z'’-]+,?(?:\s[A-Z][A-Za-z'’.-]*){1,2})*\s*[*＊]*$/;
@@ -29,7 +32,7 @@ function namesOf(b) {
   const t = clean(b.text); const out = [];
   if (b.role === 'author') { const bare = t.replace(/[(（][^)）]*[)）]/g, ' ').replace(/[*＊†‡\d]/g, ' ');
     if (/^\s*[가-힣](?:\s[가-힣]){2,4}\s*$/.test(bare)) out.push(bare.replace(/\s/g, '')); else for (const m of bare.matchAll(/[가-힣]{3,5}/g)) out.push(m[0]); }
-  if (b.role === 'author' && !out.length) { const bare = t.replace(/[(（][^)）]*[)）]/g, ' ').replace(/[^가-힣\s]/g, ' ').trim(); for (const w of (/^[가-힣]\s[가-힣]$/.test(bare) ? [bare.replace(/\s/g, '')] : bare.split(/\s+/))) if (/^[가-힣]{2}$/.test(w) && !/^(?:저자|공저|교수|강사|박사|석사)$/.test(w)) out.push(w); }   // 두 글자 이름은 짧은 줄과 인용 첫머리에서만 찾는다
+  if (b.role === 'author') { const bare = t.replace(/[(（][^)）]*[)）]/g, ' ').replace(/[^가-힣\s]/g, ' ').trim(); for (const w of (/^[가-힣]\s[가-힣]$/.test(bare) ? [bare.replace(/\s/g, '')] : bare.split(/\s+/))) if (/^[가-힣]{2}$/.test(w) && !/^(?:저자|공저|교수|강사|박사|석사)$/.test(w)) out.push(w); }   // 두 글자 이름은 짧은 줄과 인용 첫머리에서만 찾는다
   if (b.role === 'authorEn') { const bare = clean(t.replace(/[(（].*$/, '').replace(/[*＊†‡\d]/g, ' ')); if (!new RegExp(`${ORG}|${POST}`, 'i').test(bare) && /^[A-Z][A-Za-z'’-]+,?\s+[A-Z][A-Za-z'’ -]+$/.test(bare)) out.push(bare); }
   return out;
 }
