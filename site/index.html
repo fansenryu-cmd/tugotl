@@ -46,6 +46,9 @@
   .en { color: var(--muted-fg); font-size: 15px; margin: -18px 0 24px; }
   .en-block { display: block; margin-top: 8px; color: var(--muted-fg); }
   .card span { display: block; }
+  .news { border: 1px solid var(--border); background: var(--card); border-radius: 12px; padding: 18px; margin-bottom: 28px; font-size: 15px; }
+  .news h2 { font-size: 20px; margin: 0 0 4px; } .news h3 { font-size: 15px; margin: 14px 0 4px; } .news ul { margin: 0; padding-left: 20px; } .news li { margin: 3px 0; } .news .ver { color: var(--muted-fg); font-size: 14px; margin: 0; }
+  .news details { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; } .news summary { cursor: pointer; font-weight: 600; } .news a { color: var(--accent); }
   .hits { height: 20px; vertical-align: middle; }
 </style>
 </head>
@@ -69,6 +72,35 @@
   </div>
 
   <div class="privacy"><b>원고는 밖으로 나가지 않습니다.</b> 변환기는 브라우저 안에서만 처리하고 서버·외부 전송·AI 호출이 없습니다(정오표 검색 링크는 누를 때 확인을 거쳐 그 항목의 제목만 검색 서비스로 보냄). 이 소개 페이지만 방문 수를 셉니다(쿠키 없음, hits.sh 집계 이미지 한 개).<span class="en-block" lang="en"><b>Your manuscript never leaves your device.</b> The converter runs entirely in the browser with no server, upload or AI (an errata search link sends only that item’s title, after you confirm). Only this landing page counts visits (one cookie-free hits.sh image).</span></div>
+
+  <section class="news" id="patch" aria-labelledby="patch-h">
+    <h2 id="patch-h">패치노트 · Patch notes</h2>
+    <p class="ver">v2.9.0 · 2026-12-22 — 원고 여러 편을 한 번에</p>
+    <h3>새 기능</h3>
+    <ul>
+      <li><b>일괄 변환</b> — 같은 학회에 낼 원고를 한꺼번에 놓으면 모두 그 학회 양식으로 바뀝니다(한 번에 50편까지).</li>
+      <li><b>결과표</b> — 원고마다 분량과 손볼 까닭을 보여 줍니다. “분량 37매 초과”, “국문초록 찾지 못함”처럼 나옵니다.</li>
+      <li><b>모두 저장</b> — 한글 파일과 결과표를 압축 파일 하나로 저장합니다. HWPX와 Word로도 됩니다.</li>
+    </ul>
+    <h3>고친 오류</h3>
+    <ul>
+      <li>심사용 원고에서 이름 아래 소속 줄과 영문 저자 줄이 남던 것을 고쳤습니다. 무엇을 뺐는지 보여 주고, 남은 곳으로 보이면 저장 전에 알려 줍니다.</li>
+      <li>직접 고친 문단 역할이 학회를 바꾸면 사라지던 것을 고쳤습니다.</li>
+      <li>줄마다 칸 수가 다른 Word 표가 어긋나지 않게 했습니다.</li>
+      <li>한글에서 열리지 않을 수 있는 결과는 저장 전에 알려 줍니다.</li>
+    </ul>
+    <p class="en-block" lang="en"><b>New:</b> convert up to 50 manuscripts at once, see what needs fixing in each, save them all as a ZIP. <b>Fixed:</b> leftover affiliation and English author lines in anonymised manuscripts; uneven Word tables.</p>
+    <details><summary>지난 판</summary>
+      <ul style="margin-top:8px">
+        <li><b>v2.8.3</b> (12월 22일) — Word 원고의 수식과 엑셀 개체가 말없이 사라지던 것을 고치고, 그 자리에 표시를 남깁니다.</li>
+        <li><b>v2.8.1</b> (12월 21일) — 정오표가 일부 문헌의 연도를 읽지 못하던 것을 고쳤습니다.</li>
+        <li><b>v2.8.0</b> (12월 20일) — 서재 앱의 문헌 목록을 불러와 정오표와 대조할 수 있습니다.</li>
+        <li><b>v2.7.3</b> (12월 16일) — ‘붉은 표시 없이 저장’이 생기고, 목차가 두 번 나오던 것을 고쳤습니다.</li>
+        <li><b>v2.7.1</b> (12월 8일) — 어떤 Word 표가 든 원고의 결과가 한글 2022에서 열리지 않던 것을 고쳤습니다.</li>
+      </ul>
+    </details>
+    <p style="margin:14px 0 0"><a href="https://github.com/fansenryu-cmd/tugotl/blob/main/docs/%ED%8C%A8%EC%B9%98%EB%85%B8%ED%8A%B8.md">패치노트 전체 보기</a></p>
+  </section>
 
   <footer>
     <span>만든 사람 이융희 (Yunghee Lee) · <a href="https://github.com/fansenryu-cmd/tugotl">GitHub 저장소 · repository</a> · <a href="https://github.com/fansenryu-cmd/tugotl/releases">변경 내역 · releases</a></span>

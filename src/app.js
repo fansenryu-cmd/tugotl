@@ -121,6 +121,7 @@ async function loadAssets() {
   for (const [k, v] of Object.entries(custom)) { try { state.templates[k] = await b64ToBytes(v); } catch { /* 깨진 바탕틀은 건너뜀 */ } }
 }
 function loadJournals() {
+  state.rev = (state.rev || 0) + 1; if (state.result) state.dirty = true;   // 학회를 고치면 앞서 만든 결과는 옛 양식이다
   const raw = lsGet(LS.journals, []);
   const custom = (Array.isArray(raw) ? raw : []).map(sanitizeJournal).filter(Boolean);
   const builtin = JOURNALS.filter((j) => !custom.some((c) => c.id === j.id));
@@ -170,7 +171,7 @@ const cleanLayout = (x) => (typeof x === 'string' ? x.replace(/\s*[—–-]\s*�
 const cleanSource = (x) => (typeof x === 'string' ? x.replace(/\(견본화\)/g, '') : x);
 
 // ───────── 사이드바 ─────────
-function setStatus(text, cls) { $('#status-text').textContent = text; $('#status').className = 'mast-status ' + (cls || ''); const d = $('#mdot'); if (d) { d.className = 'mbar-dot ' + (cls || ''); d.title = text; } }
+function setStatus(text, cls) { state.said = { text, cls }; const bs = $('#batch-status'); if (bs) { bs.textContent = text; bs.className = `batch-status ${cls || ''}`; } $('#status-text').textContent = text; $('#status').className = 'mast-status ' + (cls || ''); const d = $('#mdot'); if (d) { d.className = 'mbar-dot ' + (cls || ''); d.title = text; } }
 // 휴대폰: 좁은 화면이면 사이드바를 서랍으로 연다. 손가락 입력(터치)이면 끌어 놓기 대신 파일 고르기 문구를 쓴다
 const narrow = () => window.matchMedia('(max-width: 760px)').matches;
 const touch = () => window.matchMedia('(pointer: coarse)').matches;
@@ -231,7 +232,7 @@ function renderConvert(main) {
   setWrap.append(setBtn);
   // 버튼 묶음(acts): 넓은 화면에서는 제목 줄 오른쪽, 휴대폰에서는 화면 아래 고정 막대
   main.append(h('div', { class: 'topbar' },
-    state.batch ? h('button', { class: 'btn ghost', onclick: closeItem }, '← 목록으로') : null,
+    state.batch ? h('button', { class: 'btn ghost back', onclick: closeItem }, '← 목록으로') : null,
     h('h1', {}, m ? m.name : '원고 변환'), h('span', { class: 'sub' }, j ? `→ ${j.journal}` : '투고처를 먼저 고르세요'),
     h('span', { class: 'grow' }), h('div', { class: 'acts' }, setWrap, applyBtn, saveWrap)));
 
@@ -272,6 +273,7 @@ function renderConvert(main) {
     h('button', { class: 'btn sm', disabled: state.dirty ? '' : null, onclick: () => saveResult('hwp', { plain: true }) }, '붉은 표시 없이 저장')));
   if (state.result && m.parsed.counts.objectsLost && state.tab !== 'log') rb.append(h('div', { class: 'read-note lost', role: 'note' }, h('b', {}, `원고에서 옮기지 못한 것 ${m.parsed.counts.objectsLost}개`), ' — 한글에서 직접 넣어야 합니다. 내용은 ‘원고 구조’ 맨 위에 있습니다.'));
   if (state.result?.authorLeft?.length && state.tab !== 'log') rb.append(h('div', { class: 'read-note lost', role: 'note' }, h('b', {}, '이름·소속으로 보이는 곳이 남아 있습니다'), ' — ‘원고 구조’에서 역할을 저자·소속이나 제외로 바꾼 뒤 다시 적용하거나, 원고에서 지우세요.', h('ul', {}, ...state.result.authorLeft.map((x) => h('li', {}, x)))));
+  if (state.result?.meta?.anon && state.tab !== 'log') rb.append(h('div', { class: 'read-note', role: 'note' }, h('b', {}, state.result.authorOut?.length ? `저자·소속으로 보고 뺀 줄 ${state.result.authorOut.length}개` : '저자·소속으로 뺀 줄이 없습니다'), ' — 제목이나 본문이 섞였으면 ‘원고 구조’에서 역할을 고치고 다시 적용하세요. 규칙으로 찾지 못한 이름이 있을 수 있으니 저장한 뒤 눈으로 한 번 더 보세요.', state.result.authorOut?.length ? h('ul', {}, ...state.result.authorOut.map((x) => h('li', {}, x.length > 120 ? `${x.slice(0, 120)}…` : x))) : null));
   if (state.result?.lint?.length && state.tab !== 'log') rb.append(h('div', { class: 'read-note lost', role: 'note' }, h('b', {}, '저장 파일 구조 점검에서 문제가 나왔습니다'), ' — 한글에서 열리지 않거나 표가 어긋날 수 있습니다. 저장한 뒤 꼭 한글에서 열어 보세요.', h('ul', {}, ...state.result.lint.slice(0, 8).map((x) => h('li', {}, x)))));
   if (!state.result) rb.append(h('div', { class: 'placeholder' }, h('div', {}, h('b', {}, '적용'), '을 누르면 ', j ? `${j.journal} 양식` : '학회 양식', '이 입혀진 쪽을 여기에서 미리 보고, 바뀐 내용을 확인한 뒤 저장합니다.')));
   else if (state.tab === 'preview') {
@@ -316,7 +318,7 @@ function renderStructure(el) {
   const tb = h('tbody', {});
   blocks.forEach((b, i) => {
     if (b.role === 'blank') return;
-    const sel = h('select', { 'aria-label': `${i + 1}번 문단 역할`, onchange: (e) => { b.role = e.target.value; b.auto = false; b.reason = '직접 지정'; state.dirty = !!state.result; render(); } },
+    const sel = h('select', { 'aria-label': `${i + 1}번 문단 역할`, onchange: (e) => { b.role = e.target.value; b.auto = false; b.reason = '직접 지정'; keepRole(state.manuscript, b); state.dirty = !!state.result; render(); } },
       ...ROLE_DEFS.map((r) => h('option', { value: r.id, selected: r.id === b.role ? '' : null }, r.label)));
     // 표·그림은 글 대신 개체 요약(표 행×열, 캡션)을 보인다
     const objTags = (b.objects || []).map((o) => h('span', { class: 'fn obj' }, `${o.kind === 'table' ? `표${o.info?.rows ? ` ${o.info.rows}×${o.info.cols}` : ''}` : o.kind === 'picture' ? '그림' : o.kind === 'equation' ? '수식' : '도형'}${o.info?.caption ? ` · ${o.info.caption.slice(0, 30)}` : ''}`));
@@ -324,7 +326,7 @@ function renderStructure(el) {
   });
   tbl.append(tb);
   el.append(h('div', { class: 'struct' }, tbl));
-  el.append(h('div', { class: 'row small muted', style: 'margin-top:8px' }, h('button', { class: 'btn ghost sm', onclick: () => { recompute(true); render(); } }, '역할 다시 인식'), '잘못 잡힌 역할은 목록에서 바꾼 뒤 ‘다시 적용’을 누르세요.'));
+  el.append(h('div', { class: 'row small muted', style: 'margin-top:8px' }, h('button', { class: 'btn ghost sm', onclick: () => { const m = state.manuscript; if (m?.manual?.size) { m.manual.clear(); m.rolesVer = (m.rolesVer || 0) + 1; } recompute(true); render(); } }, '역할 다시 인식'), '잘못 잡힌 역할은 목록에서 바꾼 뒤 ‘다시 적용’을 누르세요.'));
 }
 
 // 각주 영역과 겹쳐 그려진 본문 줄 수 — rhwp 0.8.7은 각주가 많은 쪽에서 본문 줄을 다음 쪽으로 넘기지 않는다(한글은 열 때 다시 배치한다)
@@ -407,7 +409,7 @@ function libraryPanel() {
     try {
       if (f.size > 5 * 1024 * 1024) throw new Error('5 MB를 넘습니다.');
       const lib = parseLibrary(await f.text());
-      state.library = { items: lib.items, name: f.name }; state.dirty = !!state.result;
+      state.library = { items: lib.items, name: f.name, at: Date.now() }; state.dirty = !!state.result;
       setStatus(`서재 문헌 ${lib.items.length}건 불러옴${lib.dropped ? ` (뒤 ${lib.dropped}건은 버림)` : ''} — ‘다시 적용’하면 정오표 대조에 씁니다`, 'ready');
     } catch (e) { setStatus('서재 문헌 목록을 읽지 못했습니다: ' + String(e && e.message || e).slice(0, 80), 'err'); }
     render();
@@ -476,24 +478,27 @@ async function openFile(file) {
     if (file.size > 64 * 1024 * 1024) throw new Error('원고 파일이 64 MB를 넘습니다. 그림을 빼고 다시 저장해 주세요.');   // 읽기 전에 거부(메모리 할당 전)
     const bytes = new Uint8Array(await file.arrayBuffer());
     const parsed = await parseManuscript(file.name, bytes);
-    manuscript = { name: file.name, parsed };
+    manuscript = { name: file.name, parsed, size: file.size, lastModified: file.lastModified };
   } catch (e) { manuscript = { name: file.name, parsed: { format: '?', paragraphs: [], warnings: [], counts: {} }, error: String(e.message || e) }; }
   if (gen !== openGen) return;
   state.manuscript = manuscript;
   state.view = 'convert'; state.tab = 'preview';
   recompute(true); render();
 }
+// 직접 고친 역할은 원고에 붙여 둔다: 학회를 바꿔 다시 인식해도, 목록에 다녀와도 그대로 입힌다
+function keepRole(m, b) { if (!m || b.src === undefined) return; (m.manual || (m.manual = new Map())).set(b.src, b.role); m.rolesVer = (m.rolesVer || 0) + 1; }
+function rolesOf(m, j) { const bs = recognize(m.parsed.paragraphs, j); if (m.manual?.size) for (const b of bs) if (b.role !== 'blank' && m.manual.has(b.src)) { b.role = m.manual.get(b.src); b.auto = false; b.reason = '직접 지정'; } return bs; }
 function recompute(reRecognize = false) {
   const j = journal(); const m = state.manuscript;
   if (!j || !m || !m.parsed.paragraphs.length) { state.blocks = null; return; }
-  if (reRecognize || !state.baseBlocks) state.baseBlocks = recognize(m.parsed.paragraphs, j);
+  if (reRecognize || !state.baseBlocks) state.baseBlocks = rolesOf(m, j);
   state.blocks = state.baseBlocks.map((b) => ({ ...b }));
   state.result = null; state.dirty = false;
 }
-const convKey = () => JSON.stringify([state.manuscript && state.manuscript.name, state.journalId, state.options, (state.blocks || []).map((b) => b.role), state.library ? state.library.items.length : 0]);
+const convKey = () => JSON.stringify([state.manuscript && state.manuscript.name, state.journalId, state.rev, state.options, (state.blocks || []).map((b) => b.role), state.library ? state.library.at : 0]);
 async function runConvert() {
   const j = journal(); if (!j || !state.blocks) return;
-  if (state.result) { state.result.doc?.free?.(); }
+  if (state.result) { freeDoc(state.result); state.result = null; }
   const gen = ++convGen; const m0 = state.manuscript; const b0 = state.blocks; const key0 = convKey();
   setStatus('적용 중…', '');
   try {
@@ -568,9 +573,9 @@ function downloadBytes(bytes, name, mime = 'application/x-hwp') {
 // ───────── 일괄 변환 ─────────
 // 같은 학회에 낼 원고 여러 편을 목록에 두고 차례로 바꾼다. 한 편을 열면 평소의 한 편 화면을 그대로 쓰고, 나올 때 고친 역할과 결과를 목록에 되돌려 넣는다
 const pause = () => new Promise((r) => setTimeout(r, 20));   // 변환은 화면을 멈추므로 한 편마다 화면을 다시 그릴 틈을 준다
-const batchKey = () => JSON.stringify([state.journalId, state.options, state.library ? [state.library.name, state.library.items.length] : 0]);
-const itemReady = (it) => !!it.res && it.res.key === batchKey();
-const drawBatch = () => { if (state.view === 'convert' && state.batch && state.batch.open === null) render(); };
+const batchKey = () => JSON.stringify([state.journalId, state.rev, state.options, state.library ? state.library.at : 0]);
+const itemReady = (it) => !!it.res && it.res.key === batchKey() && it.res.ver === (it.m.rolesVer || 0);   // 학회·설정·직접 고친 역할이 모두 결과를 만들 때와 같아야 한다
+const drawBatch = () => { if (state.view !== 'convert' || !state.batch || state.batch.open !== null) return; const stop = document.activeElement?.classList?.contains('stop'); render(); if (stop) $('.topbar .stop')?.focus(); };
 const readOne = async (file) => {
   if (file.size > 64 * 1024 * 1024) throw new Error('원고 파일이 64 MB를 넘습니다. 그림을 빼고 다시 저장해 주세요.');
   return { name: file.name, parsed: await parseManuscript(file.name, new Uint8Array(await file.arrayBuffer())) };
@@ -581,31 +586,36 @@ async function takeFiles(list) {
   if (!state.batch && files.length === 1) return openFile(files[0]);
   if (state.batch?.running) { setStatus('일을 마친 뒤에 원고를 더 넣어 주세요', ''); return; }
   if (state.batch && state.batch.open !== null) closeItem();
-  if (!state.batch) { openGen++; convGen++; freeDoc(state.result); Object.assign(state, { manuscript: null, blocks: null, baseBlocks: null, result: null, dirty: false }); state.batch = { items: [], seq: 0, open: null, running: null, stop: false }; }
+  let carried = null;
+  if (!state.batch) {   // 이미 열어 둔 원고가 있으면 버리지 않고 목록의 첫 편으로 넣는다(고친 역할·결과도 함께)
+    openGen++; convGen++; const m = state.manuscript; const j0 = journal();
+    if (m && !m.error && m.parsed.paragraphs.length) { carried = { id: [m.name, m.size, m.lastModified].join('|'), no: 1, name: m.name, size: m.size || 0, file: null, m, error: null, res: null }; if (state.result && !state.dirty && j0 && state.result.meta?.journalId === j0.id) keepResult(carried, state.result, j0, batchKey()); }
+    freeDoc(state.result); Object.assign(state, { manuscript: null, blocks: null, baseBlocks: null, result: null, dirty: false }); state.batch = { items: carried ? [carried] : [], seq: carried ? 1 : 0, open: null, running: null, stop: false };
+  }
   const B = state.batch; state.view = 'convert';
   let same = 0, over = 0; const added = [];
   for (const f of files) {
     const id = [f.name, f.size, f.lastModified].join('|');
     if (B.items.some((x) => x.id === id)) { same++; continue; }
     if (B.items.length >= MAX_BATCH || B.items.reduce((a, x) => a + x.size, 0) + f.size > MAX_BATCH_BYTES) { over++; continue; }
-    const it = { id, no: ++B.seq, name: f.name, size: f.size, file: f, m: null, error: null, blocks: null, blocksFor: null, res: null }; B.items.push(it); added.push(it);
+    const it = { id, no: ++B.seq, name: f.name, size: f.size, file: f, m: null, error: null, res: null }; B.items.push(it); added.push(it);
   }
   B.running = 'read'; B.stop = false; render();
   for (const it of added) {
     setStatus(`원고 읽는 중 ${added.indexOf(it) + 1} / ${added.length}…`, ''); await pause();
     if (state.batch !== B) return;
-    try { it.m = await readOne(it.file); if (!it.m.parsed.paragraphs.length) throw new Error('읽을 글이 없습니다.'); } catch (e) { it.m = null; it.error = String(e && e.message || e); }
+    try { it.m = await readOne(it.file); if (!it.m.parsed.paragraphs.length) throw new Error('읽을 글이 없습니다.'); } catch (e) { it.m = null; it.error = e instanceof DOMException ? '파일을 읽지 못했습니다. 폴더이거나 옮겨진 파일일 수 있습니다.' : String(e && e.message || e); }
     it.file = null; if (state.batch !== B) return; drawBatch();
   }
   B.running = null;
-  setStatus([`원고 ${B.items.length}편`, same ? `이미 있는 ${same}편은 건너뜀` : null, over ? `${over}편은 넣지 못함(한 번에 ${MAX_BATCH}편·400 MB까지)` : null, journal() ? '‘일괄 변환’을 누르세요' : '투고처를 고르세요'].filter(Boolean).join(' · '), over ? 'err' : 'ready');
+  setStatus([`원고 ${B.items.length}편`, carried ? '열어 둔 원고도 목록에 넣음' : null, same ? `이미 있는 ${same}편은 건너뜀` : null, over ? `${over}편은 넣지 못함(한 번에 ${MAX_BATCH}편·400 MB까지)` : null, journal() ? '‘일괄 변환’을 누르세요' : '투고처를 고르세요'].filter(Boolean).join(' · '), over ? 'err' : 'ready');
   drawBatch();
 }
 // 결과에서 목록이 쓸 것만 남긴다(미리보기 문서는 메모리를 많이 써서 바로 푼다)
 const freeDoc = (r) => { try { r?.doc?.free?.(); } catch { /* 이미 풀림 */ } };
 function keepResult(it, res, j, key) {
-  freeDoc(res); it.failed = null; it.redo = false;
-  it.res = { key, review: reviewResult(res, it.m, j), hwp: res.hwp, hwpx: res.hwpx, blocks: res.blocks, stats: res.stats, authorLeft: res.authorLeft, lint: res.lint, anon: !!res.meta.anon, journalId: j.id, journal: j.journal, plain: res.plain || null };
+  freeDoc(res); it.failed = null;
+  it.res = { key, ver: it.m.rolesVer || 0, review: reviewResult(res, it.m, j), hwp: res.hwp, hwpx: res.hwpx, blocks: res.blocks, stats: res.stats, authorLeft: res.authorLeft, lint: res.lint, anon: !!res.meta.anon, journalId: j.id, journal: j.journal, plain: res.plain || null };
 }
 async function runBatch() {
   const B = state.batch; const j = journal(); if (!B || !j || !state.ready || B.running) return;
@@ -618,12 +628,11 @@ async function runBatch() {
     it.now = true; it.res = null; it.failed = null; setStatus(`변환 중 ${n + 1} / ${todo.length}…`, ''); drawBatch(); await pause();
     if (state.batch !== B) return;
     try {
-      if (!it.blocks || it.blocksFor !== j.id) { it.blocks = recognize(it.m.parsed.paragraphs, j); it.blocksFor = j.id; }
-      keepResult(it, await convertManuscript({ m: it.m, blocks: it.blocks, journal: j, templateBytes: templateBytes(j), options, library }), j, key);
+      keepResult(it, await convertManuscript({ m: it.m, blocks: rolesOf(it.m, j), journal: j, templateBytes: templateBytes(j), options, library }), j, key);
     } catch (e) { console.error(e); it.failed = { key, msg: String(e && e.message || e).slice(0, 160) }; }
     it.now = false; n++;
   }
-  B.running = null; if (state.batch !== B) return;
+  B.running = null; if (state.batch !== B) return; if (batchKey() !== key) changed = true;
   const fail = B.items.filter((it) => it.error || (it.failed && it.failed.key === key)).length; const must = B.items.filter((it) => itemReady(it) && it.res.review.level === 'must').length;
   if (changed) setStatus(`변환하는 사이 학회나 설정이 바뀌어 멈췄습니다(${n}편 변환) — ‘일괄 변환’을 다시 누르세요`, 'err');
   else if (B.stop) setStatus(`멈춤 — ${n}편 변환, ${todo.length - n}편 남음`, '');
@@ -634,20 +643,17 @@ async function runBatch() {
 function openItem(it) {
   const B = state.batch; if (!B || B.running || !it.m) return;
   const j = journal(); convGen++;
-  if (j && (!it.blocks || it.blocksFor !== j.id)) { it.blocks = recognize(it.m.parsed.paragraphs, j); it.blocksFor = j.id; }
-  B.open = it.no; Object.assign(state, { manuscript: it.m, baseBlocks: j ? it.blocks.map((b) => ({ ...b })) : null, blocks: j ? it.blocks : null, result: null, dirty: false, tab: 'preview', mpane: null });
-  render(); window.scrollTo(0, 0);
+  B.open = it.no; Object.assign(state, { manuscript: it.m, baseBlocks: null, blocks: null, result: null, dirty: false, tab: 'preview', mpane: null }); recompute(true);
+  render(); window.scrollTo(0, 0); $('.topbar .back')?.focus();
   if (j && state.ready) runConvert();
 }
 function closeItem() {
   const B = state.batch; if (!B || B.open === null) return;
   const it = B.items.find((x) => x.no === B.open); const j = journal(); convGen++;
-  if (it && state.manuscript === it.m && j) {
-    it.blocks = state.blocks; it.blocksFor = state.blocks ? j.id : null;
-    if (state.result && !state.dirty && state.result.meta?.journalId === j.id) keepResult(it, state.result, j, batchKey()); else { freeDoc(state.result); it.res = null; it.redo = !!state.blocks; }
-  }
-  B.open = null; Object.assign(state, { manuscript: null, blocks: null, baseBlocks: null, result: null, dirty: false });
-  render(); window.scrollTo(0, 0);
+  // 고친 역할은 원고(m.manual)에 이미 있다. 지금 설정의 깨끗한 결과만 목록에 되돌리고, 아니면 앞 결과를 둔다(역할이 바뀌었으면 itemReady 가 낡은 결과로 본다)
+  if (it && state.manuscript === it.m && j && state.result && !state.dirty && state.result.meta?.journalId === j.id) keepResult(it, state.result, j, batchKey()); else freeDoc(state.result);
+  B.open = null; Object.assign(state, { manuscript: null, blocks: null, baseBlocks: null, result: null, dirty: false }); setStatus(it ? `${it.no}번 원고에서 목록으로 돌아옴` : '목록으로 돌아옴', 'ready');
+  render(); const back = it && document.querySelector(`table.batch tr[data-no="${it.no}"] .a button`); if (back) back.focus(); else window.scrollTo(0, 0);
 }
 // 표에 쓸 한 줄: 읽기 실패·변환 실패·아직·결과
 function itemRow(it) {
@@ -655,13 +661,13 @@ function itemRow(it) {
   if (it.error) return { ...row, level: 'fail', must: [`원고를 읽지 못함: ${it.error.replace(/\s*유효하지 않은 파일.*$/s, '')}`] };
   if (it.failed && it.failed.key === batchKey()) return { ...row, level: 'fail', must: [`변환 실패: ${it.failed.msg}`] };
   if (itemReady(it)) return { ...row, ...it.res.review };
-  return { ...row, level: null, status: it.now ? '변환 중…' : !it.m ? '읽는 중…' : it.res || it.failed || it.redo ? '다시 변환 필요' : '변환 전' };
+  return { ...row, level: null, status: it.now ? '변환 중…' : !it.m ? '읽는 중…' : it.res || it.failed ? '다시 변환 필요' : '변환 전' };
 }
 const batchFiles = (ext) => { const used = new Set(); return new Map(state.batch.items.filter(itemReady).map((it) => [it, `${uniqueName(batchName({ name: it.name, no: it.no, journal: it.res.journal, anon: it.res.anon }), used)}.${ext}`])); };
 const csvBytes = (names, rows = state.batch.items.map((it) => [it, itemRow(it)])) => resultCsv(rows.map(([it, r]) => ({ ...r, file: names.get(it) || '' })));
 async function saveBatch(kind, how = {}) {
   const B = state.batch; if (!B || B.running) return;
-  const names = batchFiles(kind === 'table' ? 'hwp' : kind); const items = [...names.keys()]; const j = journal(); if (!j) return;
+  const names = batchFiles(kind === 'table' ? (B.saved || 'hwp') : kind); const items = [...names.keys()]; const j = journal(); if (!j) return;
   const day = fmtDate(new Date()); const jn = batchName({ name: '투고틀', journal: j.journal });
   if (kind === 'table') { const said = await putFile(new Blob([csvBytes(names)], { type: 'text/csv' }), `${jn}_결과표_${day}.csv`, '결과표 (CSV)'); if (said) setStatus(said, 'ready'); return; }
   if (!items.length) return;
@@ -688,13 +694,14 @@ async function saveBatch(kind, how = {}) {
         if (kind === 'docx' && !src.docx) { const d = await hwpxToDocx(src.hwpx, { title: it.res.anon ? '' : names.get(it).replace(/\.docx$/, '') }); src.docx = d.bytes; src.docxWarnings = d.warnings; }
         if (kind === 'docx' && src.docxWarnings?.length) wordNotes.push(it);
         entries.push({ name: names.get(it), data: src[kind] });
-      } catch (e) { console.error(e); failed.push(it); names.delete(it); }
+      } catch (e) { console.error(e); failed.push(it); names.delete(it); const row = rows.find((x) => x[0] === it); row[1] = { ...row[1], level: 'fail', must: ['저장 파일을 만들지 못함', ...row[1].must] }; }
     }
     if (!entries.length) throw new Error('만들어진 파일이 없습니다.');
     const n = entries.length; const anon = items.some((it) => it.res.anon);
     if (!anon) entries.push({ name: `결과표_${day}.csv`, data: csvBytes(names, rows) });   // 익명 묶음에는 넣지 않는다(원고 파일 이름에 저자 이름이 든다)
     const zip = await zipFiles(entries);
     const said = await putFile(new Blob([zip], { type: 'application/zip' }), `${anon ? batchName({ name: '심사용원고', journal: j.journal }) : jn}_${n}편_${{ hwp: 'HWP', hwpx: 'HWPX', docx: 'Word' }[kind]}${how.plain ? '_붉은표시없음' : ''}_${day}.zip`, '압축 파일 (ZIP)');
+    if (said) B.saved = kind;   // 결과표를 따로 저장할 때 같은 확장자를 적는다
     if (said) setStatus(`${said} · ${n}편${how.plain ? ' · 붉은 표시 없음' : red.length ? ` · 붉은 글자 있는 원고 ${red.length}편` : ''}${anon ? ' · 결과표는 묶음에 넣지 않음(원고 이름이 드러나므로 따로 저장)' : ''}${wordNotes.length ? ` · Word에서 확인할 원고 ${wordNotes.map((it) => it.no).join(', ')}번` : ''}${failed.length ? ` · 만들지 못한 원고 ${failed.map((it) => it.no).join(', ')}번` : ''}`, failed.length ? 'err' : 'ready');
   } catch (e) { console.error(e); setStatus('저장하지 못했습니다: ' + String(e && e.message || e).slice(0, 80), 'err'); }
   finally { B.running = null; drawBatch(); }
@@ -702,7 +709,7 @@ async function saveBatch(kind, how = {}) {
 function renderBatch(main) {
   const B = state.batch; const j = journal(); const busy = !!B.running; const off = (x) => (x ? '' : null);
   const rows = B.items.map((it) => [it, itemRow(it)]); const done = B.items.filter(itemReady).length; const readable = B.items.filter((it) => it.m).length; const left = readable - done;
-  const run = B.running === 'convert' ? h('button', { class: 'btn', onclick: () => { B.stop = true; setStatus('지금 원고까지만 하고 멈춥니다…', ''); } }, '멈춤')
+  const run = B.running === 'convert' ? h('button', { class: 'btn stop', onclick: () => { B.stop = true; setStatus('지금 원고까지만 하고 멈춥니다…', ''); } }, '멈춤')
     : h('button', { class: 'btn red', disabled: off(busy || !state.ready || !j || !left), onclick: runBatch }, done && left ? `남은 ${left}편 변환` : done ? '변환 마침' : `일괄 변환${readable ? ` (${readable}편)` : ''}`);
   const saveWrap = h('div', { class: 'rel' }); const noSave = off(busy || !done); const anyRed = B.items.some((it) => itemReady(it) && redCount(it.res));
   const pick = (kind, how) => () => { saveWrap.querySelector('.menu')?.remove(); saveBatch(kind, how); };
@@ -711,21 +718,22 @@ function renderBatch(main) {
   const setWrap = h('div', { class: 'rel' });
   const setBtn = h('button', { class: 'btn ghost', disabled: off(busy), 'aria-expanded': 'false', onclick: () => { const open = setWrap.querySelector('.pop'); if (open) open.remove(); else setWrap.append(settingsPop()); setBtn.setAttribute('aria-expanded', open ? 'false' : 'true'); } }, '설정'); setWrap.append(setBtn);
   main.append(h('div', { class: 'topbar' }, h('h1', {}, `일괄 변환 — 원고 ${B.items.length}편`), h('span', { class: 'sub' }, j ? `→ ${j.journal}` : '투고처를 먼저 고르세요'), h('span', { class: 'grow' }), h('div', { class: 'acts' }, setWrap, run, saveWrap)));
+  main.append(h('p', { id: 'batch-status', class: `batch-status ${state.said?.cls || ''}` }, state.said?.text || ''));
   if (!j) main.append(h('div', { class: 'read-note', role: 'note' }, '왼쪽 ‘투고처 선택’에서 학회지를 고르면 모든 원고를 그 양식으로 바꿉니다.', narrow() ? h('button', { class: 'btn sm', style: 'margin-left:8px', onclick: () => openSide(true) }, '투고처 고르기') : null));
   const cnt = {}; for (const [, r] of rows) if (r.level) cnt[r.level] = (cnt[r.level] || 0) + 1;
   const input = h('input', { type: 'file', multiple: '', hidden: '', accept: touch() ? null : '.hwp,.hwpx,.hml,.docx,.txt,.md', 'aria-label': '원고 더 넣기', onchange: (e) => takeFiles(e.target.files) });
   const tone = { fail: 'bad', must: 'warn', note: '', ok: 'ok' };
   const pane = h('div', { class: 'pane' }, h('div', { class: 'pane-h' }, '결과표', ...Object.keys(LEVELS).filter((k) => cnt[k]).map((k) => h('span', { class: `tag ${tone[k]}` }, `${LEVELS[k]} ${cnt[k]}`)), h('span', { class: 'grow' }), input,
     h('button', { class: 'btn ghost sm', disabled: off(busy), onclick: () => input.click() }, '원고 더 넣기'),
-    h('button', { class: 'btn ghost sm', disabled: off(busy), onclick: () => { if (done && !confirm('목록과 변환 결과를 모두 비웁니다. 저장하지 않은 결과는 사라집니다.')) return; state.batch = null; setStatus('목록을 비웠습니다', 'ready'); render(); } }, '목록 비우기')));
+    h('button', { class: 'btn ghost sm', disabled: off(busy), onclick: () => { if (B.items.some((it) => it.res || it.m?.manual?.size) && !confirm('목록과 변환 결과를 모두 비웁니다. 저장하지 않은 결과는 사라집니다.')) return; state.batch = null; setStatus('목록을 비웠습니다', 'ready'); render(); } }, '목록 비우기')));
   const why = (r) => h('td', { class: 'why' }, r.must.length ? h('ul', { class: 'must' }, ...r.must.map((x) => h('li', {}, x))) : null, r.note.length ? h('ul', {}, ...r.note.map((x) => h('li', {}, x))) : null, r.level === 'ok' ? h('span', { class: 'muted' }, '규칙으로 걸린 것이 없습니다') : null);
   pane.append(h('div', { class: 'pane-b' }, h('table', { class: 'batch' },
     h('thead', {}, h('tr', {}, h('th', { class: 'n' }, '번호'), h('th', { class: 'f' }, '원고·상태'), h('th', { class: 'p' }, '분량'), h('th', {}, '손볼 곳·확인할 곳'), h('th', { class: 'a' }, h('span', { class: 'sr' }, '동작')))),
-    h('tbody', {}, ...rows.map(([it, r]) => h('tr', { 'data-level': r.level || '' }, h('td', { class: 'n' }, it.no), h('td', { class: 'f' }, h('div', {}, it.name), h('span', { class: `tag ${r.level ? tone[r.level] : ''}` }, r.level ? LEVELS[r.level] : r.status)),
-      h('td', { class: 'p' }, r.pages ? [h('div', {}, `${r.pages}쪽`), h('div', { class: 'small muted' }, `약 ${r.sheets}매`)] : ''), why(r),
-      h('td', { class: 'a' }, h('button', { class: 'btn ghost sm', disabled: off(busy || !it.m), 'aria-label': `${it.name} 열기`, onclick: () => openItem(it) }, '열기'), h('button', { class: 'btn ghost sm', disabled: off(busy), 'aria-label': `${it.name} 목록에서 빼기`, onclick: () => { B.items = B.items.filter((x) => x !== it); if (!B.items.length) state.batch = null; render(); } }, '빼기'))))))));
+    h('tbody', {}, ...rows.map(([it, r]) => h('tr', { 'data-level': r.level || '', 'data-no': it.no }, h('td', { class: 'n' }, it.no), h('td', { class: 'f' }, h('div', {}, it.name), h('span', { class: `tag ${r.level ? tone[r.level] : ''}` }, r.level ? LEVELS[r.level] : r.status)),
+      h('td', { class: 'p' }, r.pages ? [h('div', { title: '미리보기 기준 — 한글에서는 몇 쪽 늘 수 있습니다' }, `약 ${r.pages}쪽`), h('div', { class: 'small muted' }, `약 ${r.sheets}매`)] : ''), why(r),
+      h('td', { class: 'a' }, h('button', { class: 'btn ghost sm', disabled: off(busy || !it.m), 'aria-label': `${it.name} 열기`, onclick: () => openItem(it) }, '열기'), h('button', { class: 'btn ghost sm', disabled: off(busy), 'aria-label': `${it.name} 목록에서 빼기`, onclick: () => { if (it.m?.manual?.size && !confirm(`‘${it.name}’에서 직접 고친 역할이 사라집니다. 목록에서 뺄까요?`)) return; B.items = B.items.filter((x) => x !== it); if (!B.items.length) state.batch = null; render(); } }, '빼기'))))))));
   main.append(pane);
-  main.append(h('p', { class: 'small muted', style: 'margin-top:12px' }, '‘열기’를 누르면 그 원고의 미리보기와 정오표를 보고 문단 역할을 고칠 수 있습니다. 고친 것은 목록으로 돌아오면 그대로 반영됩니다. 학회나 설정을 바꾸면 모두 다시 변환해야 합니다.'));
+  main.append(h('p', { class: 'small muted', style: 'margin-top:12px' }, '‘열기’를 누르면 그 원고의 미리보기와 정오표를 보고 문단 역할을 고칠 수 있습니다. 고친 역할은 학회를 바꿔도 남습니다. 학회나 설정을 바꾸면 모두 다시 변환해야 합니다. 쪽수는 미리보기 기준이라 한글에서 열면 몇 쪽 늘 수 있습니다.'));
 }
 
 // 모집 공고 본문에서 마감일·발간일·호수를 규칙으로 뽑는다 (AI 없음)
@@ -902,7 +910,7 @@ function renderHelp(main) {
     ol('투고처를 고르고 원고 두 편 이상을 한꺼번에 놓습니다(파일 선택 창에서도 여러 개를 고를 수 있고, 한 번에 50편까지입니다).',
       '‘일괄 변환’을 누르면 차례로 바꾸고 결과표에 원고마다 쪽수와 손볼 곳을 적습니다. 한 편이 실패해도 나머지는 계속합니다.',
       '‘손볼 곳 있음’은 빠진 것·옮기지 못한 것·분량 초과처럼 먼저 고칠 것, ‘확인할 곳 있음’은 정오표처럼 눈으로 볼 것입니다. ‘걸린 것 없음’도 규칙으로 찾지 못했다는 뜻이니 저장한 뒤 한 번 열어 보세요.',
-      '‘열기’로 그 원고만 펼쳐 역할을 고치고 다시 적용한 뒤 ‘목록으로’ 돌아오면 고친 결과가 목록에 들어갑니다.',
+      '‘열기’로 그 원고만 펼쳐 역할을 고치고 다시 적용한 뒤 ‘목록으로’ 돌아오면 고친 결과가 목록에 들어갑니다. 직접 고친 역할은 학회를 바꿔도 남습니다.',
       '‘모두 저장’은 HWP와 결과표(CSV)를 압축 파일 하나로 만듭니다. HWPX·Word는 옆 ▾ 메뉴에 있습니다.',
       '심사용 익명 원고는 파일 이름이 목록 번호(심사용원고_학회_01)로 나오고, 결과표에는 원고 파일 이름이 있어 묶음에 넣지 않습니다. 번호와 원고를 짝지으려면 ▾ 메뉴에서 결과표만 따로 저장하세요.')));
   main.append(sec('기본 흐름',

@@ -7,15 +7,16 @@ import { dropAuthors, leftSummary } from './anon.js';
 import { reorderSections, buildToc, applyBlanks, applySubstitutions, checklist } from './structure.js';
 
 export function finalizeBlocks(source, j, o, library = null) {
-  const notes = []; let authorLeft = [];
+  const notes = []; let authorLeft = [], authorOut = [];
   let blocks = source.map((b) => ({ ...b }));
   if (o.dropAuthor) {
     // 익명화: 확실히 인식됐거나 이용자가 직접 지정한 저자·소속만 뺀다. 제목일 수 있어 남긴 줄과 본문·각주에 남은 이름·소속은 화면에 보이고 저장 전에 묻는다(anon.js)
-    const d = dropAuthors(blocks); blocks = d.blocks; authorLeft = d.left;   // 로그(notes)에는 뺀 글도 남은 글도 적지 않는다(로그도 익명이어야 한다)
+    const d = dropAuthors(blocks); blocks = d.blocks; authorLeft = d.left; authorOut = d.out;   // 로그(notes)에는 뺀 글도 남은 글도 적지 않는다(로그도 익명이어야 한다)
     if (d.dropped) notes.push(`저자·소속 ${d.dropped}개 문단 제외(익명화) — 제목의 일부가 섞였으면 구조 표에서 역할을 고치세요`);
     notes.push('익명화: 결과 파일 이름·Word 문서 속성·로그에는 원고 파일 이름을 넣지 않음. 각주·감사의 글·그림 속 이름과 소속, 원고 파일 자체의 문서 정보는 직접 확인하세요');
     if (authorLeft.length) notes.push(`이름·소속으로 보이는 곳 ${authorLeft.length}곳이 남아 있음 — 미리보기 위의 목록을 보고 구조 표에서 역할을 고치거나 원고에서 지우세요`);
   }
+  if (o.dropAuthor) blocks = blocks.map((b) => (b.objects?.length ? { ...b, objects: b.objects.map((x) => (x.xml ? { ...x, xml: x.xml.replace(/<hp:shapeComment\b[^>]*>[\s\S]*?<\/hp:shapeComment>/g, '') } : x)) } : b));   // 그림에 숨은 설명(‘원본 그림의 이름: 홍길동_그림1.jpg’)도 뺀다
   if (o.toc !== false) { const t = buildToc(blocks, j); if (t.added) { blocks = t.blocks; notes.push(`목차(‘${t.label}’) ${t.added}항목을 장 제목에서 생성 — 원고에 목차가 없고 학회 체재에 목차가 있음`); } }
   if (o.reorder) { const r = reorderSections(blocks, j); blocks = r.blocks; if (r.changed) notes.push(`체재 순서 재배열: ${r.from.join(' → ')} ⇒ ${r.to.join(' → ')}`); }
   let subst = []; let cite = null; let errata = null;
@@ -32,20 +33,21 @@ export function finalizeBlocks(source, j, o, library = null) {
   const bl = applyBlanks(blocks, j, { keepSourceBlanks: o.keepSourceBlanks });
   blocks = bl.blocks; if (bl.dropped) notes.push(`원고의 빈 줄 ${bl.dropped}개 제거`); if (bl.inserted) notes.push(`학회 규칙에 따른 빈 줄 ${bl.inserted}개 삽입`);
   if (j.pageBreakBefore) for (const b of blocks) if (j.pageBreakBefore.includes(b.role)) b.pageBreakBefore = true;
-  return { blocks, notes, subst, cite, errata, authorLeft };
+  return { blocks, notes, subst, cite, errata, authorLeft, authorOut };
 }
 // m: { name, parsed }, blocks: 역할이 정해진 문단. 결과에는 저장 전 점검(lint)·남은 이름(authorLeft)·정오표·확인 목록·로그가 붙는다. doc 은 부른 쪽이 푼다(free)
 export async function convertManuscript({ m, blocks: source, journal: j, templateBytes, options, library = null }) {
   const anon = !!options.dropAuthor;
-  const { blocks, notes, subst, cite, errata, authorLeft } = finalizeBlocks(source, j, options, library);
+  const { blocks, notes, subst, cite, errata, authorLeft, authorOut } = finalizeBlocks(source, j, options, library);
   const res = await buildDocument({ journal: j, templateBytes, blocks });
   let lint = []; try { lint = (await lintHwpx(res.hwpx)).errors; } catch (e) { console.warn(e); lint = ['저장 파일의 구조를 점검하지 못함']; }   // 저장 전 점검: 한글이 못 열거나 표가 어긋나는 꼴
   res.steps.unshift(...(m.parsed.warnings || []).map((w) => ({ t: 0, msg: `원고 읽기: ${w}`, kind: 'warn' })));
   res.meta = { name: m.name, journalId: j.id, journal: j.journal, anon };   // 저장 이름은 이 결과를 만든 입력으로
   res.steps.unshift({ t: 0, msg: `원고 ${anon ? '(익명화 — 파일 이름 숨김)' : `‘${m.name}’`} (${m.parsed.format}) → ${j.journal} (${j.society})`, kind: 'info' });
   res.steps.push(...lint.map((x) => ({ t: res.elapsed, msg: `저장 파일 구조 점검: ${x}`, kind: 'warn' })));
-  res.lint = lint; res.authorLeft = leftSummary(authorLeft);
-  res.blocks = blocks; res.checklist = checklist(blocks, j); res.notes = notes; res.subst = subst; res.cite = cite; res.errata = errata;
+  res.lint = lint; res.authorLeft = leftSummary(authorLeft); res.authorOut = authorOut;
+  res.blocks = blocks; res.checklist = checklist(blocks, j).map((c) => (anon && c.warn && /^익명화 확인/.test(c.text) ? { ...c, text: '익명화 확인: 저자로 보이는 줄이 남아 있음 — 결과 위의 목록을 보세요' } : c));   // 확인 목록은 로그에도 들어가므로 이름을 적지 않는다
+  res.notes = notes; res.subst = subst; res.cite = cite; res.errata = errata;
   const roles = {}; for (const b of blocks) if (b.role !== 'blank' && b.role !== 'skip') roles[b.role] = (roles[b.role] || 0) + 1; res.stats = { ...(res.stats || {}), roles };
   res.logText = [`투고틀 변환 로그 — ${new Date().toLocaleString('ko-KR')}`, ...notes.map((n) => `· ${n}`), ...res.steps.map((s) => `[${String(s.t).padStart(5)} ms] ${s.kind === 'warn' ? '△ ' : ''}${s.msg}`), '', '투고 전 확인:', ...res.checklist.map((c) => `${c.ok ? '●' : (c.warn ? '▲' : '○')} ${c.text}`)].join('\n');
   return res;

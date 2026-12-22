@@ -203,6 +203,7 @@ main.over .dropline { display: block; }
 .read-note.lost { background: var(--warn-bg); border-color: var(--warn); } .read-note.lost b { color: var(--warn); }
 .tag.bad { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, transparent); background: var(--danger-bg); }
 /* 일괄 변환 결과표 */
+.batch-status { margin: 0 0 12px; font-size: 13px; color: var(--muted-fg); } .batch-status.err { color: var(--danger); } .batch-status:empty { display: none; }
 table.batch { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
 .batch th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted-fg); padding: 4px 10px 8px; border-bottom: 1px solid var(--border); }
 .batch td { padding: 10px; border-bottom: 1px solid var(--border); vertical-align: top; }

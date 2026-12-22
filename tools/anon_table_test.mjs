@@ -7,6 +7,7 @@ import { initEngine, buildDocument } from '../src/engine.js';
 import { parseManuscript } from '../src/parse.js';
 import { recognize, applyBlanks } from '../src/structure.js';
 import { dropAuthors, leftSummary } from '../src/anon.js';
+import { finalizeBlocks, convertManuscript } from '../src/convert.js';
 import { JOURNALS } from '../src/journals.js';
 import { lintHwpx } from '../src/hwpxlint.js';
 
@@ -57,6 +58,39 @@ const tail = ['Ⅰ. 서론', long, 'Ⅱ. 결론', long, '참고문헌', '나가�
 {
   const r = run(['초등학교 교사의 수업 전문성', '홍길동', 'Ⅰ. 대학 교수', long, '1. 대학원생 교사', long, '참고문헌', '나가상, 『대학 교수』, 한국대학교출판부, 2019.']);
   ok(!r.left.length, `제목·장 제목·참고문헌의 ‘교사·교수’는 걸리지 않음 (${r.left.join(' / ')})`);
+}
+{ // 공개 전 감사(12-22): 소속이 아닌 줄을 지우면 안 된다
+  for (const line of ['University Students in Colonial Fiction', 'A Study on College Novels of the 1930s', '대학 교육의 위기와 문학', '식민지 대학과 박사 지식인', '대학 사회의 풍경', 'The Institute Novel and Its Readers']) {
+    const r = run(['가상 소설의 서술 거리', '홍길동', line, ...tail]);
+    ok(r.kept.includes(line), `소속이 아닌 줄은 남김: ${line}`);
+  }
+  for (const line of ['한국대학교', '한국대학교 국어국문학과', '한국대 국문과 강사', '(한국대학교 국어국문학과 박사과정 수료)', '한국대학교 인문학연구소 연구교수, hong@example.com', 'Hankuk University', 'Professor, Dept. of Korean Literature, Hankuk University', 'Hankuk National University, Lecturer']) {
+    const r = run(['가상 소설의 서술 거리', '홍길동', line, ...tail]);
+    ok(!r.kept.includes(line) && r.d.out.includes(line), `소속 줄은 빼고 뺀 줄 목록에: ${line}`);
+  }
+}
+{ const r = run(['가상 소설의 서술 거리', '홍길동', '가상고등학교 교사', ...tail]); ok(r.left.some((x) => x.includes('가상고등학교 교사')), '소속으로 인식되지 않은 짧은 줄은 알림'); }
+{ // 국문 제목·이름·영문 제목·이름의 네 가지 차례
+  const en = 'Narrative Distance in an Imaginary Novel';
+  for (const head of [['가상 소설의 서술 거리', '홍길동', en, 'Hong Gildong'], ['가상 소설의 서술 거리', en, '홍길동', 'Hong Gildong'], ['가상 소설의 서술 거리', en, 'Hong Gildong', '홍길동'], ['가상 소설의 서술 거리', '홍길동', '한국대학교', en, 'Hong, Gildong']]) {
+    const r = run([...head, ...tail]); const name = head.find((x) => /Hong/.test(x));
+    ok(r.kept.includes(en) && (!r.kept.includes(name) || r.left.some((x) => x.includes(name))), `앞부분 영문 이름은 빠지거나 알림 (${head.join(' / ')} → ${r.left.join(' / ')})`);
+    ok(!r.kept.includes('홍길동'), '국문 이름은 빠짐');
+  }
+  const r = run(['가상 소설의 서술 거리', '홍길동', ...tail, 'Abstract', en, 'HONG Gildong', 'Hankuk Univ.', 'This paper is an invented abstract for a test, and it says nothing about any real work. It is long enough to be a paragraph of its own.']);
+  for (const n of ['HONG Gildong', 'Hankuk Univ.']) ok(!r.kept.includes(n) || r.left.some((x) => x.includes(n)), `Abstract 아래 ${n}: 빠지거나 알림`);
+  ok(!r.left.some((x) => x.includes(en) || x.includes('invented abstract')), '영문 제목·초록은 걸리지 않음');
+}
+{ // 두 글자 이름
+  const r = run(['가상 소설의 서술 거리', '이상', 'Ⅰ. 서론', '이 장은 이상 사회를 다룬다. 이상 네 가지 까닭으로 서술자의 거리는 달라지며, 그 뜻은 장면마다 새로 헤아려야 한다. 지어낸 본문이다.', '필자: 이상', '참고문헌', '이상, 「지어낸 앞 논문」, 『가상학보』 2, 가상학회, 2018, 1-20쪽.']);
+  ok(r.left.some((x) => /필자: 이상/.test(x)) && r.left.some((x) => /참고문헌 1곳/.test(x)) && r.left.length === 2, `두 글자 이름은 짧은 줄·인용 첫머리에서 알림 (${r.left.join(' / ')})`);
+}
+{ // 로그에 이름이 없고, 그림에 숨은 원본 파일 이름도 빠진다
+  const lines = ['가상 소설의 서술 거리', '홍길동', '나가상', ...tail].map((x) => para(x)); lines.splice(4, 0, { ...para(''), objects: [{ kind: 'picture', xml: '<hp:pic><hp:shapeComment>그림입니다. 원본 그림의 이름: 홍길동_그림1.jpg</hp:shapeComment></hp:pic>', info: {} }] });
+  const opt = { cite: 'keep', reorder: false, keepSourceBlanks: false, dropAuthor: true, errata: false, toc: false }; const f = finalizeBlocks(recognize(lines, j), j, opt);
+  ok(!JSON.stringify(f.blocks.filter((b) => b.objects)).includes('홍길동'), '그림의 원본 파일 이름'); ok(finalizeBlocks(recognize(lines, j), j, { ...opt, dropAuthor: false }).blocks.some((b) => b.objects?.[0].xml.includes('홍길동_그림1')), '익명이 아니면 그대로');
+  const m = { name: '홍길동.hwp', parsed: { format: 'HWP', warnings: [], counts: {}, paragraphs: [] } }; const r = await convertManuscript({ m, blocks: recognize(['가상 소설의 서술 거리', '홍길동', '나가상', ...tail].map((x) => para(x)), j), journal: j, templateBytes: null, options: opt }); r.doc.free();
+  ok(!/홍길동/.test(r.logText) && r.authorLeft.length >= 1 && r.authorOut.length === 1, `이름이 남아도 로그에는 없음 (${r.authorLeft.length}·${r.authorOut.length})`);
 }
 { const b = recognize([para('가상 소설의 서술 거리'), para('어떤 짧은 줄 하나 더'), para('Ⅰ. 서론'), para(long)], j); b[1].role = 'author'; b[1].auto = false; ok(dropAuthors(b).blocks[1].role === 'skip' && b[1].role === 'author', '이용자가 지정한 저자는 빼고, 원본 블록은 바꾸지 않음'); }
 

@@ -1,6 +1,8 @@
 // 익명화(심사용 원고) — 저자·소속 문단을 빼고, 그래도 남은 이름·소속으로 보이는 줄을 찾는다. 규칙만 쓴다(AI 없음).
 // 원고 유실 금지: 제목일 수 있는 줄은 빼지 않고 남긴 뒤 저장 전에 알린다(app.js가 묻는다).
 
+import { affilEn } from './structure.js';
+
 const AUTHOR = /^(author|affiliation|authorEn)$/;
 const EN_TAIL = /영문 제목부/;                     // structure.js: 참고문헌과 Abstract 사이의 영문 제목·저자
 const clean = (s) => (s || '').replace(/\s+/g, ' ').trim();
@@ -13,22 +15,27 @@ const MAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/;
 const SENTENCE = /(?:다|까|요|죠)\s*[.．。?!]?\s*$/;
 
 const ORGLINE = new RegExp(ORG, 'i');
+// 빼도 되는 소속 줄: 기관 이름으로 시작하고 나머지 낱말도 모두 학과·직위 꼴이다. ‘대학 교육의 위기와 문학’ 같은 제목·장 제목은 걸리지 않는다
+const ORG_HEAD = /^[가-힣A-Za-z0-9·&]{1,16}(?:대학교|대학원|대학|연구소|연구원|연구회|교육원|문화원|박물관|도서관|고등학교|중학교|초등학교|학회|재단)$|^[가-힣]{2,8}대$/;
+const ORG_REST = /^(?:[가-힣A-Za-z0-9·&+]{0,20}(?:대학교|대학원|대학|학과|학부|전공|과|연구소|연구원|연구단|사업단|센터|교육원|교수|강사|교사|박사|석사|과정|수료|재학|졸업|학예사|원장|소장|대표|학생|대학원생|연구자)|겸임|초빙|명예|전임|시간|객원|책임|선임|및|현|전|[A-Za-z0-9+]{1,8}|\S+@\S+)$/;
+const sureAffil = (t) => { if (affilEn(t)) return true; const w = t.replace(/^[*＊†‡\d)\s]+/, '').split(/[\s,，·/()（）;:]+/).filter(Boolean); return w.length > 0 && w.length <= 12 && ORG_HEAD.test(w[0]) && w.slice(1).every((x) => ORG_REST.test(x)); };
 const orgOnly = (t) => ORGLINE.test(t) && !/[(（]/.test(t) && (!/^[A-Z][A-Za-z'’-]+,\s*[A-Z]/.test(t) || new RegExp(`^${POST}`, 'i').test(t));   // 이름 없이 소속만 적은 줄
 const EN_NAMES = /^[A-Z][A-Za-z'’-]+,?(?:\s[A-Z][A-Za-z'’.-]*){1,2}(?:(?:\s*[,·&]\s*|\s+and\s+)[A-Z][A-Za-z'’-]+,?(?:\s[A-Z][A-Za-z'’.-]*){1,2})*\s*[*＊]*$/;
 // 영문 제목부의 저자 줄 가운데 이름이 확실한 꼴(쉼표 이름·괄호 소속·기관 낱말). 두 낱말뿐인 줄은 제목 둘째 줄일 수 있다
 const sureEn = (t) => /^[A-Z][A-Za-z'’-]+,\s*[A-Z]/.test(t) || /[(（]/.test(t) || /[a-z]-[a-z]/i.test(t) || new RegExp(`${ORG}|${POST}`, 'i').test(t);
 
-// 뺀 저자 줄에서 이름을 뽑는다: 국문 세 글자 이상(두 글자는 보통 낱말과 겹친다), 영문은 두 낱말 이름 통째로
+// 뺀 저자 줄에서 이름을 뽑는다: 국문은 세 글자 이상과 두 글자(보통 낱말과 겹쳐 짧은 줄에서만 찾는다), 영문은 두 낱말 이름 통째로
 function namesOf(b) {
   const t = clean(b.text); const out = [];
   if (b.role === 'author') { const bare = t.replace(/[(（][^)）]*[)）]/g, ' ').replace(/[*＊†‡\d]/g, ' ');
     if (/^\s*[가-힣](?:\s[가-힣]){2,4}\s*$/.test(bare)) out.push(bare.replace(/\s/g, '')); else for (const m of bare.matchAll(/[가-힣]{3,5}/g)) out.push(m[0]); }
+  if (b.role === 'author' && !out.length) { const bare = t.replace(/[(（][^)）]*[)）]/g, ' ').replace(/[^가-힣\s]/g, ' ').trim(); for (const w of (/^[가-힣]\s[가-힣]$/.test(bare) ? [bare.replace(/\s/g, '')] : bare.split(/\s+/))) if (/^[가-힣]{2}$/.test(w) && !/^(?:저자|공저|교수|강사|박사|석사)$/.test(w)) out.push(w); }   // 두 글자 이름은 짧은 줄과 인용 첫머리에서만 찾는다
   if (b.role === 'authorEn') { const bare = clean(t.replace(/[(（].*$/, '').replace(/[*＊†‡\d]/g, ' ')); if (!new RegExp(`${ORG}|${POST}`, 'i').test(bare) && /^[A-Z][A-Za-z'’-]+,?\s+[A-Z][A-Za-z'’ -]+$/.test(bare)) out.push(bare); }
   return out;
 }
 const objectText = (b) => (b.objects || []).map((o) => clean((o.xml || '').replace(/<\/hp:p>/g, ' ').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'))).filter(Boolean);
 
-// blocks → { blocks(뺀 문단은 role 'skip'), dropped, left: [{ where, text, why }] }
+// blocks → { blocks(뺀 문단은 role 'skip'), dropped, out: [뺀 글](화면용 — 로그에 쓰지 않는다), left: [{ where, text, why }] }
 export function dropAuthors(source) {
   const blocks = source.map((b) => ({ ...b }));
   // 자동 인식된 ‘이름 형태’가 연달아 둘 이상이면 앞의 것은 두 줄 제목일 수 있다 — 삭제하지 않고 남긴 뒤 알린다
@@ -42,19 +49,25 @@ export function dropAuthors(source) {
     if (!AUTHOR.test(b.role)) return false;
     if (!b.auto) return true;                       // 이용자가 직접 지정
     if (doubt.has(b)) return false;
-    if (b.role === 'affiliation') return !(/이름 뒤/.test(b.reason || '') && SENTENCE.test(clean(b.text)));   // 이름 뒤 줄이라도 문장으로 끝나면 본문 첫머리일 수 있다
+    if (b.role === 'affiliation') return !/이름 뒤/.test(b.reason || '') || sureAffil(clean(b.text));   // 별표 없이 이름 뒤에 온 줄은 소속 꼴이 뚜렷할 때만 뺀다(제목·본문 유실 금지)
     return /이름 형태|영문 이름|영문 제목부/.test(b.reason || '');
   };
   const names = new Set(); let dropped = 0;
-  const out = blocks.map((b) => { if (!sure(b)) return b; dropped++; for (const n of namesOf(b)) names.add(n); return { ...b, role: 'skip' }; });
-  return { blocks: out, dropped, left: findAuthorLeft(out, [...names]) };
+  const gone = []; const out = blocks.map((b) => { if (!sure(b)) return b; dropped++; gone.push(clean(b.text)); for (const n of namesOf(b)) names.add(n); return { ...b, role: 'skip' }; });
+  return { blocks: out, dropped, out: gone, left: findAuthorLeft(out, [...names]) };
 }
 
 // 남은 줄 찾기. names: 뺀 저자 이름(본문·각주·참고문헌에 다시 나오는지 본다)
 export function findAuthorLeft(blocks, names = []) {
-  const left = []; const nameRe = names.length ? new RegExp(`(?<![가-힣A-Za-z])(?:${names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![A-Za-z])`) : null;
+  const esc = (l) => l.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  const long = names.filter((n) => !/^[가-힣]{2}$/.test(n)), two = names.filter((n) => /^[가-힣]{2}$/.test(n));
+  const left = []; const nameRe = long.length ? new RegExp(`(?<![가-힣A-Za-z])(?:${esc(long)})(?![A-Za-z])`) : null;
+  const twoShort = two.length ? new RegExp(`(?<![가-힣])(?:${esc(two)})(?![가-힣])`) : null; const twoCite = two.length ? new RegExp(`(?:^|[\\s·,(（])(?:${esc(two)})\\s*[,，·(（]\\s*(?:[^,，]{1,12}[,，]\\s*)?[「『｢“"〈《]`) : null;
+  // 앞부분(첫 장·초록 전)과 Abstract 바로 아래의 짧은 줄은 이름·소속이 자주 오는 자리다
+  const place = new Map(); { for (const b of blocks) { if (b.role === 'skip' || b.role === 'blank') continue; const n = clean(b.text).length; if (/^(h[1-4]|abstractHead|abstract|toc|tocHead|abstractEnHead|abstractEn)$/.test(b.role) || n > 120) break; place.set(b, '앞부분'); } let en = false; for (const b of blocks) { if (b.role === 'abstractEnHead') { en = true; continue; } if (!en || b.role === 'skip' || b.role === 'blank') continue; if (clean(b.text).length >= 100 || /^(keywordsEn|h[1-4])$/.test(b.role)) { en = false; continue; } place.set(b, '영문초록 앞'); } }
+  const nearName = (b, t) => { if (!place.has(b) || t.length > 80 || SENTENCE.test(t)) return false; if (/^(title|subtitle|titleEn|subtitleEn|titleEn2|subtitleEn2)$/.test(b.role)) return EN_NAMES.test(t) && /^[A-Z]{2,}[\s,]|^[A-Z][A-Za-z'’-]+,/.test(t); return EN_NAMES.test(t) || sureAffil(t) || ORGLINE.test(t); };
   const why = (t, max) => { const line = t.length <= max && !SENTENCE.test(t) && !/[『「《〈]/.test(t);
-    return MAIL.test(t) ? '전자우편 주소' : line && ROLE_WORD.test(t) ? '저자 표시' : line && AFFIL.test(t) ? '소속·직위 꼴' : nameRe && nameRe.test(t) ? '뺀 저자와 같은 이름' : null; };
+    return MAIL.test(t) ? '전자우편 주소' : line && ROLE_WORD.test(t) ? '저자 표시' : line && AFFIL.test(t) ? '소속·직위 꼴' : (nameRe && nameRe.test(t)) || (twoCite && twoCite.test(t)) || (twoShort && max && t.length <= 40 && twoShort.test(t)) ? '뺀 저자와 같은 이름' : null; };
   for (let i = 0; i < blocks.length; i++) {
     const b = blocks[i]; if (b.role === 'skip' || b.role === 'blank') continue;
     const t = clean(b.text);
@@ -63,6 +76,7 @@ export function findAuthorLeft(blocks, names = []) {
       if (b.role === 'subtitleEn2' || (next && EN_TAIL.test(next.reason || '') && ORGLINE.test(clean(next.text)))) { left.push({ where: '영문 제목부', text: t, why: '이름일 수 있음' }); continue; }
     }
     if (AUTHOR.test(b.role)) left.push({ where: '저자·소속 줄', text: t, why: '제목일 수도 있어 남김' });
+    else if (t && nearName(b, t)) left.push({ where: place.get(b), text: t, why: '이름·소속일 수 있음' });
     else if (t) { const w = why(t, /^(ref|title|subtitle|h[1-4]|toc|caption)$/.test(b.role) ? 0 : 120); if (w) left.push({ where: b.role === 'ref' ? '참고문헌' : '본문', text: t, why: w }); }
     for (const f of b.footnotes || []) { const x = clean(f.text); const w = x && why(x, 200); if (w) left.push({ where: '각주', text: x, why: w }); }
     for (const x of objectText(b)) { const w = why(x, 200); if (w) left.push({ where: '표', text: x, why: w }); }
