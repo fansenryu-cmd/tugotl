@@ -2,6 +2,12 @@
 
 판마다 무엇이 바뀌었는지 적습니다. 배포본은 [Releases](https://github.com/fansenryu-cmd/tugotl/releases)에 있습니다. *English summaries follow the Korean.*
 
+**v2.8.3 (2026-12-22)** — Word 원고의 수식·개체 유실 알림.
+- **수식·개체(parse.js)**: `m:oMath`·`m:oMathPara`·`w:object`를 세어 `objectsLost`와 경고에 넣고 그 자리에 ‘[수식]’·‘[개체]’ 표시를 남긴다(본문·표 칸·각주·미주). 변경 추적으로 지운 수식은 세지 않는다. 수식만 있는 문단은 본문으로 본다(structure.js).
+- **경고 표시(app.js)**: 원고를 읽으며 만든 경고(`parsed.warnings`)가 화면 어디에도 나오지 않던 것을 원고 구조 칸 위·‘과정’ 탭·변환 로그에 보이고, 옮기지 못한 것이 있으면 결과 위와 상태 줄에도 알린다.
+- 새 시험 word_loss_test(15개).
+- *Equations and embedded objects in Word files are now marked in place and reported; notices from reading a manuscript are shown.*
+
 **v2.8.2 (2026-12-22)** — 학회 정보의 개인 연락처 제거(변환 기능은 그대로).
 - 학회 데이터와 메일 요지 문서, 저장소에 둔 옛 배포본(release/)의 입금 계좌 2건·휴대전화 번호 4건을 ‘학회 공지 참조’로 바꿨다.
 - 새 검사 tools/pii_check.mjs: 저장소 글 파일과 빌드 결과물에 계좌·휴대전화 번호 꼴이 있으면 빌드를 멈춘다(값은 찍지 않고 파일·줄만).
