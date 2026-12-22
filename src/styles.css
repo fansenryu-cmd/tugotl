@@ -201,6 +201,22 @@ main.over .dropline { display: block; }
 .read-note { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; margin: 0 0 12px; font-size: 13px; }
 .read-note ul { margin: 4px 0 0; padding-left: 18px; }
 .read-note.lost { background: var(--warn-bg); border-color: var(--warn); } .read-note.lost b { color: var(--warn); }
+.tag.bad { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, transparent); background: var(--danger-bg); }
+/* 일괄 변환 결과표 */
+table.batch { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
+.batch th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted-fg); padding: 4px 10px 8px; border-bottom: 1px solid var(--border); }
+.batch td { padding: 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.batch tbody tr:last-child td { border-bottom: 0; }
+.batch th.f { width: 32%; } .batch .f .tag { margin-top: 6px; } .batch .n { width: 44px; color: var(--muted-fg); font-variant-numeric: tabular-nums; } .batch .p { width: 84px; white-space: nowrap; } .batch .a { width: 132px; white-space: nowrap; text-align: right; }
+.batch .a .btn + .btn { margin-left: 6px; } .batch .f { font-weight: 500; overflow-wrap: anywhere; }
+.batch .why ul { margin: 0; padding-left: 16px; color: var(--muted-fg); } .batch .why ul.must { color: var(--fg); } .batch .why ul.must li::marker { color: var(--warn); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 760px) {
+  .batch thead { display: none; } .batch, .batch tbody { display: block; }
+  .batch tr { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 6px 8px; padding: 12px 0; border-bottom: 1px solid var(--border); } .batch tbody tr:last-child { border-bottom: 0; }
+  .batch td { display: block; padding: 0; border: 0; } .batch .n, .batch .p, .batch .a { width: auto; }
+  .batch .p { grid-column: 2 / -1; display: flex; gap: 8px; } .batch .p:empty, .batch .why:empty { display: none; } .batch .why, .batch .a { grid-column: 2 / -1; } .batch .a { text-align: left; }
+}
 .done-card h3 { font-size: 16px; margin: 0 0 4px; } .done-card p { margin: 0 0 10px; color: var(--muted-fg); font-size: 13px; }
 .splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 10px; padding: 0 24px calc(56px + env(safe-area-inset-bottom)); background: #2a0c6e center / cover no-repeat; color: #fff; text-align: center; transition: opacity 250ms ease; }
 .splash[hidden] { display: none; } .splash.out { opacity: 0; }
