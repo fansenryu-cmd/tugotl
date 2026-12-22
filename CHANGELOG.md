@@ -2,6 +2,11 @@
 
 판마다 무엇이 바뀌었는지 적습니다. 배포본은 [Releases](https://github.com/fansenryu-cmd/tugotl/releases)에 있습니다. *English summaries follow the Korean.*
 
+**v2.8.2 (2026-12-22)** — 학회 정보의 개인 연락처 제거(변환 기능은 그대로).
+- 학회 데이터와 메일 요지 문서, 저장소에 둔 옛 배포본(release/)의 입금 계좌 2건·휴대전화 번호 4건을 ‘학회 공지 참조’로 바꿨다.
+- 새 검사 tools/pii_check.mjs: 저장소 글 파일과 빌드 결과물에 계좌·휴대전화 번호 꼴이 있으면 빌드를 멈춘다(값은 찍지 않고 파일·줄만).
+- *Removed bank-account and mobile numbers from journal data; the build now fails if such patterns appear.*
+
 **v2.8.1 (2026-12-21)** — 정오표 연도 읽기 결함.
 - **제목 뒤 연도(errata.js keyOf)**: `yearAfter` 정규식의 `\b` 두 개가 백스페이스 글자(U+0008)로 들어가 있어 v1.2부터 한 번도 맞지 않았다. 구조로 읽히는 국문 서지(parseCitation)는 연도를 따로 읽어 괜찮았지만, 서양 서지와 구조가 안 잡힌 낫표 서지는 연도가 비어 동명 문헌 구분·서재 기록 연도 대조가 꺼져 있었다.
 - **같은 제목·다른 연도 알림**: 각주가 참고문헌의 같은 제목(유사도 0.9 이상) 항목과 연도·저자만 어긋나 짝을 못 찾으면 “참고문헌의 같은 제목 항목과 연도 다름(참고문헌 YYYY)” 또는 “저자 다름”.

@@ -8,6 +8,9 @@ const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const dist = path.join(root, 'dist');
 fs.mkdirSync(dist, { recursive: true });
 
+// 계좌·휴대전화 번호 꼴이 저장소 글이나 결과물에 있으면 빌드하지 않는다(값은 찍지 않는다)
+const { checkRepo, findPii } = await import('./pii_check.mjs');
+{ const hits = checkRepo(root); if (hits.length) throw new Error(`개인정보 꼴 ${hits.length}곳 — 지운 뒤 빌드하세요:\n${hits.join('\n')}`); }
 const t0 = Date.now();
 const res = await build({
   entryPoints: [path.join(root, 'src/app.js')],
@@ -46,6 +49,7 @@ function assemble({ inlineWasm }) {
 }
 
 const prod = assemble({ inlineWasm: true });
+{ const hits = findPii(prod); if (hits.length) throw new Error(`결과물에 개인정보 꼴 ${hits.length}곳(줄 ${hits.map((x) => x.line).join(', ')})`); }
 fs.writeFileSync(path.join(dist, '투고틀.html'), prod);
 fs.writeFileSync(path.join(dist, 'tugotl.html'), prod);   // GitHub Release 첨부용(영문 이름이어야 releases/latest/download/tugotl.html 링크가 이어진다)
 // 배포본 무결성: 받은 파일이 원본인지 확인할 수 있도록 SHA-256을 따로 적는다 (릴리스 노트에 함께 올린다)
