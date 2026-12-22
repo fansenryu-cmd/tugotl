@@ -64,7 +64,7 @@ const tail = ['Ⅰ. 서론', long, 'Ⅱ. 결론', long, '참고문헌', '나가�
     const r = run(['가상 소설의 서술 거리', '홍길동', line, ...tail]);
     ok(r.kept.includes(line), `소속이 아닌 줄은 남김: ${line}`);
   }
-  for (const line of ['한국대학교', '한국대학교 국어국문학과', '한국대 국문과 강사', '(한국대학교 국어국문학과 박사과정 수료)', '한국대학교 인문학연구소 연구교수, hong@example.com', 'Hankuk University', 'Professor, Dept. of Korean Literature, Hankuk University', 'Hankuk National University, Lecturer', 'Hankuk University of Foreign Studies', 'Korea National University of Education', 'Jane Doe (Seoul National University)', '1Department of English, Hankuk University', 'Dept. of Korean Literature, Hankuk University', 'Hong Gildong, Hankuk University', 'University of Seoul']) {
+  for (const line of ['한국대학교', '한국대학교 국어국문학과', '한국대 국문과 강사', '(한국대학교 국어국문학과 박사과정 수료)', '한국대학교 인문학연구소 연구교수, hong@example.com', 'Hankuk University', 'Professor, Dept. of Korean Literature, Hankuk University', 'Hankuk National University, Lecturer', 'Hankuk University of Foreign Studies', 'Korea National University of Education', 'Jane Doe (Seoul National University)', '1Department of English, Hankuk University', 'Dept. of Korean Literature, Hankuk University', 'Hong Gildong, Hankuk University', 'University of Seoul', '한국대학교 국어교육과']) {
     const r = run(['가상 소설의 서술 거리', '홍길동', line, ...tail]);
     ok(!r.kept.includes(line) && r.d.out.includes(line), `소속 줄은 빼고 뺀 줄 목록에: ${line}`);
   }
@@ -86,6 +86,7 @@ const tail = ['Ⅰ. 서론', long, 'Ⅱ. 결론', long, '참고문헌', '나가�
   const b = recognize(['가상 소설의 서술 거리', '홍길동', '1. Introduction', 'Research Background', ...tail].map((x) => para(x)), j); ok(![b[2], b[3]].some((x) => /^(titleEn|authorEn)$/.test(x.role)), '장 제목과 다음 줄은 영문 제목·이름으로 옮기지 않음');
   const r = run(['가상 소설의 서술 거리', '홍길동, 이상', 'Ⅰ. 서론', long, '필자 이상', long]); ok(r.left.some((x) => /필자 이상/.test(x)), '세 글자 이름과 함께 적은 두 글자 이름');
 }
+{ const big = 'aB3.'.repeat(25000); const t0 = Date.now(); run(['가상 소설의 서술 거리', '홍길동', 'Ⅰ. 서론', big, long]); ok(Date.now() - t0 < 3000, `긴 글자 덩어리도 빠르게 (${Date.now() - t0} ms)`); }
 { // 두 글자 이름
   const r = run(['가상 소설의 서술 거리', '이상', 'Ⅰ. 서론', '이 장은 이상 사회를 다룬다. 이상 네 가지 까닭으로 서술자의 거리는 달라지며, 그 뜻은 장면마다 새로 헤아려야 한다. 지어낸 본문이다.', '필자: 이상', '참고문헌', '이상, 「지어낸 앞 논문」, 『가상학보』 2, 가상학회, 2018, 1-20쪽.']);
   ok(r.left.some((x) => /필자: 이상/.test(x)) && r.left.some((x) => /참고문헌 1곳/.test(x)) && r.left.length === 2, `두 글자 이름은 짧은 줄·인용 첫머리에서 알림 (${r.left.join(' / ')})`);

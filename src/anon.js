@@ -9,7 +9,7 @@ const POST = '(?:교수|강사|연구원|박사\\s*과정|석사\\s*과정|과�
 // 줄이 직위로 끝나거나(‘가상대학교 국어국문학과 교수’) 기관 이름만 있는 꼴. 글 속의 ‘대학 교수의 역할’은 걸리지 않게 줄 끝에 맞춘다
 const AFFIL = new RegExp(`${ORG}[^.。!?]{0,50}${POST}\\s*[)）\\].,*＊]*$|${POST},?\\s[^.。!?]{0,50}(?:University|Institute|College)\\b[^.]{0,20}[)）.]*$|^[*＊†‡(（\\s]*\\S{2,12}대학교(?:\\s*\\S{1,15}(?:학과|학부|대학원|대학|과))?\\s*[)）.*＊]*$|^[*＊†‡(（\\s]*(?:[A-Z][A-Za-z]+\\s){1,3}University\\s*[)）.*＊]*$`, 'i');
 const ROLE_WORD = /(?:교신|제\s*[1-9일이삼]|주|공동|책임)\s*저자|\b(?:corresponding|first|lead|co-?)\s*-?\s*author\b/i;
-const MAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/;
+const MAIL = /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63})+/;   // 앞뒤 길이를 막아 긴 글자 덩어리에서 느려지지 않게
 const SENTENCE = /(?:다|까|요|죠)\s*[.．。?!]?\s*$/;
 
 const ORGLINE = new RegExp(ORG, 'i');
@@ -20,7 +20,7 @@ const POST_EN = new RegExp(`^(?:(?:Assistant|Associate|Adjunct|Visiting|Full|Sen
 const affilEn = (s) => { const t = s.replace(/^[*＊†‡(\s\d]+/, ''); return UNI_ONLY.test(t) || NAME_UNI.test(t) || POST_EN.test(t); };
 // 빼도 되는 소속 줄: 기관 이름으로 시작하고 나머지 낱말도 모두 학과·직위 꼴이다. ‘대학 교육의 위기와 문학’ 같은 제목·장 제목은 걸리지 않는다
 const ORG_HEAD = /^[가-힣A-Za-z0-9·&]{1,16}(?:대학교|대학원|대학|연구소|연구원|연구회|교육원|문화원|박물관|도서관|고등학교|중학교|초등학교|학회|재단)$|^(?![가-힣]*(?:시대|세대|근대|현대|당대|후대|전대|고대|연대|군대|무대|확대|최대|상대|절대|기대|반대|초대|일대)$)[가-힣]{2,8}대$/;
-const ORG_REST = /^(?:[가-힣A-Za-z0-9·&+]{0,20}(?:대학교|대학원|대학|학과|학부|전공|국문과|영문과|연구소|연구원|연구단|사업단|센터|교육원|교수|강사|교사|박사|석사|과정|수료|재학|졸업|학예사|원장|소장|대학원생|연구자)|겸임|초빙|명예|전임|시간|객원|책임|선임|및|현|전|[A-Za-z0-9+]{1,8}|\S+@\S+)$/;
+const ORG_REST = /^(?:[가-힣A-Za-z0-9·&+]{0,20}(?:대학교|대학원|대학|학과|학부|전공|(?:교육|국문|영문|독문|불문|중문|일문|노문|사|철)과|연구소|연구원|연구단|사업단|센터|교육원|교수|강사|교사|박사|석사|과정|수료|재학|졸업|학예사|원장|소장|대학원생|연구자)|겸임|초빙|명예|전임|시간|객원|책임|선임|및|현|전|[A-Za-z0-9+]{1,8}|\S+@\S+)$/;
 const sureAffil = (t) => { if (affilEn(t)) return true; const w = t.replace(/^[*＊†‡\d)\s]+/, '').split(/[\s,，·/()（）;:]+/).filter(Boolean); return w.length > 0 && w.length <= 12 && ORG_HEAD.test(w[0]) && w.slice(1).every((x) => ORG_REST.test(x)); };
 const orgOnly = (t) => ORGLINE.test(t) && !/[(（]/.test(t) && (!/^[A-Z][A-Za-z'’-]+,\s*[A-Z]/.test(t) || new RegExp(`^${POST}`, 'i').test(t));   // 이름 없이 소속만 적은 줄
 const EN_NAMES = /^[A-Z][A-Za-z'’-]+,?(?:\s[A-Z][A-Za-z'’.-]*){1,2}(?:(?:\s*[,·&]\s*|\s+and\s+)[A-Z][A-Za-z'’-]+,?(?:\s[A-Z][A-Za-z'’.-]*){1,2})*\s*[*＊]*$/;

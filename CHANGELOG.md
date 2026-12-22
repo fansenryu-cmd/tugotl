@@ -9,7 +9,7 @@
 - **Word 표(docxobj.js)**: `gridBefore`·`gridAfter`나 짧은 줄 때문에 비는 자리를 테두리 없는 빈 칸으로 채운다. 어느 줄도 쓰지 않는 오른쪽 격자 열은 뺀다.
 - **저장 전 구조 점검(app.js)**: 만든 HWPX를 hwpxlint로 점검해 오류가 있으면 화면·‘과정’ 탭에 알리고 저장 전에 묻는다.
 - **직접 고친 역할(app.js)**: 원고에 붙여 두어 학회를 바꿔도 남는다(‘역할 다시 인식’을 누르면 지워짐). 추가한 학회를 고치면 앞서 만든 결과는 다시 변환해야 저장된다. ‘적용’을 잇달아 누를 때 나던 오류를 고쳤다.
-- 공개 전 독립 감사 두 차례 반영. 새 시험 batch_convert_test(42개)·anon_table_test(94개).
+- 공개 전 독립 감사 두 차례 반영. 새 시험 batch_convert_test(42개)·anon_table_test(96개).
 - *Batch conversion: drop several manuscripts, convert them all to one journal's format, see what needs fixing in a table, and save everything as a ZIP. Anonymising now also removes affiliation lines without an asterisk and English author lines after the references, and warns before saving about names or affiliations left behind; uneven Word tables are padded with borderless cells; structural problems are reported before saving.*
 
 **v2.8.3 (2026-12-22)** — Word 원고의 수식·개체 유실 알림.
