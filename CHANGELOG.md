@@ -2,6 +2,13 @@
 
 판마다 무엇이 바뀌었는지 적습니다. 배포본은 [Releases](https://github.com/fansenryu-cmd/tugotl/releases)에 있습니다. *English summaries follow the Korean.*
 
+**v2.9.1 (2026-12-28)** — 익명 원고 그림의 숨은 정보, 멈춤을 일으키는 원고, 가져온 학회 양식 검사.
+- **익명화(imgmeta.js·convert.js)**: JPEG·PNG의 EXIF·XMP·IPTC·주석·글 청크를 뺀다. 색 프로파일과 회전 값은 남긴다. 원본 자원은 그대로 두고 사본만 바꾼다. 모르는 꼴·깨진 파일은 손대지 않는다.
+- **원고 읽기(parse.js·objects.js·docxobj.js·errata.js)**: 문단 길이 상한을 모든 형식에 적용, 닫히지 않은 주석·CDATA가 많은 파일 거부, 확장자와 상관없이 HWPX 압축 검사, 그림 복사 합계 상한, 제곱 시간이 걸리던 정규식·검색 정리.
+- **가져온 학회 양식(app.js)**: 바탕틀 역할 지정의 번호·이름·서식을 검사한다.
+- **문의 양식**: 그 밖의 문의 양식을 더하고 빈 이슈는 막는다.
+- *English:* strips hidden metadata from JPEG/PNG when anonymising, refuses inputs that could freeze the browser, validates imported template roles.
+
 **v2.9.0 (2026-12-22)** — 일괄 변환, 익명화에 남던 저자·소속, 칸 수가 다른 Word 표.
 - **일괄 변환(batch.js·app.js)**: 원고 두 편 이상을 한꺼번에 놓으면 목록이 열리고 한 번에 같은 학회 양식으로 바꾼다(50편·합계 400 MB까지). 원고마다 쪽수·매수와 ‘손볼 곳’(빠진 것·옮기지 못한 것·분량 초과·구조 문제)·‘확인할 곳’(정오표·주의)을 표로 보이고, 한 편이 실패해도 나머지는 계속한다. ‘열기’로 한 편 화면에서 역할을 고치고 돌아오면 목록에 반영. 모두 저장은 ZIP(HWP·HWPX·Word, 붉은 표시 없이도) + 결과표 CSV. 익명 원고는 파일 이름이 목록 번호이고 결과표를 묶음에 넣지 않는다.
 - **변환 순서(convert.js)**: 화면에 있던 한 편 변환 순서를 떼어 한 편·일괄이 함께 쓴다(결과는 그대로).
