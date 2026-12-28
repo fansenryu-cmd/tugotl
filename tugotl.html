@@ -387,7 +387,7 @@ table.batch { width: 100%; table-layout: fixed; border-collapse: collapse; font-
       <div class="mast-status" id="status" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="status-text">엔진 준비 중…</span></div>
       <div class="skins" id="skins" role="radiogroup" aria-label="화면 스킨"><span class="sk-label">스킨</span><button type="button" class="sw sw-default" data-skin="" role="radio" aria-label="다크 스튜디오(기본)" title="다크 스튜디오(기본)"></button><button type="button" class="sw sw-paper" data-skin="paper" role="radio" aria-label="종이·서지" title="종이·서지"></button><button type="button" class="sw sw-mono" data-skin="mono" role="radio" aria-label="모노크롬 미니멀" title="모노크롬 미니멀"></button><button type="button" class="sw sw-navy" data-skin="navy" role="radio" aria-label="네이비·크림" title="네이비·크림"></button><button type="button" class="sw sw-type" data-skin="type" role="radio" aria-label="타이포 편집" title="타이포 편집"></button><button type="button" class="sw sw-slack" data-skin="slack" role="radio" aria-label="보라(슬랙식, 이전 기본)" title="보라(슬랙식, 이전 기본)"></button><button type="button" class="sw sw-violet" data-skin="violet" role="radio" aria-label="바이올렛" title="바이올렛"></button></div>
       <div class="mast-note" id="status-note" hidden>본 투고 양식 편집은 프로그램 규칙에 따른 것으로 완벽한 편집이 아닙니다. 저장한 원고는 투고 전에 반드시 저자가 직접 확인해 주세요.</div>
-      <div class="side-fine">원고는 이 브라우저 안에서만 처리되며 전송되지 않습니다(정오표 검색 링크는 누를 때 확인을 거쳐 제목만 보냄) · <a href="https://github.com/edwardkim/rhwp" target="_blank" rel="noopener">rhwp</a> · v2.9.0 · 빌드 2026-12-22 12:24</div>
+      <div class="side-fine">원고는 이 브라우저 안에서만 처리되며 전송되지 않습니다(정오표 검색 링크는 누를 때 확인을 거쳐 제목만 보냄) · <a href="https://github.com/edwardkim/rhwp" target="_blank" rel="noopener">rhwp</a> · v2.9.1 · 빌드 2026-12-28 12:56</div>
     </div>
   </aside>
   <main id="main" tabindex="-1"></main>
@@ -21282,7 +21282,7 @@ table.batch { width: 100%; table-layout: fixed; border-collapse: collapse; font-
   var RE_TITLE_Q = /[「｢]([^」｣]+)[」｣]/;
   var RE_TITLE_B = /[『󰡔]([^』󰡕]+)[』󰡕]/;
   var RE_YEAR2 = /\b(1[89]|20)\d{2}\b/;
-  var RE_CASE = /(대법원|헌법재판소|[가-힣]+(지방|고등|가정|행정|특허)법원(?:\s*[가-힣]+지원)?|[가-힣]+(?:지법|고법)(?:\s*[가-힣]+지원)?)[^,;]*?(\d{2,4}[가-힣]{1,4}\d{1,7})/;
+  var RE_CASE = /(대법원|헌법재판소|[가-힣]{1,20}(지방|고등|가정|행정|특허)법원(?:\s*[가-힣]{1,20}지원)?|[가-힣]{1,20}(?:지법|고법)(?:\s*[가-힣]{1,20}지원)?)[^,;]{0,200}?(\d{2,4}[가-힣]{1,4}\d{1,7})/;
   var RE_CASE_ALL = new RegExp(RE_CASE.source, "g");
   var RE_AUTHOR_REPEAT = /^([가-힣]{2,5}(?:\s*외)?|[A-Z][A-Za-z.\-' ]{1,40})\s*,\s*(앞의|위의|같은)\s*(책|논문|글)(?:\s*,\s*((?:1[89]|20)\d{2}))?/;
   var RE_CITE_HEAD = /(?:^|[\s(（“"‘'])((?:[가-힣]{2,6}\s[가-힣]{2,6}\([^)]{1,20}\)|[가-힣]{2,5}(?:·[가-힣]{2,5})*(?:\s*외(?:\s*\d+\s*명)?)?|[A-Z][A-Za-z.\-']*(?:\s+[A-Z][A-Za-z.\-']*)*(?:\s*(?:&|and|·)\s*[A-Z][A-Za-z.\-']*(?:\s+[A-Z][A-Za-z.\-']*)*)*)\s*,\s*(?:[^,「『󰡔"“]{1,30}(?:옮김|역|譯|엮음|편역|편)\s*,\s*)?)$/;
@@ -34233,10 +34233,19 @@ Apache License
       }
     }
     let pending = "";
+    let hit;
+    let hitFrom = 0;
+    const findFrom = (from) => {
+      if (hit !== void 0 && hitFrom <= from && (hit === null || hit.index >= from)) return hit;
+      OBJ_OPEN.lastIndex = hitFrom = from;
+      hit = OBJ_OPEN.exec(sec);
+      return hit;
+    };
     for (const p of paras) {
-      OBJ_OPEN.lastIndex = p.start;
+      let pos = p.start;
       let o;
-      while ((o = OBJ_OPEN.exec(sec)) && o.index < p.end) {
+      while ((o = findFrom(pos)) && o.index < p.end) {
+        pos = o.index + o[0].length;
         if (o[1] === "newNum") {
           const tag = /^<hp:newNum\b[^>]*\/>/.exec(sec.slice(o.index, o.index + 200));
           if (tag && /numType="(PICTURE|TABLE|EQUATION)"/.test(tag[0])) pending += `<hp:ctrl>${tag[0]}</hp:ctrl>`;
@@ -34248,7 +34257,7 @@ Apache License
           p.objects.push({ tag: o[1], start: o.index, end, pre: pending });
           pending = "";
         }
-        OBJ_OPEN.lastIndex = end;
+        pos = end;
       }
     }
     return paras;
@@ -35857,6 +35866,7 @@ Apache License
   var MAX_ROWS = 5e3;
   var MAX_CELLS = 5e4;
   var MAX_DEPTH = 8;
+  var MAX_PIC_COPIES = 256 * 1024 * 1024;
   var int = (v, def, max) => {
     const n = Number.parseInt(v, 10);
     return Number.isFinite(n) && n >= 0 ? Math.min(n, max) : def;
@@ -35921,7 +35931,10 @@ Apache License
       return id;
     };
     let binN = 0;
+    let binBytes = 0;
     const addBin = (bytes, ext) => {
+      if (binBytes + bytes.length > MAX_PIC_COPIES) return null;
+      binBytes += bytes.length;
       const e = (ext || "png").toLowerCase();
       const id = `dimg${++binN}`;
       res.bins[id] = { href: `BinData/${id}.${e}`, type: MIME[e] || "application/octet-stream", bytes };
@@ -36139,6 +36152,10 @@ Apache License
         continue;
       }
       const binId = R.addBin(f.bytes, f.ext);
+      if (!binId) {
+        out.push({ lost: "image" });
+        continue;
+      }
       out.push({ xml: picXml(binId, +ext[1] / EMU, +ext[2] / EMU, imageSize(f.bytes)), w: +ext[1] / EMU, h: +ext[2] / EMU });
     }
     for (const m of run.matchAll(/<w:pict\b[\s\S]*?<\/w:pict>/g)) {
@@ -36160,7 +36177,12 @@ Apache License
       const px = imageSize(f.bytes);
       const w = dim("width") || (px ? px.w * 75 : 2e4);
       const h2 = dim("height") || (px ? px.h * 75 : 15e3);
-      out.push({ xml: picXml(R.addBin(f.bytes, f.ext), w, h2, px), w, h: h2 });
+      const binId = R.addBin(f.bytes, f.ext);
+      if (!binId) {
+        out.push({ lost: "image" });
+        continue;
+      }
+      out.push({ xml: picXml(binId, w, h2, px), w, h: h2 });
     }
     return out;
   }
@@ -36341,9 +36363,12 @@ Apache License
     }
   }
   async function flattenBins(bins) {
+    const done = /* @__PURE__ */ new Map();
     for (const b of Object.values(bins || {})) {
       if (!b || !b.bytes || !(/png/i.test(b.type || "") || /\.png$/i.test(b.href || b.path || ""))) continue;
-      b.bytes = await flattenPng(b.bytes);
+      const src = b.bytes;
+      if (!done.has(src)) done.set(src, await flattenPng(src));
+      b.bytes = done.get(src);
     }
     return bins;
   }
@@ -36367,6 +36392,7 @@ Apache License
   var MAX_PARAS = 2e4;
   var MAX_TEXT = 6e6;
   var MAX_PARA_CHARS = 2e5;
+  var MAX_UNCLOSED = 16;
   var MAX_UNZIP = 320 * 1024 * 1024;
   var MAX_MEDIA = 256 * 1024 * 1024;
   var MAX_FN_EXPAND = 12e6;
@@ -36438,13 +36464,38 @@ Apache License
     const ext = (name.split(".").pop() || "").toLowerCase();
     if (!bytes || !bytes.length) throw new Error("\uBE48 \uD30C\uC77C\uC785\uB2C8\uB2E4.");
     if (bytes.length > MAX_FILE) throw new Error(`\uC6D0\uACE0 \uD30C\uC77C\uC774 ${Math.round(MAX_FILE / 1048576)} MB\uB97C \uB118\uC2B5\uB2C8\uB2E4. \uADF8\uB9BC\uC744 \uBE7C\uACE0 \uB2E4\uC2DC \uC800\uC7A5\uD574 \uC8FC\uC138\uC694.`);
-    if (ext === "hwp" || ext === "hwpx" || ext === "hml") return await parseHwp(bytes, ext);
-    if (ext === "docx") return parseDocx(bytes);
-    if (ext === "txt" || ext === "md" || ext === "markdown") return parseText(bytes, ext);
+    if (ext === "hwp" || ext === "hwpx" || ext === "hml") return checkParaLength(await parseHwp(bytes, ext));
+    if (ext === "docx") return checkParaLength(await parseDocx(bytes));
+    if (ext === "txt" || ext === "md" || ext === "markdown") return checkParaLength(parseText(bytes, ext));
     throw new Error(`\uC9C0\uC6D0\uD558\uC9C0 \uC54A\uB294 \uD615\uC2DD\uC785\uB2C8\uB2E4: .${ext} (HWP \xB7 HWPX \xB7 DOCX \xB7 TXT \xB7 MD)`);
   }
+  var longParaError = () => new Error(`\uBB38\uB2E8 \uD558\uB098\uC5D0 ${MAX_PARA_CHARS.toLocaleString()}\uC790\uAC00 \uB118\uB294 \uAE00\uC774 \uC788\uC5B4 \uC5F4\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4(MB\uB97C \uB118\uC5B4). \uBB38\uB2E8\uC744 \uB098\uB220 \uB2E4\uC2DC \uC800\uC7A5\uD574 \uC8FC\uC138\uC694.`);
+  function checkParaLength(parsed) {
+    const long = (t) => (t || "").length > MAX_PARA_CHARS;
+    for (const p of parsed.paragraphs) if (long(p.text) || (p.footnotes || []).some((f) => f.paras ? f.paras.some((q) => long(q.text)) : long(f.text))) throw longParaError();
+    return parsed;
+  }
+  function checkUnclosed(s, what) {
+    const OPEN = /<\x21--|<\?|<!\[CDATA\[/g;
+    const END = { "<\x21--": "-->", "<?": "?>", "<![CDATA[": "]]>" };
+    const none = {};
+    let bad = 0;
+    let m;
+    while (m = OPEN.exec(s)) {
+      const k = m[0];
+      if (!none[k]) {
+        const e = s.indexOf(END[k], m.index + k.length);
+        if (e >= 0) {
+          OPEN.lastIndex = e + END[k].length;
+          continue;
+        }
+        none[k] = true;
+      }
+      if (++bad > MAX_UNCLOSED) throw new Error(`${what}\uC758 \uAD6C\uC870\uAC00 \uBE44\uC815\uC0C1\uC801\uC774\uB77C(\uB2EB\uD788\uC9C0 \uC54A\uC740 \uC8FC\uC11D\xB7CDATA\uAC00 \uB108\uBB34 \uB9CE\uC74C) \uC5F4\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uC6D0\uB798 \uD504\uB85C\uADF8\uB7A8\uC5D0\uC11C \uB2E4\uC2DC \uC800\uC7A5\uD55C \uB4A4 \uC62C\uB824 \uC8FC\uC138\uC694.`);
+    }
+  }
   async function parseHwp(bytes, ext) {
-    if (ext === "hwpx") {
+    if (bytes[0] === 80 && bytes[1] === 75) {
       try {
         const z = await import_jszip2.default.loadAsync(bytes);
         const allBudget = { used: 0, max: MAX_UNZIP };
@@ -36457,10 +36508,11 @@ Apache License
         }
         for (const [k, f] of Object.entries(z.files)) if (/^Contents\/section\d+\.xml$/i.test(k)) {
           const sx = utf8(await readEntry(f, { limit: MAX_XML, what: `HWPX\uC758 ${k}` }));
-          if (hwpxLongestParagraph(sx) > MAX_PARA_CHARS) throw new Error(`\uBB38\uB2E8 \uD558\uB098\uC5D0 ${MAX_PARA_CHARS.toLocaleString()}\uC790\uAC00 \uB118\uB294 \uAE00\uC774 \uC788\uC5B4 \uC5F4\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4(MB\uB97C \uB118\uC5B4). \uBB38\uB2E8\uC744 \uB098\uB220 \uB2E4\uC2DC \uC800\uC7A5\uD574 \uC8FC\uC138\uC694.`);
+          if (hwpxLongestParagraph(sx) > MAX_PARA_CHARS) throw longParaError();
         }
       } catch (e) {
-        if (/MB를 넘어/.test(String(e.message))) throw e;
+        if (/MB를 넘어|구조가 비정상/.test(String(e.message))) throw e;
+        throw new Error("HWPX\uC758 \uC555\uCD95 \uAD6C\uC870\uB97C \uD655\uC778\uD560 \uC218 \uC5C6\uC5B4 \uC5F4\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uD55C\uAE00\uC5D0\uC11C \uB2E4\uC2DC \uC800\uC7A5\uD55C \uB4A4 \uC62C\uB824 \uC8FC\uC138\uC694.");
       }
     }
     let d;
@@ -36624,10 +36676,11 @@ Apache License
     }
   }
   function hwpxLongestParagraph(sec) {
-    const TOK = /<hp:p\b[^>]*?(\/?)>|<\/hp:p>|<hp:t\b[^>]*\/\s*>|<hp:t\b[^>]*>([\s\S]*?)<\/hp:t>/g;
+    const TOK = /<hp:p\b[^<>]*?(\/?)>|<\/hp:p>|<hp:t\b[^<>]*\/\s*>|<hp:t\b[^<>]*>/g;
     const stack = [];
     let longest = 0;
     let m;
+    let noClose = false;
     while (m = TOK.exec(sec)) {
       if (m[0].startsWith("</hp:p")) {
         const n = stack.pop();
@@ -36638,9 +36691,16 @@ Apache License
         if (m[1] !== "/") stack.push(0);
         continue;
       }
-      if (m[2] === void 0) continue;
+      if (m[0].endsWith("/>") || /\/\s+>$/.test(m[0]) || noClose) continue;
+      const end = sec.indexOf("</hp:t>", TOK.lastIndex);
+      if (end < 0) {
+        noClose = true;
+        continue;
+      }
+      const body = sec.slice(TOK.lastIndex, end);
+      TOK.lastIndex = end + 7;
       if (stack.length) {
-        const n = stack[stack.length - 1] + decodeXml(m[2].replace(/<hp:lineBreak\b[^>]*\/\s*>/g, "\n").replace(/<[^>]+>/g, "")).length;
+        const n = stack[stack.length - 1] + decodeXml(body.replace(/<hp:lineBreak\b[^<>]*\/\s*>/g, "\n").replace(/<[^<>]+>/g, "")).length;
         stack[stack.length - 1] = n;
         if (n > longest) longest = n;
       }
@@ -36762,7 +36822,9 @@ Apache License
       }
       const s = utf8(await readEntry(f, { limit: MAX_XML, budget, what: `DOCX\uC758 ${name}` }));
       if (s.length > MAX_XML) throw new Error(`DOCX\uC758 ${name}\uC774 \uB108\uBB34 \uD07D\uB2C8\uB2E4.`);
+      checkUnclosed(s, `DOCX\uC758 ${name}`);
       const plain = s.replace(/<\?[\s\S]*?\?>|<!\[CDATA\[([\s\S]*?)\]\]>|<\x21--[\s\S]*?-->|<[A-Za-z_\/](?:"[^"<]*"|'[^'<]*'|[^<>"'])*>/g, (m0, c) => m0.startsWith("<![CDATA[") ? c.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") : m0.startsWith("<\x21--") || m0.startsWith("<?") ? "" : m0);
+      checkUnclosed(plain, `DOCX\uC758 ${name}`);
       return normalizeWml(plain).replace(/<\/(w:[A-Za-z]+)\s+>/g, "</$1>");
     };
     const xml = await part("word/document.xml", true);
@@ -36980,7 +37042,7 @@ Apache License
     });
     const relsXml = await part("word/_rels/document.xml.rels", false);
     const relMap = {};
-    for (const m of relsXml.matchAll(/<Relationship\b[^>]*>/g)) {
+    for (const m of relsXml.matchAll(/<Relationship\b[^<>]*>/g)) {
       const id = attr(m[0], "Id");
       const tg = attr(m[0], "Target");
       const mode = attr(m[0], "TargetMode");
@@ -37151,7 +37213,7 @@ Apache License
     const decl = [...xml.matchAll(NS_RE)].map((m2) => m2[1] || "");
     if (!decl.length) return xml;
     if (decl.every((d) => d === "w") && !/xmlns:w\s*=\s*["'](?!http:\/\/schemas\.openxmlformats\.org\/wordprocessingml\/2006\/main["'])/.test(xml)) return xml;
-    const TAG = /<(\/?)([A-Za-z_][\w.-]*)(?::([A-Za-z_][\w.-]*))?((?:"[^"]*"|'[^']*'|[^>"'])*)(\/?)>|<\?[\s\S]*?\?>|<\x21--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<![^>]*>/g;
+    const TAG = /<(\/?)([A-Za-z_][\w.-]*)(?::([A-Za-z_][\w.-]*))?((?:"[^"<]*"|'[^'<]*'|[^<>"'])*)(\/?)>|<\?[\s\S]*?\?>|<\x21--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<![^<>]*>/g;
     const ATTR = /([A-Za-z_][\w.-]*)(?::([A-Za-z_][\w.-]*))?\s*=\s*("[^"]*"|'[^']*')/g;
     const qn = (scope, prefix, local) => {
       const u = scope[prefix];
@@ -37205,7 +37267,7 @@ Apache License
     return out + xml.slice(i);
   }
   function checkParagraphBalance(xml) {
-    const TAG = /<(\/?)([A-Za-z_][\w.-]*)(?::([A-Za-z_][\w.-]*))?((?:"[^"<]*"|'[^'<]*'|[^<>"'])*)>|<\?[\s\S]*?\?>|<\x21--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<![^>]*>/g;
+    const TAG = /<(\/?)([A-Za-z_][\w.-]*)(?::([A-Za-z_][\w.-]*))?((?:"[^"<]*"|'[^'<]*'|[^<>"'])*)>|<\?[\s\S]*?\?>|<\x21--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<![^<>]*>/g;
     let depth = 0;
     let m;
     while (m = TAG.exec(xml)) {
@@ -38182,6 +38244,105 @@ Apache License
     return lines;
   }
 
+  // src/imgmeta.js
+  var join = (parts) => {
+    const out = new Uint8Array(parts.reduce((a, p) => a + p.length, 0));
+    let o = 0;
+    for (const p of parts) {
+      out.set(p, o);
+      o += p.length;
+    }
+    return out;
+  };
+  function orientationOf(s) {
+    if (s.length < 18 || String.fromCharCode(...s.subarray(4, 8)) !== "Exif") return 1;
+    const t = s.subarray(10);
+    const le = t[0] === 73;
+    const u16 = (i) => le ? t[i] | t[i + 1] << 8 : t[i] << 8 | t[i + 1];
+    const u322 = (i) => le ? (u16(i) | u16(i + 2) << 16) >>> 0 : (u16(i) << 16 | u16(i + 2)) >>> 0;
+    const ifd = u322(4);
+    if (ifd + 2 > t.length) return 1;
+    for (let k = 0; k < u16(ifd); k++) {
+      const e = ifd + 2 + k * 12;
+      if (e + 12 > t.length) break;
+      if (u16(e) === 274) {
+        const v = u16(e + 8);
+        return v >= 1 && v <= 8 ? v : 1;
+      }
+    }
+    return 1;
+  }
+  var orientationSegment = (v) => Uint8Array.from([255, 225, 0, 34, 69, 120, 105, 102, 0, 0, 77, 77, 0, 42, 0, 0, 0, 8, 0, 1, 1, 18, 0, 3, 0, 0, 0, 1, 0, v, 0, 0, 0, 0, 0, 0]);
+  function stripJpeg(b) {
+    const parts = [b.subarray(0, 2)];
+    let i = 2;
+    let turned = 1;
+    while (i + 1 < b.length) {
+      if (b[i] !== 255 || b[i + 1] === 0) {
+        i++;
+        continue;
+      }
+      const m = b[i + 1];
+      if (m === 255) {
+        i++;
+        continue;
+      }
+      if (m === 217) {
+        parts.push(b.subarray(i, i + 2));
+        if (turned !== 1) parts.splice(1, 0, orientationSegment(turned));
+        return join(parts);
+      }
+      if (m === 1 || m >= 208 && m <= 215) {
+        parts.push(b.subarray(i, i + 2));
+        i += 2;
+        continue;
+      }
+      if (i + 4 > b.length) return b;
+      let end = i + 2 + (b[i + 2] << 8 | b[i + 3]);
+      if (end > b.length) return b;
+      const seg = b.subarray(i, end);
+      const icc = m === 226 && String.fromCharCode(...seg.subarray(4, 15)) === "ICC_PROFILE";
+      const drop = m === 254 || m >= 225 && m <= 239 && !icc && m !== 238;
+      if (m === 225 && turned === 1) turned = orientationOf(seg);
+      if (m === 218) {
+        while (end + 1 < b.length && !(b[end] === 255 && b[end + 1] !== 0 && !(b[end + 1] >= 208 && b[end + 1] <= 215))) end++;
+        if (end + 1 >= b.length) end = b.length;
+        parts.push(b.subarray(i, end));
+      } else if (!drop) parts.push(seg);
+      i = end;
+    }
+    if (turned !== 1) parts.splice(1, 0, orientationSegment(turned));
+    return join(parts);
+  }
+  function stripPng(b) {
+    const parts = [b.subarray(0, 8)];
+    let i = 8;
+    while (i + 12 <= b.length) {
+      const len = (b[i] << 24 | b[i + 1] << 16 | b[i + 2] << 8 | b[i + 3]) >>> 0;
+      const end = i + 12 + len;
+      if (end > b.length) return b;
+      const type = String.fromCharCode(b[i + 4], b[i + 5], b[i + 6], b[i + 7]);
+      if (!/^(tEXt|zTXt|iTXt|eXIf|tIME)$/.test(type)) parts.push(b.subarray(i, end));
+      i = end;
+      if (type === "IEND") return join(parts);
+    }
+    return b;
+  }
+  function stripImageMeta(b) {
+    if (!b || b.length < 12) return b;
+    if (b[0] === 255 && b[1] === 216) return stripJpeg(b);
+    if (b[0] === 137 && b[1] === 80 && b[2] === 78 && b[3] === 71) return stripPng(b);
+    return b;
+  }
+  function stripBinsMeta(blocks) {
+    const seen = /* @__PURE__ */ new Map();
+    const clean3 = (res) => {
+      if (!seen.has(res)) seen.set(res, { ...res, bins: Object.fromEntries(Object.entries(res.bins || {}).map(([k, v]) => [k, v && v.bytes ? { ...v, bytes: stripImageMeta(v.bytes) } : v])) });
+      return seen.get(res);
+    };
+    return blocks.map((b) => b.objects?.length ? { ...b, objects: b.objects.map((o) => o.res ? { ...o, res: clean3(o.res) } : o) } : b);
+  }
+
   // src/structure.js
   var ROLE_GROUP2 = Object.fromEntries(ROLE_DEFS.map((r) => [r.id, r.group]));
   var roleLabel = (id) => (ROLE_DEFS.find((r) => r.id === id) || { label: id }).label;
@@ -38222,7 +38383,7 @@ Apache License
       margins[m] = (margins[m] || 0) + 1;
     }
     const bodyMargin = +(Object.entries(margins).sort((a, b) => b[1] - a[1])[0] || [0])[0];
-    const dotted = (x) => /(?:[·‧⋅․…⋯.\-─_]\s*){5,}\s*\d{1,4}\s*$/.test(x) || /[가-힣A-Za-z0-9)\]>]\s*(?:[·‧⋅․…⋯.]\s*){8,}\s*(?:[ⅰ-ⅿⅠ-Ⅻ]{1,4}|[ivxIVX]{1,5})?\s*$/.test(x);
+    const dotted = (x) => /(?:[·‧⋅․…⋯.\-─_]\s*){5}\d{1,4}\s*$/.test(x) || /[가-힣A-Za-z0-9)\]>]\s*(?:[·‧⋅․…⋯.]\s*){8,}(?:(?:[ⅰ-ⅿⅠ-Ⅻ]{1,4}|[ivxIVX]{1,5})\s*)?$/.test(x);
     const dottedNear = (k) => {
       for (const dir of [-1, 1]) {
         let r = k + dir;
@@ -39182,9 +39343,11 @@ Apache License
       authorOut = d.out;
       if (d.dropped) notes.push(`\uC800\uC790\xB7\uC18C\uC18D ${d.dropped}\uAC1C \uBB38\uB2E8 \uC81C\uC678(\uC775\uBA85\uD654) \u2014 \uC81C\uBAA9\uC758 \uC77C\uBD80\uAC00 \uC11E\uC600\uC73C\uBA74 \uAD6C\uC870 \uD45C\uC5D0\uC11C \uC5ED\uD560\uC744 \uACE0\uCE58\uC138\uC694`);
       notes.push("\uC775\uBA85\uD654: \uACB0\uACFC \uD30C\uC77C \uC774\uB984\xB7Word \uBB38\uC11C \uC18D\uC131\xB7\uB85C\uADF8\uC5D0\uB294 \uC6D0\uACE0 \uD30C\uC77C \uC774\uB984\uC744 \uB123\uC9C0 \uC54A\uC74C. \uAC01\uC8FC\xB7\uAC10\uC0AC\uC758 \uAE00\xB7\uADF8\uB9BC \uC18D \uC774\uB984\uACFC \uC18C\uC18D, \uC6D0\uACE0 \uD30C\uC77C \uC790\uCCB4\uC758 \uBB38\uC11C \uC815\uBCF4\uB294 \uC9C1\uC811 \uD655\uC778\uD558\uC138\uC694");
+      notes.push("\uC775\uBA85\uD654: JPEG\xB7PNG \uADF8\uB9BC\uC758 \uCD2C\uC601\xB7\uC791\uC131\uC790 \uC815\uBCF4(EXIF\xB7XMP \uB4F1)\uB294 \uC9C0\uC6C0. \uADF8 \uBC16\uC758 \uADF8\uB9BC\xB7OLE \uAC1C\uCCB4\uC5D0 \uB4E0 \uC815\uBCF4\uB294 \uC9C1\uC811 \uD655\uC778\uD558\uC138\uC694");
       if (authorLeft.length) notes.push(`\uC774\uB984\xB7\uC18C\uC18D\uC73C\uB85C \uBCF4\uC774\uB294 \uACF3 ${authorLeft.length}\uACF3\uC774 \uB0A8\uC544 \uC788\uC74C \u2014 \uBBF8\uB9AC\uBCF4\uAE30 \uC704\uC758 \uBAA9\uB85D\uC744 \uBCF4\uACE0 \uAD6C\uC870 \uD45C\uC5D0\uC11C \uC5ED\uD560\uC744 \uACE0\uCE58\uAC70\uB098 \uC6D0\uACE0\uC5D0\uC11C \uC9C0\uC6B0\uC138\uC694`);
     }
     if (o.dropAuthor) blocks = blocks.map((b) => b.objects?.length ? { ...b, objects: b.objects.map((x) => x.xml ? { ...x, xml: x.xml.replace(/<hp:shapeComment\b[^>]*\/>|<hp:shapeComment\b[^>]*>[\s\S]*?<\/hp:shapeComment>/g, "") } : x) } : b);
+    if (o.dropAuthor) blocks = stripBinsMeta(blocks);
     if (o.toc !== false) {
       const t = buildToc(blocks, j);
       if (t.added) {
@@ -39439,6 +39602,20 @@ Apache License
     if (Array.isArray(s.upcoming)) o.upcoming = s.upcoming.filter((u) => u && typeof u === "object" && isoDate(u.deadline)).map((u) => ({ issue: String(u.issue || "\uACF5\uC9C0").slice(0, 40), deadline: u.deadline, publish: isoDate(u.publish) ? u.publish : "", note: typeof u.note === "string" ? u.note.slice(0, 200) : "" }));
     return o;
   }
+  function sanitizeTplRoles(roles) {
+    const out = {};
+    if (!roles || typeof roles !== "object" || Array.isArray(roles)) return out;
+    for (const [role, spec] of Object.entries(roles)) {
+      if (!/^[A-Za-z][A-Za-z0-9]{0,40}$/.test(role) || RESERVED_ID.test(role) || !spec || typeof spec !== "object" || Array.isArray(spec)) continue;
+      const o = {};
+      for (const k of ["para", "sec"]) if (Number.isInteger(spec[k]) && spec[k] >= 0 && spec[k] <= 1e5) o[k] = spec[k];
+      for (const k of ["style", "like"]) if (typeof spec[k] === "string" && spec[k].length <= 120) o[k] = spec[k];
+      const f = sanitizeFormat(spec.format, 1);
+      if (f) o.format = f;
+      out[role] = o;
+    }
+    return out;
+  }
   function sanitizeJournal(j) {
     if (!j || typeof j !== "object" || Array.isArray(j)) return null;
     if (typeof j.id !== "string" || !/^[a-z0-9_-]{2,32}$/i.test(j.id) || BUILTIN_IDS.has(j.id) || RESERVED_ID.test(j.id)) return null;
@@ -39454,7 +39631,7 @@ Apache License
     else c.submit = null;
     if (c.template && typeof c.template === "object" && !Array.isArray(c.template)) {
       const file = typeof c.template.file === "string" && /^[a-z0-9_-]{2,32}$/i.test(c.template.file) && !BUILTIN_TPL.has(c.template.file) && !RESERVED_ID.test(c.template.file) ? c.template.file : "u_" + c.id;
-      c.template = { ...c.template, file, roles: c.template.roles && typeof c.template.roles === "object" && !Array.isArray(c.template.roles) ? c.template.roles : {} };
+      c.template = { ...c.template, file, roles: sanitizeTplRoles(c.template.roles) };
     } else delete c.template;
     const GROUPS = /* @__PURE__ */ new Set(["front", "toc", "abstractKo", "body", "references", "abstractEn", "tail"]);
     if (!Array.isArray(c.structure) || !c.structure.every((g) => typeof g === "string" && GROUPS.has(g)) || new Set(c.structure).size !== c.structure.length) delete c.structure;
