@@ -4,6 +4,7 @@ import { buildErrata } from './errata.js';
 import { buildDocument } from './engine.js';
 import { lintHwpx } from './hwpxlint.js';
 import { dropAuthors, leftSummary } from './anon.js';
+import { stripBinsMeta } from './imgmeta.js';
 import { reorderSections, buildToc, applyBlanks, applySubstitutions, checklist } from './structure.js';
 
 export function finalizeBlocks(source, j, o, library = null) {
@@ -14,9 +15,11 @@ export function finalizeBlocks(source, j, o, library = null) {
     const d = dropAuthors(blocks); blocks = d.blocks; authorLeft = d.left; authorOut = d.out;   // 로그(notes)에는 뺀 글도 남은 글도 적지 않는다(로그도 익명이어야 한다)
     if (d.dropped) notes.push(`저자·소속 ${d.dropped}개 문단 제외(익명화) — 제목의 일부가 섞였으면 구조 표에서 역할을 고치세요`);
     notes.push('익명화: 결과 파일 이름·Word 문서 속성·로그에는 원고 파일 이름을 넣지 않음. 각주·감사의 글·그림 속 이름과 소속, 원고 파일 자체의 문서 정보는 직접 확인하세요');
+    notes.push('익명화: JPEG·PNG 그림의 촬영·작성자 정보(EXIF·XMP 등)는 지움. 그 밖의 그림·OLE 개체에 든 정보는 직접 확인하세요');
     if (authorLeft.length) notes.push(`이름·소속으로 보이는 곳 ${authorLeft.length}곳이 남아 있음 — 미리보기 위의 목록을 보고 구조 표에서 역할을 고치거나 원고에서 지우세요`);
   }
   if (o.dropAuthor) blocks = blocks.map((b) => (b.objects?.length ? { ...b, objects: b.objects.map((x) => (x.xml ? { ...x, xml: x.xml.replace(/<hp:shapeComment\b[^>]*\/>|<hp:shapeComment\b[^>]*>[\s\S]*?<\/hp:shapeComment>/g, '') } : x)) } : b));   // 그림에 숨은 설명(‘원본 그림의 이름: 홍길동_그림1.jpg’)도 뺀다
+  if (o.dropAuthor) blocks = stripBinsMeta(blocks);
   if (o.toc !== false) { const t = buildToc(blocks, j); if (t.added) { blocks = t.blocks; notes.push(`목차(‘${t.label}’) ${t.added}항목을 장 제목에서 생성 — 원고에 목차가 없고 학회 체재에 목차가 있음`); } }
   if (o.reorder) { const r = reorderSections(blocks, j); blocks = r.blocks; if (r.changed) notes.push(`체재 순서 재배열: ${r.from.join(' → ')} ⇒ ${r.to.join(' → ')}`); }
   let subst = []; let cite = null; let errata = null;

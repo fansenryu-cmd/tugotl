@@ -110,9 +110,11 @@ export async function flattenPng(bytes) {
 
 // 그림 파일 표({ id: { href|path, type, bytes } })의 PNG를 제자리에서 합성
 export async function flattenBins(bins) {
+  const done = new Map();   // 같은 그림을 여러 번 참조해도 합성은 한 번만
   for (const b of Object.values(bins || {})) {
     if (!b || !b.bytes || !(/png/i.test(b.type || '') || /\.png$/i.test(b.href || b.path || ''))) continue;
-    b.bytes = await flattenPng(b.bytes);
+    const src = b.bytes; if (!done.has(src)) done.set(src, await flattenPng(src));
+    b.bytes = done.get(src);
   }
   return bins;
 }

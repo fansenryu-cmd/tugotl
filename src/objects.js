@@ -26,9 +26,13 @@ export function scanSection(sec) {
   }
   // 그림·표·수식 번호의 ‘새 번호 지정’(커버 그림 뒤 1부터 등)은 개체 밖 문단에 있다 — 다음 개체 앞에 같이 옮긴다
   let pending = '';
+  // 마지막 검색 결과를 기억해 다시 쓴다 — 개체 없는 문단마다 다음 개체(또는 문서 끝)까지 다시 훑으면 큰 원고에서 제곱 시간이 걸린다
+  let hit; let hitFrom = 0;
+  const findFrom = (from) => { if (hit !== undefined && hitFrom <= from && (hit === null || hit.index >= from)) return hit; OBJ_OPEN.lastIndex = hitFrom = from; hit = OBJ_OPEN.exec(sec); return hit; };
   for (const p of paras) {
-    OBJ_OPEN.lastIndex = p.start; let o;
-    while ((o = OBJ_OPEN.exec(sec)) && o.index < p.end) {
+    let pos = p.start; let o;
+    while ((o = findFrom(pos)) && o.index < p.end) {
+      pos = o.index + o[0].length;
       if (o[1] === 'newNum') {
         const tag = /^<hp:newNum\b[^>]*\/>/.exec(sec.slice(o.index, o.index + 200));
         if (tag && /numType="(PICTURE|TABLE|EQUATION)"/.test(tag[0])) pending += `<hp:ctrl>${tag[0]}</hp:ctrl>`;
@@ -36,7 +40,7 @@ export function scanSection(sec) {
       }
       const end = elementEnd(sec, o.index, o[1]); if (end < 0) break;
       if (o[1] !== 'subList') { p.objects.push({ tag: o[1], start: o.index, end, pre: pending }); pending = ''; }   // 각주·머리말의 subList는 통째로 건너뛴다(그 안 개체는 이 문단의 개체가 아니다)
-      OBJ_OPEN.lastIndex = end;
+      pos = end;
     }
   }
   return paras;

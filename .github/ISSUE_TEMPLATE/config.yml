@@ -1,4 +1,4 @@
-blank_issues_enabled: true
+blank_issues_enabled: false
 contact_links:
   - name: 원고로 확인이 필요할 때 (비공개 메일) · Private e-mail
     url: mailto:jojanggun@naver.com?subject=%5B%ED%88%AC%EA%B3%A0%ED%8B%80%5D%20%EB%AC%B8%EC%9D%98

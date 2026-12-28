@@ -12,6 +12,7 @@ const SUBLIST = (va) => `<hp:subList id="" textDirection="HORIZONTAL" lineWrap="
 let uid = 1900000000;
 // Word 표 격자 수치는 원고가 정한다 — 숫자가 아니거나 터무니없는 값이 반복 횟수가 되지 않게 정수로 읽고 상한을 둔다
 const MAX_COLS = 256, MAX_ROWS = 5000, MAX_CELLS = 50000, MAX_DEPTH = 8;
+const MAX_PIC_COPIES = 256 * 1024 * 1024;   // 그림은 참조할 때마다 파일이 하나씩 저장된다 — ‘크기×참조 수’ 합계 상한
 const int = (v, def, max) => { const n = Number.parseInt(v, 10); return Number.isFinite(n) && n >= 0 ? Math.min(n, max) : def; };
 
 // 이미지 크기(픽셀) — PNG·JPEG·GIF·BMP 머리에서 읽는다
@@ -62,8 +63,9 @@ export function makeDocxRes() {
     psXml.push(`<hh:paraPr id="${id}" tabPrIDRef="0" condense="0" fontLineHeight="0" snapToGrid="1" suppressLineNumbers="0" checked="0"><hh:align horizontal="${A}" vertical="BASELINE"/><hh:heading type="NONE" idRef="0" level="0"/><hh:breakSetting breakLatinWord="KEEP_WORD" breakNonLatinWord="KEEP_WORD" widowOrphan="0" keepWithNext="0" keepLines="0" pageBreakBefore="0" lineWrap="BREAK"/><hh:autoSpacing eAsianEng="0" eAsianNum="0"/><hp:switch><hp:case hp:required-namespace="http://www.hancom.co.kr/hwpml/2016/HwpUnitChar">${margin}</hp:case><hp:default>${margin}</hp:default></hp:switch><hh:border borderFillIDRef="1" offsetLeft="0" offsetRight="0" offsetTop="0" offsetBottom="0" connect="0" ignoreMargin="0"/></hh:paraPr>`);
     return id;
   };
-  let binN = 0;
-  const addBin = (bytes, ext) => { const e = (ext || 'png').toLowerCase(); const id = `dimg${++binN}`; res.bins[id] = { href: `BinData/${id}.${e}`, type: MIME[e] || 'application/octet-stream', bytes }; return id; };
+  let binN = 0; let binBytes = 0;
+  const addBin = (bytes, ext) => { if (binBytes + bytes.length > MAX_PIC_COPIES) return null; binBytes += bytes.length;   // 넘으면 그 그림은 ‘옮기지 못함’
+    const e = (ext || 'png').toLowerCase(); const id = `dimg${++binN}`; res.bins[id] = { href: `BinData/${id}.${e}`, type: MIME[e] || 'application/octet-stream', bytes }; return id; };
   const finish = () => { res.header = `<hh:head><hh:refList><hh:borderFills itemCnt="${bfXml.length}">${bfXml.join('')}</hh:borderFills><hh:charProperties itemCnt="${csXml.length}">${csXml.join('')}</hh:charProperties><hh:paraProperties itemCnt="${psXml.length}">${psXml.join('')}</hh:paraProperties></hh:refList></hh:head>`; return res; };
   return { res, borderFill, charShape, paraShape, addBin, finish };
 }
@@ -194,7 +196,7 @@ export function drawingXml(R, run, api) {
     const blip = /<a:blip\b[^>]*r:embed="([^"]+)"/.exec(m[0]);
     if (!blip || !ext) { out.push({ lost: /<c:chart\b/.test(m[0]) ? 'chart' : /wps:txbx|<w:txbxContent/.test(m[0]) ? 'textbox' : 'shape' }); continue; }
     const f = api.rel(blip[1]); if (!f) { out.push({ lost: 'image' }); continue; }
-    const binId = R.addBin(f.bytes, f.ext);
+    const binId = R.addBin(f.bytes, f.ext); if (!binId) { out.push({ lost: 'image' }); continue; }
     out.push({ xml: picXml(binId, +ext[1] / EMU, +ext[2] / EMU, imageSize(f.bytes)), w: +ext[1] / EMU, h: +ext[2] / EMU });
   }
   // VML(옛 Word): v:imagedata r:id, 크기는 style의 width/height(pt)
@@ -203,7 +205,8 @@ export function drawingXml(R, run, api) {
     const st = /style="([^"]*)"/.exec(m[0]); const dim = (k) => { const x = st && new RegExp(`${k}:([\\d.]+)(pt|in|px)`).exec(st[1]); return x ? +x[1] * (x[2] === 'in' ? 7200 : x[2] === 'px' ? 75 : 100) : 0; };
     const f = api.rel(im[1]); if (!f) { out.push({ lost: 'image' }); continue; }
     const px = imageSize(f.bytes); const w = dim('width') || (px ? px.w * 75 : 20000); const h = dim('height') || (px ? px.h * 75 : 15000);
-    out.push({ xml: picXml(R.addBin(f.bytes, f.ext), w, h, px), w, h });
+    const binId = R.addBin(f.bytes, f.ext); if (!binId) { out.push({ lost: 'image' }); continue; }
+    out.push({ xml: picXml(binId, w, h, px), w, h });
   }
   return out;
 }

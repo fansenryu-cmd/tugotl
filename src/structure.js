@@ -39,7 +39,8 @@ export function recognize(paragraphs, journal) {
   const margins = {}; for (const p of paragraphs) if (trimmed(p).length > 80) { const m = Math.round(p.marginLeft || 0); margins[m] = (margins[m] || 0) + 1; }
   const bodyMargin = +(Object.entries(margins).sort((a, b) => b[1] - a[1])[0] || [0])[0];
   // 점선·쪽번호로 끝나는 목차 줄. 본문 중에는 앞뒤 줄도 그런 꼴이거나, 장 번호로 시작하거나, 점선이 열 개 이상일 때만 목차로 본다(본문 속 짧은 점선 한 줄은 그대로)
-  const dotted = (x) => /(?:[·‧⋅․…⋯.\-─_]\s*){5,}\s*\d{1,4}\s*$/.test(x) || /[가-힣A-Za-z0-9)\]>]\s*(?:[·‧⋅․…⋯.]\s*){8,}\s*(?:[ⅰ-ⅿⅠ-Ⅻ]{1,4}|[ivxIVX]{1,5})?\s*$/.test(x);   // 쪽 번호가 로마자이거나 없는 점선 줄(앞쪽 쪽번호 정리 뒤)도 목차 줄
+  // 끝에 맞추는 식이라 점 5개만 보면 같은 결과다. ‘{5,}’·겹친 \s*는 점만 이어진 긴 줄에서 제곱 시간이 걸린다
+  const dotted = (x) => /(?:[·‧⋅․…⋯.\-─_]\s*){5}\d{1,4}\s*$/.test(x) || /[가-힣A-Za-z0-9)\]>]\s*(?:[·‧⋅․…⋯.]\s*){8,}(?:(?:[ⅰ-ⅿⅠ-Ⅻ]{1,4}|[ivxIVX]{1,5})\s*)?$/.test(x);   // 쪽 번호가 로마자이거나 없는 점선 줄(앞쪽 쪽번호 정리 뒤)도 목차 줄
   const dottedNear = (k) => { for (const dir of [-1, 1]) { let r = k + dir; for (let seen = 0; paragraphs[r] && seen < 2; r += dir) { const x = trimmed(paragraphs[r]); if (!x) continue; if (dotted(x)) return true; seen++; } } return false; };   // 앞뒤 두 줄(빈 줄 빼고) 안에 목차 줄이 있으면 목차 묶음
   const indented = (p) => (p.marginLeft || 0) >= 8 && (p.marginLeft || 0) >= bodyMargin + 8;
   const sentenceEnd = (t) => /(다|요|함|임|음|까|네|죠)\s*[.．]$/.test(t);

@@ -16,7 +16,8 @@ const MAX_FILE = 64 * 1024 * 1024;        // 원고 파일 64 MB
 const MAX_XML = 48 * 1024 * 1024;         // DOCX 안의 XML 한 부분 48 MB(압축 해제 기준)
 const MAX_PARAS = 20000;                  // 문단 수
 const MAX_TEXT = 6_000_000;               // 텍스트 원고 글자 수
-const MAX_PARA_CHARS = 200_000;           // 한 문단의 글자 수(HWPX, 엔진이 문단 길이에 제곱으로 느려지므로 진입 전에 거부)
+const MAX_PARA_CHARS = 200_000;           // 한 문단의 글자 수(모든 형식. 엔진·인식 규칙이 문단 길이에 제곱으로 느려지므로 거부, HWPX는 엔진 진입 전에)
+const MAX_UNCLOSED = 16;                  // 닫는 표지가 없는 주석·처리 지시·CDATA 여는 표지의 허용 수
 const MAX_UNZIP = 320 * 1024 * 1024;      // 원고 하나에서 실제로 풀어 내는 바이트 합계(XML·그림 모두)
 const MAX_MEDIA = 256 * 1024 * 1024;      // 그 가운데 그림 바이트 합계
 const MAX_FN_EXPAND = 12_000_000;         // 텍스트 원고에서 각주 정의를 참조마다 펼친 글자 합계(같은 긴 각주를 수없이 참조하는 원고)
@@ -48,22 +49,38 @@ export async function parseManuscript(name, bytes) {
   const ext = (name.split('.').pop() || '').toLowerCase();
   if (!bytes || !bytes.length) throw new Error('빈 파일입니다.');
   if (bytes.length > MAX_FILE) throw new Error(`원고 파일이 ${Math.round(MAX_FILE / 1048576)} MB를 넘습니다. 그림을 빼고 다시 저장해 주세요.`);
-  if (ext === 'hwp' || ext === 'hwpx' || ext === 'hml') return await parseHwp(bytes, ext);
-  if (ext === 'docx') return parseDocx(bytes);
-  if (ext === 'txt' || ext === 'md' || ext === 'markdown') return parseText(bytes, ext);
+  if (ext === 'hwp' || ext === 'hwpx' || ext === 'hml') return checkParaLength(await parseHwp(bytes, ext));
+  if (ext === 'docx') return checkParaLength(await parseDocx(bytes));
+  if (ext === 'txt' || ext === 'md' || ext === 'markdown') return checkParaLength(parseText(bytes, ext));
   throw new Error(`지원하지 않는 형식입니다: .${ext} (HWP · HWPX · DOCX · TXT · MD)`);
+}
+const longParaError = () => new Error(`문단 하나에 ${MAX_PARA_CHARS.toLocaleString()}자가 넘는 글이 있어 열지 않습니다(MB를 넘어). 문단을 나눠 다시 저장해 주세요.`);
+// 본문·각주 문단 길이 상한 — 형식과 상관없이 읽은 결과에 한 번 더 건다
+function checkParaLength(parsed) {
+  const long = (t) => (t || '').length > MAX_PARA_CHARS;
+  for (const p of parsed.paragraphs) if (long(p.text) || (p.footnotes || []).some((f) => (f.paras ? f.paras.some((q) => long(q.text)) : long(f.text)))) throw longParaError();
+  return parsed;
+}
+// 닫는 표지 없는 ‘<!--’·‘<?’·‘<![CDATA[’가 수없이 많으면 아래 정규식이 매번 문서 끝까지 훑는다(제곱 시간) — 선형으로 먼저 세어 거부한다
+function checkUnclosed(s, what) {
+  const OPEN = /<!--|<\?|<!\[CDATA\[/g; const END = { '<!--': '-->', '<?': '?>', '<![CDATA[': ']]>' }; const none = {}; let bad = 0; let m;
+  while ((m = OPEN.exec(s))) {
+    const k = m[0];
+    if (!none[k]) { const e = s.indexOf(END[k], m.index + k.length); if (e >= 0) { OPEN.lastIndex = e + END[k].length; continue; } none[k] = true; }
+    if (++bad > MAX_UNCLOSED) throw new Error(`${what}의 구조가 비정상적이라(닫히지 않은 주석·CDATA가 너무 많음) 열지 않습니다. 원래 프로그램에서 다시 저장한 뒤 올려 주세요.`);
+  }
 }
 
 // ───────── HWP / HWPX ─────────
 async function parseHwp(bytes, ext) {
-  if (ext === 'hwpx') {   // 압축 해제량이 큰 HWPX는 엔진에 넣기 전에 거부한다(엔진은 중단할 수 없다)
+  if (bytes[0] === 0x50 && bytes[1] === 0x4b) {   // 압축 해제량이 큰 HWPX는 엔진에 넣기 전에 거부한다(엔진은 중단할 수 없다). 엔진은 이름이 아니라 내용으로 형식을 가리므로 확장자를 보지 않는다
     try { const z = await JSZip.loadAsync(bytes); const allBudget = { used: 0, max: MAX_UNZIP }; let xmlTotal = 0;
       for (const [k, f] of Object.entries(z.files)) {   // 실제로 풀어 보며 센다(선언 크기는 속일 수 있다) — 그림(BinData)도 합계에 넣는다
         if (f.dir) continue; const isXml = /\.xml$/i.test(k);
         const n = await readEntry(f, { limit: isXml ? MAX_XML : 256 * 1024 * 1024, budget: allBudget, what: `HWPX의 ${k}`, keep: false });
         if (isXml && (xmlTotal += n) > MAX_XML) throw new Error(`HWPX 안의 XML이 ${Math.round(MAX_XML / 1048576)} MB를 넘어 열지 않습니다. 그림을 빼고 다시 저장해 주세요.`);
       }
-      for (const [k, f] of Object.entries(z.files)) if (/^Contents\/section\d+\.xml$/i.test(k)) { const sx = utf8(await readEntry(f, { limit: MAX_XML, what: `HWPX의 ${k}` })); if (hwpxLongestParagraph(sx) > MAX_PARA_CHARS) throw new Error(`문단 하나에 ${MAX_PARA_CHARS.toLocaleString()}자가 넘는 글이 있어 열지 않습니다(MB를 넘어). 문단을 나눠 다시 저장해 주세요.`); } } catch (e) { if (/MB를 넘어/.test(String(e.message))) throw e; /* zip이 아니면 엔진 판단에 맡긴다 */ }
+      for (const [k, f] of Object.entries(z.files)) if (/^Contents\/section\d+\.xml$/i.test(k)) { const sx = utf8(await readEntry(f, { limit: MAX_XML, what: `HWPX의 ${k}` })); if (hwpxLongestParagraph(sx) > MAX_PARA_CHARS) throw longParaError(); } } catch (e) { if (/MB를 넘어|구조가 비정상/.test(String(e.message))) throw e; throw new Error('HWPX의 압축 구조를 확인할 수 없어 열지 않습니다. 한글에서 다시 저장한 뒤 올려 주세요.'); }   // 검사하지 못한 압축 파일은 엔진에 넘기지 않는다
   }
   let d;
   try { d = new HwpDocument(bytes); } catch (e) { throw new Error(`한글 문서를 열 수 없습니다 (${ext}). 암호·배포용 문서는 지원하지 않습니다. ${String(e).slice(0, 120)}`); }
@@ -172,13 +189,15 @@ async function parseHwp(bytes, ext) {
 
 // HWPX 구역 XML에서 가장 긴 문단의 글자 수(디코딩한 글, UTF-16 단위). 각주 안 문단은 따로 센다
 function hwpxLongestParagraph(sec) {
-  const TOK = /<hp:p\b[^>]*?(\/?)>|<\/hp:p>|<hp:t\b[^>]*\/\s*>|<hp:t\b[^>]*>([\s\S]*?)<\/hp:t>/g;   // 자기 닫힘 <hp:t/>를 여는 태그로 보지 않는다(다음 문단까지 삼키지 않게)
-  const stack = []; let longest = 0; let m;
+  const TOK = /<hp:p\b[^<>]*?(\/?)>|<\/hp:p>|<hp:t\b[^<>]*\/\s*>|<hp:t\b[^<>]*>/g;   // 자기 닫힘 <hp:t/>를 여는 태그로 보지 않는다(다음 문단까지 삼키지 않게)
+  const stack = []; let longest = 0; let m; let noClose = false;
   while ((m = TOK.exec(sec))) {
     if (m[0].startsWith('</hp:p')) { const n = stack.pop(); if (n !== undefined && n > longest) longest = n; continue; }
     if (m[0].startsWith('<hp:p')) { if (m[1] !== '/') stack.push(0); continue; }
-    if (m[2] === undefined) continue;   // 빈 텍스트 노드
-    if (stack.length) { const n = stack[stack.length - 1] + decodeXml(m[2].replace(/<hp:lineBreak\b[^>]*\/\s*>/g, '\n').replace(/<[^>]+>/g, '')).length; stack[stack.length - 1] = n; if (n > longest) longest = n; }   // 줄바꿈도 한 글자
+    if (m[0].endsWith('/>') || /\/\s+>$/.test(m[0]) || noClose) continue;   // 빈 텍스트 노드
+    const end = sec.indexOf('</hp:t>', TOK.lastIndex); if (end < 0) { noClose = true; continue; }   // 닫는 태그는 한 번만 끝까지 찾는다(닫히지 않은 <hp:t> 반복에서 제곱 시간 방지)
+    const body = sec.slice(TOK.lastIndex, end); TOK.lastIndex = end + 7;
+    if (stack.length) { const n = stack[stack.length - 1] + decodeXml(body.replace(/<hp:lineBreak\b[^<>]*\/\s*>/g, '\n').replace(/<[^<>]+>/g, '')).length; stack[stack.length - 1] = n; if (n > longest) longest = n; }   // 줄바꿈도 한 글자
   }
   return longest;
 }
@@ -258,8 +277,10 @@ async function parseDocx(bytes) {
   const part = async (name, required) => {
     const f = zip.file(name); if (!f) { if (required) throw new Error(`DOCX 본문(${name})을 찾을 수 없습니다.`); return ''; }
     const s = utf8(await readEntry(f, { limit: MAX_XML, budget, what: `DOCX의 ${name}` })); if (s.length > MAX_XML) throw new Error(`DOCX의 ${name}이 너무 큽니다.`);
+    checkUnclosed(s, `DOCX의 ${name}`);
     // 태그 안 글자에 <를 받지 않는다: 짝 없는 <가 많은 문서에서 매번 문서 끝까지 훑는 제곱 시간을 막는다(다음 <에서 끊긴다)
     const plain = s.replace(/<\?[\s\S]*?\?>|<!\[CDATA\[([\s\S]*?)\]\]>|<!--[\s\S]*?-->|<[A-Za-z_\/](?:"[^"<]*"|'[^'<]*'|[^<>"'])*>/g, (m0, c) => (m0.startsWith('<![CDATA[') ? c.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : (m0.startsWith('<!--') || m0.startsWith('<?') ? '' : m0)));   // 한 번의 순회로: 태그(따옴표 포함)는 그대로, CDATA는 글자 데이터(이스케이프), 주석과 처리 지시는 내용이 아니므로 삭제 — 처리 지시·속성값 안의 CDATA·주석 모양은 글자가 아니다
+    checkUnclosed(plain, `DOCX의 ${name}`);   // 주석을 지운 자리의 앞뒤가 붙어 새 여는 표지가 생길 수 있다(<!<!---->--)
     return normalizeWml(plain).replace(/<\/(w:[A-Za-z]+)\s+>/g, '</$1>');   // 닫는 태그 안의 공백(</w:p >)은 XML에서 허용된다
   };
   const xml = await part('word/document.xml', true);
@@ -359,7 +380,7 @@ async function parseDocx(bytes) {
   const bodyXml = stripElements(markLost(stripElements(noAlt, 'w:del')), 'w:tbl', (full) => { tables++; tblXmls.push(full); return `<w:p><w:r><w:tgobj w:k="${tblXmls.length - 1}"/></w:r></w:p>`; });
   // 그림 파일: word/_rels/document.xml.rels의 관계 ID → word/media/… 바이트
   const relsXml = await part('word/_rels/document.xml.rels', false);
-  const relMap = {}; for (const m of relsXml.matchAll(/<Relationship\b[^>]*>/g)) { const id = attr(m[0], 'Id'); const tg = attr(m[0], 'Target'); const mode = attr(m[0], 'TargetMode'); if (id && tg && mode !== 'External') relMap[id] = tg; }
+  const relMap = {}; for (const m of relsXml.matchAll(/<Relationship\b[^<>]*>/g)) { const id = attr(m[0], 'Id'); const tg = attr(m[0], 'Target'); const mode = attr(m[0], 'TargetMode'); if (id && tg && mode !== 'External') relMap[id] = tg; }
   const relCache = {}; const pathCache = new Map(); const media = { used: 0, max: MAX_MEDIA }; let mediaSkipped = 0;
   // 그림은 정규화한 파일 경로마다 한 번만 푼다(관계 ID 여럿이 같은 그림을 가리켜도) — 그림 하나 64 MB, 그림 합계 256 MB, 원고 전체 320 MB를 넘으면 그 그림은 옮기지 않는다
   const rel = async (id) => {
@@ -446,7 +467,7 @@ function normalizeWml(xml) {
   if (!decl.length) return xml;
   if (decl.every((d) => d === 'w') && !/xmlns:w\s*=\s*["'](?!http:\/\/schemas\.openxmlformats\.org\/wordprocessingml\/2006\/main["'])/.test(xml)) return xml;   // 보통의 Word 문서(w만 WML에 묶임)는 손대지 않는다
   // 태그만 토큰 단위로 다시 쓴다(본문 글자는 건드리지 않는다). 요소마다 이름공간 선언 범위를 쌓아 접두사를 URI로 푼 뒤, WML이면 w:, w가 다른 URI면 nw:로 바꾼다
-  const TAG = /<(\/?)([A-Za-z_][\w.-]*)(?::([A-Za-z_][\w.-]*))?((?:"[^"]*"|'[^']*'|[^>"'])*)(\/?)>|<\?[\s\S]*?\?>|<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<![^>]*>/g;
+  const TAG = /<(\/?)([A-Za-z_][\w.-]*)(?::([A-Za-z_][\w.-]*))?((?:"[^"<]*"|'[^'<]*'|[^<>"'])*)(\/?)>|<\?[\s\S]*?\?>|<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<![^<>]*>/g;
   const ATTR = /([A-Za-z_][\w.-]*)(?::([A-Za-z_][\w.-]*))?\s*=\s*("[^"]*"|'[^']*')/g;
   const qn = (scope, prefix, local) => { const u = scope[prefix]; if (u === WML_NS) return `w:${local}`; if (prefix === 'w') return `nw:${local}`; return prefix ? `${prefix}:${local}` : local; };
   const stack = [Object.create(null)]; let out = ''; let i = 0; let m;
@@ -466,7 +487,7 @@ function normalizeWml(xml) {
 }
 // 문단 태그의 짝이 맞지 않으면(일부가 깨진 DOCX) 조용히 앞부분만 내지 않고 거부한다
 function checkParagraphBalance(xml) {
-  const TAG = /<(\/?)([A-Za-z_][\w.-]*)(?::([A-Za-z_][\w.-]*))?((?:"[^"<]*"|'[^'<]*'|[^<>"'])*)>|<\?[\s\S]*?\?>|<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<![^>]*>/g;
+  const TAG = /<(\/?)([A-Za-z_][\w.-]*)(?::([A-Za-z_][\w.-]*))?((?:"[^"<]*"|'[^'<]*'|[^<>"'])*)>|<\?[\s\S]*?\?>|<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<![^<>]*>/g;
   let depth = 0; let m;
   while ((m = TAG.exec(xml))) {
     if (m[2] === undefined) continue;   // 주석·CDATA·처리 지시·DOCTYPE 안의 글자는 요소가 아니다

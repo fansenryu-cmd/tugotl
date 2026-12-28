@@ -43,6 +43,20 @@ function sanitizeSchedule(s) {
   if (Array.isArray(s.upcoming)) o.upcoming = s.upcoming.filter((u) => u && typeof u === 'object' && isoDate(u.deadline)).map((u) => ({ issue: String(u.issue || '공지').slice(0, 40), deadline: u.deadline, publish: isoDate(u.publish) ? u.publish : '', note: typeof u.note === 'string' ? u.note.slice(0, 200) : '' }));
   return o;
 }
+// 바탕틀 역할 지정도 엔진에 들어간다 — 문단·구역 번호는 0 이상 정수, 이름은 120자까지, 서식은 규정값 서식과 같은 검사
+function sanitizeTplRoles(roles) {
+  const out = {};
+  if (!roles || typeof roles !== 'object' || Array.isArray(roles)) return out;
+  for (const [role, spec] of Object.entries(roles)) {
+    if (!/^[A-Za-z][A-Za-z0-9]{0,40}$/.test(role) || RESERVED_ID.test(role) || !spec || typeof spec !== 'object' || Array.isArray(spec)) continue;
+    const o = {};
+    for (const k of ['para', 'sec']) if (Number.isInteger(spec[k]) && spec[k] >= 0 && spec[k] <= 100000) o[k] = spec[k];
+    for (const k of ['style', 'like']) if (typeof spec[k] === 'string' && spec[k].length <= 120) o[k] = spec[k];
+    const f = sanitizeFormat(spec.format, 1); if (f) o.format = f;
+    out[role] = o;
+  }
+  return out;
+}
 function sanitizeJournal(j) {
   if (!j || typeof j !== 'object' || Array.isArray(j)) return null;
   if (typeof j.id !== 'string' || !/^[a-z0-9_-]{2,32}$/i.test(j.id) || BUILTIN_IDS.has(j.id) || RESERVED_ID.test(j.id)) return null;
@@ -51,7 +65,7 @@ function sanitizeJournal(j) {
   for (const [k, v] of Object.entries(j)) { if (RESERVED_ID.test(k)) continue; c[k] = v; }
   c.journal = String(c.journal).slice(0, 120); c.society = typeof c.society === 'string' ? c.society.slice(0, 120) : '';
   if (c.submit && typeof c.submit === 'object' && !Array.isArray(c.submit)) c.submit = { system: String(c.submit.system || '').slice(0, 60), url: safeUrl(c.submit.url), note: String(c.submit.note || '').slice(0, 600) }; else c.submit = null;
-  if (c.template && typeof c.template === 'object' && !Array.isArray(c.template)) { const file = typeof c.template.file === 'string' && /^[a-z0-9_-]{2,32}$/i.test(c.template.file) && !BUILTIN_TPL.has(c.template.file) && !RESERVED_ID.test(c.template.file) ? c.template.file : 'u_' + c.id; c.template = { ...c.template, file, roles: (c.template.roles && typeof c.template.roles === 'object' && !Array.isArray(c.template.roles)) ? c.template.roles : {} }; } else delete c.template;
+  if (c.template && typeof c.template === 'object' && !Array.isArray(c.template)) { const file = typeof c.template.file === 'string' && /^[a-z0-9_-]{2,32}$/i.test(c.template.file) && !BUILTIN_TPL.has(c.template.file) && !RESERVED_ID.test(c.template.file) ? c.template.file : 'u_' + c.id; c.template = { ...c.template, file, roles: sanitizeTplRoles(c.template.roles) }; } else delete c.template;
   const GROUPS = new Set(['front', 'toc', 'abstractKo', 'body', 'references', 'abstractEn', 'tail']);
   if (!Array.isArray(c.structure) || !c.structure.every((g) => typeof g === 'string' && GROUPS.has(g)) || new Set(c.structure).size !== c.structure.length) delete c.structure;
   if (c.blanks && typeof c.blanks === 'object' && !Array.isArray(c.blanks)) { const b = {}; for (const [k, v] of Object.entries(c.blanks)) if (/^[A-Za-z]{3,40}$/.test(k) && Number.isInteger(v) && v >= 0 && v <= 10) b[k] = v; c.blanks = b; }

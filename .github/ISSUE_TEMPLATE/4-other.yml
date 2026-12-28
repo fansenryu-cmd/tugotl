@@ -1,0 +1,15 @@
+name: 그 밖의 문의 · Other
+description: 위 양식에 맞지 않는 문의 · Anything else
+title: "[문의] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        공개 게시판입니다. 원고 파일, 원고 본문, 이름·소속은 올리지 말아 주세요. 원고가 필요한 문의는 비공개 메일로 보내 주세요.
+        This board is public. Do not attach manuscripts or personal details; send those by private e-mail.
+  - type: textarea
+    id: body
+    attributes:
+      label: 내용 · Message
+    validations:
+      required: true
